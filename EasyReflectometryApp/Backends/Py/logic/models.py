@@ -11,7 +11,6 @@ from easyreflectometry.model.resolution_functions import PercentageFwhm
 from easyreflectometry.project import ModelRemoval
 
 from .experiments import ordered_experiment_items
-from .helpers import get_original_name
 from .helpers import is_independent
 from .helpers import set_value_widening_bounds
 
@@ -48,7 +47,7 @@ class Models:
 
     @property
     def name_at_current_index(self) -> str:
-        return get_original_name(self._models[self.index])
+        return self._models[self.index].name
 
     @property
     def current_experiment_model_index(self) -> int | None:
@@ -237,18 +236,10 @@ class Models:
 
 
 def _rename(model, new_value: str) -> bool:
-    """Give `model` the name the user typed. Returns whether its shown name changed.
-
-    A model loaded from an ORSO file carries the file's sample name in
-    ``user_data['original_name']``, which is shown instead of ``model.name``. The name
-    the user types replaces it; otherwise the rename would not show, and the model
-    table, which commits every keystroke, would put the file's name back at once.
-    """
-    if get_original_name(model) == new_value and model.name == new_value:
+    """Give `model` the name the user typed. Returns whether its name changed."""
+    if model.name == new_value:
         return False
     model.name = new_value
-    if isinstance(getattr(model, 'user_data', None), dict):
-        model.user_data.pop('original_name', None)
     return True
 
 
@@ -257,7 +248,7 @@ def _from_models_collection_to_list_of_dicts(models_collection: ModelCollection)
     for model in models_collection:
         models_list.append(
             {
-                'label': get_original_name(model),
+                'label': model.name,
                 'color': str(model.color),
             }
         )

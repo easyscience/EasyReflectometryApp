@@ -87,6 +87,15 @@ class TestLoad:
         assert float(row['rho_m']) == pytest.approx(FE_RHO_M, abs=1e-3)
         assert warnings_received == []
 
+    @pytest.mark.parametrize('append', [True, False])
+    def test_the_model_takes_the_file_sample_name_and_can_be_renamed(self, backend, tmp_path, append):
+        backend._project.sampleLoad(_write_film(tmp_path / 'iron.ort', **IRON), append)
+
+        assert backend._sample.currentModelName == 'magnetic film'
+        backend._sample.setCurrentModelName('Iron film')
+        assert backend._sample.currentModelName == 'Iron film'
+        assert backend._sample.modelsNames[-1] == 'Iron film'
+
     def test_import_warnings_reach_the_user_after_a_successful_load(self, backend, tmp_path):
         warnings_received = _signals(backend._project.sampleLoadWarning)
         url = _write_film(
