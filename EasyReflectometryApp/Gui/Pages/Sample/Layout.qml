@@ -50,8 +50,9 @@ EaComponents.ContentPage {
         ]
 
 
-        continueButton.text: qsTr('Continue') 
-        continueButton.onClicked: {            
+        continueButton.text: qsTr('Continue')
+        continueButton.objectName: 'sample.continue'  // a tutorial target
+        continueButton.onClicked: {
             console.debug(`Clicking '${continueButton.text}' button ::: ${this}`)
             Globals.References.applicationWindow.appBarCentralTabs.experimentButton.enabled = true
             Globals.References.applicationWindow.appBarCentralTabs.experimentButton.toggle()

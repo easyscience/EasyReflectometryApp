@@ -13,7 +13,7 @@
     {
       "id": "intro",
       "title": "The measurement",
-      "body": "A new, empty project is open. You load `polymer_film_platypus.ort` into it: a polymer film\non silicon measured against D₂O on Platypus. The file has four columns: q, R, the\nuncertainty of R and the q-resolution of each point.",
+      "body": "A new, empty project is open. You will load `polymer_film_platypus.ort` into it: a polymer film\non silicon measured against D₂O on Platypus. The file has four columns: q, R, the\nuncertainty of R and the q-resolution of each point.",
       "page": "project",
       "sidebarTab": "",
       "target": "",
@@ -48,7 +48,7 @@
     {
       "id": "load-file",
       "title": "Load the file",
-      "body": "Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file\ndialog opens in the folder that holds it.",
+      "body": "Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file\ndialog opens in the folder containing the required file.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.loadData",
@@ -70,7 +70,7 @@
     {
       "id": "explorer",
       "title": "The Data Explorer",
-      "body": "The dataset is listed under the title its file gives it, *Example data file from refnx\ndocs*. The `Model` column names the model it is fitted with: *Model*, the only model of a\nnew project.",
+      "body": "The dataset is listed under the title from the file, *Example data file from refnx\ndocs*. The `Model` column names the model it is fitted with: *Model*, the only model of a\nnew project.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.dataExplorer",
@@ -112,7 +112,7 @@
     {
       "id": "append",
       "title": "More files of the same contrast",
-      "body": "Another angle or wavelength band of the same contrast is merged into the selected\nexperiment with **Add file(s) to the selected experiment**. The points are sorted by q,\nand each keeps its own resolution.",
+      "body": "Another angle or wavelength band of the same contrast is merged into the selected\nexperiment with **Add file(s) to the selected experiment**. The points are sorted by q,\nand each has its own resolution.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.appendData",

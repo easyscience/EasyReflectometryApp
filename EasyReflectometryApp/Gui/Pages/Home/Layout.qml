@@ -124,57 +124,60 @@ Item {
         Item { width: 1; height: EaStyle.Sizes.fontPixelSize * 2.5 }
 
         // Interactive tutorials (Gui/Tutorial). Never offered by the app itself: only from here.
-        EaElements.Label {
+        // Folded away until asked for (EaElements.GroupBox starts collapsed).
+        EaElements.GroupBox {
+            objectName: 'home.tutorials'
+
             visible: tutorials.model.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            font.bold: true
-            text: qsTr('Tutorials')
-        }
+            width: tutorials.width + leftPadding + rightPadding
+            contentHeight: tutorials.height  // the table sets no implicit height
+            title: qsTr('Tutorials')
+            icon: 'graduation-cap'
 
-        EaComponents.TableView {
-            id: tutorials
+            EaComponents.TableView {
+                id: tutorials
 
-            visible: model.length > 0
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: EaStyle.Sizes.fontPixelSize * 30
-            showHeader: false
-            tallRows: true
-            maxRowCountShow: 5
-            // A tutorial loads its example, which a running fit would write into.
-            enabled: !Globals.BackendWrapper.analysisFittingRunning
+                width: EaStyle.Sizes.fontPixelSize * 30
+                showHeader: false
+                tallRows: true
+                maxRowCountShow: 5
+                // A tutorial loads its example, which a running fit would write into.
+                enabled: !Globals.BackendWrapper.analysisFittingRunning
 
-            model: Globals.BackendWrapper.tutorialAvailable
+                model: Globals.BackendWrapper.tutorialAvailable
 
-            // Not shown, but the table takes its column widths and alignment from it.
-            header: EaComponents.TableViewHeader {
-                EaComponents.TableViewLabel {
-                    enabled: false
-                    width: EaStyle.Sizes.fontPixelSize * 2.5
-                }
-                EaComponents.TableViewLabel {
-                    flexibleWidth: true
-                    horizontalAlignment: Text.AlignLeft
-                    text: qsTr('title / description')
-                }
-            }
-
-            delegate: EaComponents.TableViewDelegate {
-                readonly property var tutorial: tutorials.model[index]
-                readonly property bool completed: homePage.completedTutorials.includes(tutorial.id)
-
-                mouseArea.onPressed: Globals.References.applicationWindow.startTutorial(tutorial)
-
-                EaComponents.TableViewLabel {
-                    text: completed ? '✓' : index + 1
-                    color: completed ? EaStyle.Colors.themeAccent : EaStyle.Colors.themeForegroundMinor
-                    ToolTip.text: completed ? qsTr('Completed before') : ''
+                // Not shown, but the table takes its column widths and alignment from it.
+                header: EaComponents.TableViewHeader {
+                    EaComponents.TableViewLabel {
+                        enabled: false
+                        width: EaStyle.Sizes.fontPixelSize * 2.5
+                    }
+                    EaComponents.TableViewLabel {
+                        flexibleWidth: true
+                        horizontalAlignment: Text.AlignLeft
+                        text: qsTr('title / description')
+                    }
                 }
 
-                EaComponents.TableViewTwoRowsAdvancedLabel {
-                    fontIcon: 'graduation-cap'
-                    text: tutorial.title
-                    minorText: qsTr('%1 (about %2 min)').arg(tutorial.summary).arg(tutorial.minutes)
-                    ToolTip.text: tutorial.summary
+                delegate: EaComponents.TableViewDelegate {
+                    readonly property var tutorial: tutorials.model[index]
+                    readonly property bool completed: homePage.completedTutorials.includes(tutorial.id)
+
+                    mouseArea.onPressed: Globals.References.applicationWindow.startTutorial(tutorial)
+
+                    EaComponents.TableViewLabel {
+                        text: completed ? '✓' : index + 1
+                        color: completed ? EaStyle.Colors.themeAccent : EaStyle.Colors.themeForegroundMinor
+                        ToolTip.text: completed ? qsTr('Completed before') : ''
+                    }
+
+                    EaComponents.TableViewTwoRowsAdvancedLabel {
+                        fontIcon: 'graduation-cap'
+                        text: tutorial.title
+                        minorText: qsTr('%1 (about %2 min)').arg(tutorial.summary).arg(tutorial.minutes)
+                        ToolTip.text: tutorial.summary
+                    }
                 }
             }
         }

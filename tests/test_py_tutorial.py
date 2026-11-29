@@ -210,7 +210,8 @@ def test_the_pilot_with_the_real_backend(qcore_application, clear_global_map):
 
     backend = PyBackend()
     part, analysis = backend.tutorial, backend.analysis
-    backend.project.loadExample(part.available[0]['examplePath'])
+    [pilot] = [tutorial for tutorial in part.available if tutorial['id'] == 'simple-fitting']
+    backend.project.loadExample(pilot['examplePath'])
     part.start('simple-fitting')
     part.next()  # the sample
     part.reportUi('page', 'analysis')

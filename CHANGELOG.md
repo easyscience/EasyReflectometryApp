@@ -8,13 +8,19 @@
   tutorial is *Simple fitting*. Its steps are written in the online
   documentation, which shows them too, and a test runs every tutorial to the
   end in the application window. A tutorial finished without skipping is
-  marked with a tick on the `Home` page.
+  marked with a tick on the `Home` page. The list is a collapsible group,
+  closed when the app starts.
 - An interactive tutorial, *Fitting several contrasts*, starts from an empty
   project: it builds a film model from `film_contrasts.ort` (shipped with the
   app), makes two water contrasts with **Add contrast**, loads and pairs the
   three datasets, fits them together and detaches one parameter. The
   tutorial's page now gives the χ² per point of the three datasets as 0.83
   to 0.92 (it said 0.8 to 0.9).
+- An interactive tutorial, *Getting started*, first in the `Home` page's list,
+  tours the pages of a new project with their **Continue** buttons, from
+  creating a project to the summary report, the application bar and the status
+  bar. The *Getting started* page now calls the `Sample` page by its name (it
+  said `Model`).
 - An interactive tutorial, *Polarised data*, loads the four spin channels of
   the iron film (shipped with the app) into the polarised iron example, hides
   and shows channels, opens both **Spin asymmetry** tabs and fits the four
@@ -447,7 +453,7 @@
     longer disagrees with the fit when a model has several datasets.
   - "Add file(s) to the selected experiment" on the Experiment page merges more
     measured curves of one contrast (other angles or wavelength bands) into the
-    selected experiment; every point keeps its own resolution. A file that
+    selected experiment; every point has its own resolution. A file that
     cannot be added is reported and skipped; one without a resolution column is
     added with an assumed resolution, and a message says so.
   - The model spin cross-sections on the Sample page are calculated without

@@ -1,0 +1,250 @@
+{
+  "format": 1,
+  "doc": "tutorial",
+  "id": "getting-started",
+  "title": "Getting started",
+  "example": "",
+  "data": [],
+  "minutes": 4,
+  "summary": "A tour of the pages, from the project to the summary, in a new project.",
+  "steps": [
+    {
+      "id": "welcome",
+      "title": "Welcome",
+      "body": "EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the\nbar at the top follow the work: `Project`, `Sample`, `Experiment`, `Analysis` and\n`Summary`. This panel guides you through them. It frames the control a step is about, and\n**Show me** does a step for you. **Read more** opens the documentation, the double arrow\nfolds the panel away, and **Stop** closes it.",
+      "page": "project",
+      "sidebarTab": "",
+      "target": "",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#getting-started"
+    },
+    {
+      "id": "get-started",
+      "title": "Projects",
+      "body": "**Create a new project** asks for a name, a description and a folder. The project is then\nsaved there, and saves itself as you work. **Open an existing project** opens one saved\nbefore. Until you create one, as now, the app works in a default project that is not saved.",
+      "page": "project",
+      "sidebarTab": "basic",
+      "target": "project.getStarted",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#initialise-project"
+    },
+    {
+      "id": "examples",
+      "title": "Examples",
+      "body": "Each example is a complete project, with a model and measured data, ready to fit. Most of\nthe other tutorials start from one.",
+      "page": "project",
+      "sidebarTab": "basic",
+      "target": "project.examples",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#initialise-project"
+    },
+    {
+      "id": "to-sample",
+      "title": "Continue to the Sample page",
+      "body": "Press **Continue** at the bottom of the sidebar. Every page has one, and it takes you to the\nnext page.",
+      "page": "project",
+      "sidebarTab": "",
+      "target": "project.continue",
+      "done": "ui.page == 'sample'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "project.continue"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#initialise-project"
+    },
+    {
+      "id": "sample",
+      "title": "The sample",
+      "body": "The `Sample` page describes the sample as a model. A new project has one, *Model*: air, a\n100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity that model\ngives. The sidebar's groups open and close with a click on their title: open `Models\nselector` to see the model.",
+      "page": "sample",
+      "sidebarTab": "basic",
+      "target": "sample.models",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/model_def.html#model-creation-and-editing"
+    },
+    {
+      "id": "structure",
+      "title": "The structure",
+      "body": "Open the **Structure** tab above the chart. It draws the model's layers as a stack, from\nthe air at the top to the substrate at the bottom.",
+      "page": "sample",
+      "sidebarTab": "",
+      "target": "sample.structureTab",
+      "done": "ui.sample_view == 'structure'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "sample.structureTab"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#sample-structure-view"
+    },
+    {
+      "id": "to-experiment",
+      "title": "Continue to the Experiment page",
+      "body": "Press **Continue**.",
+      "page": "sample",
+      "sidebarTab": "",
+      "target": "sample.continue",
+      "done": "ui.page == 'experiment'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "sample.continue"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "experiment",
+      "title": "The data",
+      "body": "The `Experiment` page holds the measured data. It is loaded here, from `.ort`, `.dat` or\n`.txt` files. The *Loading experimental data* tutorial does it.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.loadData",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "to-analysis",
+      "title": "Continue to the Analysis page",
+      "body": "Press **Continue**.",
+      "page": "experiment",
+      "sidebarTab": "",
+      "target": "experiment.continue",
+      "done": "ui.page == 'analysis'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "experiment.continue"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/simple_fitting.html#the-analysis-page"
+    },
+    {
+      "id": "analysis",
+      "title": "The parameters",
+      "body": "The `Analysis` page fits the model to the data. The table lists the parameters of the\nmodel and of the instrument; ticking **Fit** frees the selected parameter for the fit. **Start fitting**\nbelow needs data, so the *Simple fitting* tutorial uses an example.",
+      "page": "analysis",
+      "sidebarTab": "basic",
+      "target": "analysis.parameterTable",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/simple_fitting.html#the-parameter-table"
+    },
+    {
+      "id": "to-summary",
+      "title": "Continue to the Summary page",
+      "body": "Press **Continue**.",
+      "page": "analysis",
+      "sidebarTab": "",
+      "target": "analysis.continue",
+      "done": "ui.page == 'summary'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "analysis.continue"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/summary.html"
+    },
+    {
+      "id": "summary",
+      "title": "The report",
+      "body": "The `Summary` page reports the project: the model, the data and the fit. The sidebar\nexports it, as HTML or PDF, and its plots.",
+      "page": "summary",
+      "sidebarTab": "basic",
+      "target": "summary.export",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/summary.html"
+    },
+    {
+      "id": "app-bar",
+      "title": "Around the pages",
+      "body": "The cog opens the application preferences. Next to it are the online help and the bug\nreport. On the left of the bar, the first button saves the project and the second starts\nagain from nothing. The status bar at the bottom shows the project, the number of models\nand experiments, the calculation engine, the minimiser and the parameters.",
+      "page": "",
+      "sidebarTab": "",
+      "target": "appbar.preferences",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#save-and-settings"
+    },
+    {
+      "id": "home",
+      "title": "Where next",
+      "body": "Open the `Home` page. Its **Tutorials** list, opened with a click on its title, goes on from\nhere: *Building a model*, then\n*Loading experimental data* and *Simple fitting*.",
+      "page": "",
+      "sidebarTab": "",
+      "target": "appbar.homeTab",
+      "done": "ui.page == 'home'",
+      "actions": [
+        {
+          "verb": "goto",
+          "args": [
+            "home"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorial.html#home-page"
+    }
+  ]
+}

@@ -81,6 +81,7 @@ EaComponents.ApplicationWindow {
     appBarRightButtons: [
 
         EaElements.ToolButton {
+            objectName: 'appbar.preferences'  // a tutorial target
             fontIcon: "cog"
             ToolTip.text: qsTr("Application preferences")
             onClicked: EaGlobals.Vars.showAppPreferencesDialog = true

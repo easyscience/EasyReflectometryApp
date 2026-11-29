@@ -426,7 +426,7 @@ if one cannot be, none.
 
 What linking ties by default, and what it leaves alone:
 
-- each model keeps its own **scale** and **background** (`per contrast`);
+- each model has its own **scale** and **background** (`per contrast`);
 - thicknesses, roughnesses and the other structural parameters of corresponding layers
   are tied, unless unticked in the preview;
 - the superphase thickness and roughness and the subphase thickness play no part in the
@@ -436,7 +436,7 @@ What linking ties by default, and what it leaves alone:
   `Material editor`. A model made with the duplicate button has its own copies of the
   materials, under the same names: to share the film SLD with the reference, pick its
   layers' materials again in the `Layer editor`;
-- a material that differs between the models (the water) keeps its own SLD
+- a material that differs between the models (the water) has its own SLD
   (`material chemistry`), unless its row is ticked;
 - a parameter that already follows the reference's is left as it is; one that follows
   any other parameter is not re-tied, and is listed.

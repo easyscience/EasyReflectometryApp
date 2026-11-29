@@ -64,7 +64,7 @@ you change it.
 A contrast is often measured as several curves, one per incident angle or wavelength band.
 Load the first file, keep its experiment selected, and press
 **Add file(s) to the selected experiment** to merge the other files into it. The points are
-sorted by q and each keeps its own resolution, so overlapping q ranges measured with
+sorted by q and each has its own resolution, so overlapping q ranges measured with
 different widths fit correctly.
 
 If you add a file without a resolution column to measured data, its points get a
@@ -96,7 +96,7 @@ how to assign them. See [polarised data](./polarized_data.md).
 :page: project
 :more: load_data.md#load-data
 
-A new, empty project is open. You load `polymer_film_platypus.ort` into it: a polymer film
+A new, empty project is open. You will load `polymer_film_platypus.ort` into it: a polymer film
 on silicon measured against D₂O on Platypus. The file has four columns: q, R, the
 uncertainty of R and the q-resolution of each point.
 ```
@@ -122,7 +122,7 @@ Select the `Experiment` page in the bar at the top.
 :more: load_data.md#load-data
 
 Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file
-dialog opens in the folder that holds it.
+dialog opens in the folder containing the required file.
 ```
 
 ```{tutorial-step} The Data Explorer
@@ -132,7 +132,7 @@ dialog opens in the folder that holds it.
 :target: experiment.dataExplorer
 :more: load_data.md#load-data
 
-The dataset is listed under the title its file gives it, *Example data file from refnx
+The dataset is listed under the title from the file, *Example data file from refnx
 docs*. The `Model` column names the model it is fitted with: *Model*, the only model of a
 new project.
 ```
@@ -169,7 +169,7 @@ column, so each point is smeared with its own measured resolution.
 
 Another angle or wavelength band of the same contrast is merged into the selected
 experiment with **Add file(s) to the selected experiment**. The points are sorted by q,
-and each keeps its own resolution.
+and each has its own resolution.
 ```
 
 ```{tutorial-step} Plot R(q)×q⁴

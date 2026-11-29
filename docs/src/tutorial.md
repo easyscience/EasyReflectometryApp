@@ -12,8 +12,11 @@ EasyReflectometryApp opens on the **Home** page.
 - **C**: Link to developer documentation.
 
 Below them, **Tutorials** lists the tutorials that can be followed step by step in the app.
-Clicking one loads its example project (asking first if that would discard unsaved work) and
-opens a panel on the left of the pages. For each step the panel gives the instructions, frames
+The list is folded away when the app starts; click its title to open it. Clicking a tutorial
+loads its example project, or starts a new project for those that need none
+(asking first if that would discard unsaved work), and opens a panel on the left of the pages.
+*Getting started*, the first in the list, is a tour of the pages; its steps are at the end of
+this page. For each step the panel gives the instructions, frames
 the control to use, and ticks the step off once it is done. **Show me** performs the step,
 **Skip step** moves on without it, and **Stop** closes the panel and leaves the project as it
 is. A tutorial finished without skipping a step is marked with a tick in the list. The
@@ -31,7 +34,7 @@ Pressing **A** takes you to the **Project** page.
 - **1**: Creates a new project: a folder containing experiments and a JSON settings file.
    - A new project needs a name, a description and a save location.
 - **2**: Opens an existing project from its JSON file.
-- **3**: Continues to the next page, which here is **Model**.
+- **3**: Continues to the next page, which here is **Sample**.
     - This button appears throughout the app and always takes you to the next page.
 
 
@@ -94,7 +97,7 @@ To turn off automatic saving, untick **Save automatically** in the **Saving** gr
 remembered between sessions and applies to every project.
 
 ## Sample structure view
-The **Model** page has a **Structure** tab next to **Reflectivity**. It shows a diagram of
+The **Sample** page has a **Structure** tab next to **Reflectivity**. It shows a diagram of
 the current model's layer stack, with one coloured box per layer, the ambient medium at the
 top and the substrate at the bottom. Layers of the same material share a colour (see the
 legend), box heights follow layer thickness, and multilayers with many repetitions are
@@ -106,3 +109,178 @@ after a fit.
 
 The view is a diagram and not drawn to scale. Box heights are limited so that very thin
 layers stay visible and very thick ones do not push the others out of view.
+
+## A tour of the app, step by step
+
+```{tutorial} Getting started
+:id: getting-started
+:minutes: 4
+:summary: A tour of the pages, from the project to the summary, in a new project.
+```
+
+```{tutorial-step} Welcome
+:id: welcome
+:page: project
+:more: tutorial.md#getting-started
+
+EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the
+bar at the top follow the work: `Project`, `Sample`, `Experiment`, `Analysis` and
+`Summary`. This panel guides you through them. It frames the control a step is about, and
+**Show me** does a step for you. **Read more** opens the documentation, the double arrow
+folds the panel away, and **Stop** closes it.
+```
+
+```{tutorial-step} Projects
+:id: get-started
+:page: project
+:sidebar-tab: basic
+:target: project.getStarted
+:more: tutorial.md#initialise-project
+
+**Create a new project** asks for a name, a description and a folder. The project is then
+saved there, and saves itself as you work. **Open an existing project** opens one saved
+before. Until you create one, as now, the app works in a default project that is not saved.
+```
+
+```{tutorial-step} Examples
+:id: examples
+:page: project
+:sidebar-tab: basic
+:target: project.examples
+:more: tutorial.md#initialise-project
+
+Each example is a complete project, with a model and measured data, ready to fit. Most of
+the other tutorials start from one.
+```
+
+```{tutorial-step} Continue to the Sample page
+:id: to-sample
+:page: project
+:target: project.continue
+:done: ui.page == 'sample'
+:do: click project.continue
+:advance: auto
+:more: tutorial.md#initialise-project
+
+Press **Continue** at the bottom of the sidebar. Every page has one, and it takes you to the
+next page.
+```
+
+```{tutorial-step} The sample
+:id: sample
+:page: sample
+:sidebar-tab: basic
+:target: sample.models
+:more: tutorials/model_def.md#model-creation-and-editing
+
+The `Sample` page describes the sample as a model. A new project has one, *Model*: air, a
+100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity that model
+gives. The sidebar's groups open and close with a click on their title: open `Models
+selector` to see the model.
+```
+
+```{tutorial-step} The structure
+:id: structure
+:page: sample
+:target: sample.structureTab
+:done: ui.sample_view == 'structure'
+:do: click sample.structureTab
+:more: tutorial.md#sample-structure-view
+
+Open the **Structure** tab above the chart. It draws the model's layers as a stack, from
+the air at the top to the substrate at the bottom.
+```
+
+```{tutorial-step} Continue to the Experiment page
+:id: to-experiment
+:page: sample
+:target: sample.continue
+:done: ui.page == 'experiment'
+:do: click sample.continue
+:advance: auto
+:more: tutorials/load_data.md#load-data
+
+Press **Continue**.
+```
+
+```{tutorial-step} The data
+:id: experiment
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.loadData
+:more: tutorials/load_data.md#load-data
+
+The `Experiment` page holds the measured data. It is loaded here, from `.ort`, `.dat` or
+`.txt` files. The *Loading experimental data* tutorial does it.
+```
+
+```{tutorial-step} Continue to the Analysis page
+:id: to-analysis
+:page: experiment
+:target: experiment.continue
+:done: ui.page == 'analysis'
+:do: click experiment.continue
+:advance: auto
+:more: tutorials/simple_fitting.md#the-analysis-page
+
+Press **Continue**.
+```
+
+```{tutorial-step} The parameters
+:id: analysis
+:page: analysis
+:sidebar-tab: basic
+:target: analysis.parameterTable
+:more: tutorials/simple_fitting.md#the-parameter-table
+
+The `Analysis` page fits the model to the data. The table lists the parameters of the
+model and of the instrument; ticking **Fit** frees the selected parameter for the fit. **Start fitting**
+below needs data, so the *Simple fitting* tutorial uses an example.
+```
+
+```{tutorial-step} Continue to the Summary page
+:id: to-summary
+:page: analysis
+:target: analysis.continue
+:done: ui.page == 'summary'
+:do: click analysis.continue
+:advance: auto
+:more: tutorials/summary.md
+
+Press **Continue**.
+```
+
+```{tutorial-step} The report
+:id: summary
+:page: summary
+:sidebar-tab: basic
+:target: summary.export
+:more: tutorials/summary.md
+
+The `Summary` page reports the project: the model, the data and the fit. The sidebar
+exports it, as HTML or PDF, and its plots.
+```
+
+```{tutorial-step} Around the pages
+:id: app-bar
+:target: appbar.preferences
+:more: tutorial.md#save-and-settings
+
+The cog opens the application preferences. Next to it are the online help and the bug
+report. On the left of the bar, the first button saves the project and the second starts
+again from nothing. The status bar at the bottom shows the project, the number of models
+and experiments, the calculation engine, the minimiser and the parameters.
+```
+
+```{tutorial-step} Where next
+:id: home
+:target: appbar.homeTab
+:done: ui.page == 'home'
+:do: goto home
+:advance: auto
+:more: tutorial.md#home-page
+
+Open the `Home` page. Its **Tutorials** list, opened with a click on its title, goes on from
+here: *Building a model*, then
+*Loading experimental data* and *Simple fitting*.
+```

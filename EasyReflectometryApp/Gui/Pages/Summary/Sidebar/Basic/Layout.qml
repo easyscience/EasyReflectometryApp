@@ -13,6 +13,7 @@ import Gui.Globals as Globals
 EaComponents.SideBarColumn {
 
     EaElements.GroupBox {
+        objectName: 'summary.export'  // a tutorial target
         enabled: Globals.BackendWrapper.summaryCreated
         title: qsTr('Export summary')
         icon: 'download'

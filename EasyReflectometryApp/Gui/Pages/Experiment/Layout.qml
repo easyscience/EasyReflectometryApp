@@ -35,8 +35,9 @@ EaComponents.ContentPage {
             Loader { source: 'Sidebar/Advanced/Layout.qml' }
         ]
 
-        continueButton.text: qsTr('Continue') 
-        continueButton.onClicked: {            
+        continueButton.text: qsTr('Continue')
+        continueButton.objectName: 'experiment.continue'  // a tutorial target
+        continueButton.onClicked: {
             console.debug(`Clicking '${continueButton.text}' button ::: ${this}`)
             Globals.References.applicationWindow.appBarCentralTabs.analysisButton.enabled = true
             Globals.References.applicationWindow.appBarCentralTabs.analysisButton.toggle()
