@@ -81,3 +81,132 @@ because their channels are separate datasets.
 To load a measurement with several spin channels, use the third button,
 **Load polarized experiment (file per channel)**. It takes one file per channel and asks
 how to assign them. See [polarised data](./polarized_data.md).
+
+## Loading a measurement, step by step
+
+```{tutorial} Loading experimental data
+:id: load-data
+:data: measured/polymer_film_platypus.ort
+:minutes: 4
+:summary: Load a measured dataset into a new project and look at it on the Experiment page.
+```
+
+```{tutorial-step} The measurement
+:id: intro
+:page: project
+:more: load_data.md#load-data
+
+A new, empty project is open. You load `polymer_film_platypus.ort` into it: a polymer film
+on silicon measured against D₂O on Platypus. The file has four columns: q, R, the
+uncertainty of R and the q-resolution of each point.
+```
+
+```{tutorial-step} Open the Experiment page
+:id: open-experiment
+:target: appbar.experimentTab
+:done: ui.page == 'experiment'
+:do: goto experiment
+:advance: auto
+:more: load_data.md#load-data
+
+Select the `Experiment` page in the bar at the top.
+```
+
+```{tutorial-step} Load the file
+:id: load-file
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.loadData
+:done: experiments.names.count('Example data file from refnx docs') >= 1
+:do: call experiment.load "{data}/polymer_film_platypus.ort"
+:more: load_data.md#load-data
+
+Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file
+dialog opens in the folder that holds it.
+```
+
+```{tutorial-step} The Data Explorer
+:id: explorer
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.dataExplorer
+:more: load_data.md#load-data
+
+The dataset is listed under the title its file gives it, *Example data file from refnx
+docs*. The `Model` column names the model it is fitted with: *Model*, the only model of a
+new project.
+```
+
+```{tutorial-step} The chart
+:id: chart
+:page: experiment
+:target: experiment.reflectivityChart
+:more: load_data.md#load-data
+
+The measured points are drawn with their uncertainties. Move the cursor near a point to
+read its coordinates: the tooltip snaps to the nearest visible point. The speech-bubble
+button above the chart turns it off.
+```
+
+```{tutorial-step} The instrumental parameters
+:id: instrumental
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.instrumentalParameters
+:more: load_data.md#instrumental-parameters
+
+These belong to the model the dataset is fitted with. **Background** starts at the lowest
+measured reflectivity, `9.27e-8`. **Resolution** shows `Spline`: the file has a resolution
+column, so each point is smeared with its own measured resolution.
+```
+
+```{tutorial-step} More files of the same contrast
+:id: append
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.appendData
+:more: load_data.md#several-files-of-one-contrast
+
+Another angle or wavelength band of the same contrast is merged into the selected
+experiment with **Add file(s) to the selected experiment**. The points are sorted by q,
+and each keeps its own resolution.
+```
+
+```{tutorial-step} Plot R(q)×q⁴
+:id: rq4-on
+:page: experiment
+:sidebar-tab: advanced
+:target: experiment.plotControl
+:done: plot.rq4
+:do: call plotting.togglePlotRQ4
+:more: load_data.md#load-data
+
+Open the `Plot control` group and tick **Plot R(q)×q⁴**. Multiplying by q⁴ takes out the
+steep fall of the reflectivity, so the fringes stand out over the whole q range. Where the
+curve climbs at high q, the data has reached the background.
+```
+
+```{tutorial-step} Back to R(q)
+:id: rq4-off
+:page: experiment
+:sidebar-tab: advanced
+:target: experiment.plotControl
+:done: not plot.rq4
+:do: call plotting.togglePlotRQ4
+:more: load_data.md#load-data
+
+The setting applies to the charts of every page. Untick **Plot R(q)×q⁴** to go back to
+R(q).
+```
+
+```{tutorial-step} Open the Analysis page
+:id: analysis
+:target: appbar.analysisTab
+:done: ui.page == 'analysis'
+:do: goto analysis
+:advance: auto
+:more: simple_fitting.md#the-analysis-page
+
+The scale and background are listed in the parameter table of the `Analysis` page, where
+they can be fitted. Select the `Analysis` page to finish.
+```

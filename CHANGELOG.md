@@ -15,6 +15,14 @@
   three datasets, fits them together and detaches one parameter. The
   tutorial's page now gives the χ² per point of the three datasets as 0.83
   to 0.92 (it said 0.8 to 0.9).
+- An interactive tutorial, *Polarised data*, loads the four spin channels of
+  the iron film (shipped with the app) into the polarised iron example, hides
+  and shows channels, opens both **Spin asymmetry** tabs and fits the four
+  channels together.
+- An interactive tutorial, *Loading experimental data*, loads the measured
+  polymer film (shipped with the app) into a new project and goes through the
+  `Data Explorer`, the chart, the instrumental parameters, adding files to an
+  experiment and the R(q)×q⁴ plot.
 - An interactive tutorial, *Building a model*, adds a polystyrene layer to the
   polymer film example: a new material in the `Material editor`, a new layer in
   the `Layer editor`, and the result on the `Structure` tab.

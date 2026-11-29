@@ -1,6 +1,8 @@
 [
   "model-building",
+  "load-data",
   "simple-fitting",
   "multi-contrast",
-  "magnetism"
+  "magnetism",
+  "polarized-data"
 ]

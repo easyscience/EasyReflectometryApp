@@ -323,7 +323,7 @@
     {
       "id": "fit-flags",
       "title": "Choose the parameters to fit",
-      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.\nThe shared parameters are one row each, marked **⇄**. The new waters arrive with their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.",
+      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.\nThe shared parameters are one row each, marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",

@@ -79,6 +79,7 @@ Item {
                 width: tabBar.tabWidth
             }
             EaElements.TabButton {
+                objectName: 'analysis.spinAsymmetryTab'  // a tutorial target
                 text: qsTr("Spin asymmetry")
                 font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
                 implicitHeight: EaStyle.Sizes.toolButtonHeight

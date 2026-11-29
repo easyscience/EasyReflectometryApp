@@ -53,9 +53,15 @@ def build(docs_dir: Path = DOCS_DIR) -> dict[str, object]:
     return files
 
 
-def data_files(files: dict[str, object]) -> set[str]:
-    """The data files the tutorials load, by name in examples/datasets."""
-    return {name for content in files.values() if isinstance(content, dict) for name in content['data']}
+def data_files(files: dict[str, object]) -> dict[str, str]:
+    """The data files the tutorials load: the name they are shipped under (a step loads
+    `{data}/<name>`) -> their path in examples/datasets, which may be in a subfolder."""
+    shipped = {}
+    for path in (path for content in files.values() if isinstance(content, dict) for path in content['data']):
+        name = Path(path).name
+        if shipped.setdefault(name, path) != path:
+            raise ValueError(f'two data files are both shipped as {name}: {shipped[name]} and {path}')
+    return shipped
 
 
 def serialize(content: object) -> str:
@@ -72,10 +78,10 @@ def main() -> None:
         print(f'Wrote {OUTPUT_DIR / name}')
     needed = data_files(files)
     DATA_DIR.mkdir(exist_ok=True)
-    for stale in set(path.name for path in DATA_DIR.iterdir()) - needed:
+    for stale in set(path.name for path in DATA_DIR.iterdir()) - set(needed):
         (DATA_DIR / stale).unlink()
-    for name in sorted(needed):
-        shutil.copyfile(DATASETS_DIR / name, DATA_DIR / name)
+    for name, source in sorted(needed.items()):
+        shutil.copyfile(DATASETS_DIR / source, DATA_DIR / name)
         print(f'Copied {DATA_DIR / name}')
 
 

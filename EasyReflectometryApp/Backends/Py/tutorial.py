@@ -46,7 +46,7 @@ class Tutorial(QObject):
         self._tutorials = {tutorial['id']: tutorial for tutorial in available_tutorials()}
         self._run = None
         # Kept between runs: QML reports changes only.
-        self._ui = {'page': 'home', 'plot_tab': 'sld', 'sample_view': 'reflectivity'}
+        self._ui = {'page': 'home', 'plot_tab': 'sld', 'sample_view': 'reflectivity', 'experiment_view': 'reflectivity'}
         self._fit_was_running = False
 
         self._auto_advance = QTimer(self)
@@ -66,6 +66,8 @@ class Tutorial(QObject):
             sample.assembliesIndexChanged,
             sample.externalSampleChanged,  # magnetism and other sample edits
             plotting.magneticProfileChanged,  # the magnetic curves shown
+            plotting.plotModeChanged,  # R(q)×q⁴
+            plotting.experimentChannelsChanged,  # the spin channels shown
             project.externalCreatedChanged,
             project.externalNameChanged,
         ):
@@ -169,7 +171,7 @@ class Tutorial(QObject):
 
     @Slot(str, str)
     def reportUi(self, key: str, value: str) -> None:
-        """`ui.<key>` changed in the GUI ('page', 'plot_tab', 'sample_view')."""
+        """`ui.<key>` changed in the GUI ('page', 'plot_tab', 'sample_view', 'experiment_view')."""
         if self._ui.get(key) != value:
             self._ui[key] = value
             self._evaluate()
@@ -197,7 +199,12 @@ class Tutorial(QObject):
                     for layer in sample.layers
                 ],
             ),
-            'plot': SimpleNamespace(sld_curves=list(self._plotting.visibleSldCurves)),
+            'plot': SimpleNamespace(
+                sld_curves=list(self._plotting.visibleSldCurves),
+                rq4=self._plotting.plotRQ4,
+                # The visible spin channels of the selected experiment, in the order pp, pm, mp, mm
+                channels=[row['channel'] for row in self._plotting.experimentChannelList if row['visible']],
+            ),
             'experiments': SimpleNamespace(
                 count=len(analysis.experimentsAvailable),
                 names=list(analysis.experimentsAvailable),
@@ -206,6 +213,8 @@ class Tutorial(QObject):
                     sample.modelsNames[index] if 0 <= index < len(sample.modelsNames) else ''
                     for index in analysis.experimentsModelIndices
                 ],
+                # The measured spin channels of each experiment (0 for an unpolarised one)
+                channels=list(analysis.experimentsChannelCount),
             ),
             'params': ParameterFacts(analysis.freeParametersCount, analysis._parameters_logic.all_parameters),
             'fit': SimpleNamespace(

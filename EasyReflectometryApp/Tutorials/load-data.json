@@ -1,0 +1,190 @@
+{
+  "format": 1,
+  "doc": "tutorials/load_data",
+  "id": "load-data",
+  "title": "Loading experimental data",
+  "example": "",
+  "data": [
+    "measured/polymer_film_platypus.ort"
+  ],
+  "minutes": 4,
+  "summary": "Load a measured dataset into a new project and look at it on the Experiment page.",
+  "steps": [
+    {
+      "id": "intro",
+      "title": "The measurement",
+      "body": "A new, empty project is open. You load `polymer_film_platypus.ort` into it: a polymer film\non silicon measured against D₂O on Platypus. The file has four columns: q, R, the\nuncertainty of R and the q-resolution of each point.",
+      "page": "project",
+      "sidebarTab": "",
+      "target": "",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "open-experiment",
+      "title": "Open the Experiment page",
+      "body": "Select the `Experiment` page in the bar at the top.",
+      "page": "",
+      "sidebarTab": "",
+      "target": "appbar.experimentTab",
+      "done": "ui.page == 'experiment'",
+      "actions": [
+        {
+          "verb": "goto",
+          "args": [
+            "experiment"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "load-file",
+      "title": "Load the file",
+      "body": "Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file\ndialog opens in the folder that holds it.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.loadData",
+      "done": "experiments.names.count('Example data file from refnx docs') >= 1",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "experiment.load",
+            "{data}/polymer_film_platypus.ort"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "explorer",
+      "title": "The Data Explorer",
+      "body": "The dataset is listed under the title its file gives it, *Example data file from refnx\ndocs*. The `Model` column names the model it is fitted with: *Model*, the only model of a\nnew project.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.dataExplorer",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "chart",
+      "title": "The chart",
+      "body": "The measured points are drawn with their uncertainties. Move the cursor near a point to\nread its coordinates: the tooltip snaps to the nearest visible point. The speech-bubble\nbutton above the chart turns it off.",
+      "page": "experiment",
+      "sidebarTab": "",
+      "target": "experiment.reflectivityChart",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "instrumental",
+      "title": "The instrumental parameters",
+      "body": "These belong to the model the dataset is fitted with. **Background** starts at the lowest\nmeasured reflectivity, `9.27e-8`. **Resolution** shows `Spline`: the file has a resolution\ncolumn, so each point is smeared with its own measured resolution.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.instrumentalParameters",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#instrumental-parameters"
+    },
+    {
+      "id": "append",
+      "title": "More files of the same contrast",
+      "body": "Another angle or wavelength band of the same contrast is merged into the selected\nexperiment with **Add file(s) to the selected experiment**. The points are sorted by q,\nand each keeps its own resolution.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.appendData",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#several-files-of-one-contrast"
+    },
+    {
+      "id": "rq4-on",
+      "title": "Plot R(q)×q⁴",
+      "body": "Open the `Plot control` group and tick **Plot R(q)×q⁴**. Multiplying by q⁴ takes out the\nsteep fall of the reflectivity, so the fringes stand out over the whole q range. Where the\ncurve climbs at high q, the data has reached the background.",
+      "page": "experiment",
+      "sidebarTab": "advanced",
+      "target": "experiment.plotControl",
+      "done": "plot.rq4",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "plotting.togglePlotRQ4"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "rq4-off",
+      "title": "Back to R(q)",
+      "body": "The setting applies to the charts of every page. Untick **Plot R(q)×q⁴** to go back to\nR(q).",
+      "page": "experiment",
+      "sidebarTab": "advanced",
+      "target": "experiment.plotControl",
+      "done": "not plot.rq4",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "plotting.togglePlotRQ4"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/load_data.html#load-data"
+    },
+    {
+      "id": "analysis",
+      "title": "Open the Analysis page",
+      "body": "The scale and background are listed in the parameter table of the `Analysis` page, where\nthey can be fitted. Select the `Analysis` page to finish.",
+      "page": "",
+      "sidebarTab": "",
+      "target": "appbar.analysisTab",
+      "done": "ui.page == 'analysis'",
+      "actions": [
+        {
+          "verb": "goto",
+          "args": [
+            "analysis"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/simple_fitting.html#the-analysis-page"
+    }
+  ]
+}

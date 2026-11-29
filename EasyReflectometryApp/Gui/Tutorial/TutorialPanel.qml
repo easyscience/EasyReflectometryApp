@@ -411,10 +411,26 @@ Rectangle {
             return setValue(frame.find(args[0]), args[1])
         case 'call': {
             const [part, slot] = args[0].split('.')
-            // `{data}`: the folder of the files the tutorials load
-            const values = args.slice(1).map(value => typeof value === 'string'
-                                             ? value.replace('{data}', panel.backend.tutorialDataFolder) : value)
-            Globals.BackendWrapper.activeBackend[part][slot](...values)
+            // `{data}`: the folder of the files the tutorials load, also inside JSON arguments
+            // (the rows of a polarised load)
+            const fill = (value) => {
+                if (typeof value === 'string') {
+                    return value.replace('{data}', panel.backend.tutorialDataFolder)
+                }
+                // A list from Python is a Qt sequence, for which Array.isArray is false
+                if (value !== null && typeof value === 'object' && typeof value.length === 'number') {
+                    return Array.prototype.map.call(value, fill)
+                }
+                if (value !== null && typeof value === 'object') {
+                    const filled = {}
+                    for (const key in value) {
+                        filled[key] = fill(value[key])
+                    }
+                    return filled
+                }
+                return value
+            }
+            Globals.BackendWrapper.activeBackend[part][slot](...args.slice(1).map(fill))
             return 'done'
         }
         }

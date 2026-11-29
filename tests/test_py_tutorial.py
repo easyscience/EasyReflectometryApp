@@ -46,7 +46,11 @@ class StubSample(QObject):
 
 class StubPlotting(QObject):
     magneticProfileChanged = Signal()
+    plotModeChanged = Signal()
+    experimentChannelsChanged = Signal()
     visibleSldCurves = ['spin_up', 'spin_down']
+    plotRQ4 = False
+    experimentChannelList = []
 
 
 class StubAnalysis(QObject):
@@ -65,6 +69,7 @@ class StubAnalysis(QObject):
         self.showFitResultsDialog = False
         self.experimentsAvailable = ['data']
         self.experimentsModelIndices = [0]
+        self.experimentsChannelCount = [0]
         self.freeParametersCount = 1
         self.thickness = 250.0
         self._parameters_logic = SimpleNamespace(
@@ -231,6 +236,7 @@ def test_sample_and_plot_facts_follow_their_signals(qcore_application):
         qcore_application,
         _step('film', done="sample.assembly == 'Fe film'"),
         _step('curve', done="plot.sld_curves.count('rho_m') == 1"),
+        _step('rq4', done='plot.rq4'),
     )
     sample, plotting = part._sample, part._plotting
 
@@ -241,6 +247,37 @@ def test_sample_and_plot_facts_follow_their_signals(qcore_application):
     part.next()
     plotting.visibleSldCurves = ['spin_up', 'spin_down', 'rho_m']
     plotting.magneticProfileChanged.emit()
+    assert part.step['state'] == 'done'
+
+    part.next()
+    plotting.plotRQ4 = True
+    plotting.plotModeChanged.emit()
+    assert part.step['state'] == 'done'
+
+
+def test_spin_channel_facts(qcore_application):
+    part, _, analysis = _tutorial(
+        qcore_application,
+        _step('loaded', done='experiments.channels == [4]'),
+        _step('hidden', done="plot.channels == ['pp', 'mm']"),
+        _step('view', done="ui.experiment_view == 'spin_asymmetry'"),
+    )
+    plotting = part._plotting
+
+    analysis.experimentsChannelCount = [4]
+    analysis.experimentsChanged.emit()
+    assert part.step['state'] == 'done'
+
+    part.next()
+    plotting.experimentChannelList = [
+        {'channel': channel, 'visible': channel in ('pp', 'mm')} for channel in ('pp', 'pm', 'mp', 'mm')
+    ]
+    plotting.experimentChannelsChanged.emit()
+    assert part.step['state'] == 'done'
+
+    part.next()
+    assert part.step['state'] == 'waiting'  # the Reflectivity tab until QML reports otherwise
+    part.reportUi('experiment_view', 'spin_asymmetry')
     assert part.step['state'] == 'done'
 
 

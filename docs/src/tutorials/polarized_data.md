@@ -169,3 +169,162 @@ colour. See [summary](./summary.md).
   [Bayesian analysis](./bayesian.md).
 - The app loads a polarised experiment only from one file per channel. An ORSO file that
   holds all channels as separate datasets has to be split into one file per channel first.
+
+## Loading and fitting the iron film, step by step
+
+```{tutorial} Polarised data
+:id: polarized-data
+:example: FePolarized/project.json
+:data: polarized/fe_on_si_uu.dat, polarized/fe_on_si_ud.dat, polarized/fe_on_si_du.dat, polarized/fe_on_si_dd.dat
+:minutes: 6
+:summary: Load four spin channels of an iron film, look at them and their spin asymmetry, and fit them together.
+```
+
+```{tutorial-step} The iron film
+:id: example
+:page: project
+:more: polarized_data.md#polarised-data
+
+The example *Magnetic iron film, polarized* is loaded: a simulated 200 Å iron film on
+silicon, measured in all four spin channels. Its model starts away from the answer, at
+180 Å, `ρM = 3.0` and `θM = 60°`. The example comes with the channels loaded: you remove
+them and load them again yourself.
+```
+
+```{tutorial-step} Open the Experiment page
+:id: open-experiment
+:target: appbar.experimentTab
+:done: ui.page == 'experiment'
+:do: goto experiment
+:advance: auto
+:more: polarized_data.md#loading-one-file-per-channel
+
+Select the `Experiment` page in the bar at the top.
+```
+
+```{tutorial-step} Remove the loaded channels
+:id: remove
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.dataExplorer
+:done: experiments.count == 0
+:do: call analysis.removeExperiment 0
+:more: polarized_data.md#loading-one-file-per-channel
+
+Press the minus button at the end of the row of *Polarized experiment 0*. The data goes;
+the model stays as it is.
+```
+
+```{tutorial-step} Load one file per channel
+:id: load-channels
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.loadPolarized
+:done: experiments.channels == [4]
+:do: call experiment.loadPolarized '[{"path":"{data}/fe_on_si_uu.dat","channel":"pp"},{"path":"{data}/fe_on_si_ud.dat","channel":"pm"},{"path":"{data}/fe_on_si_du.dat","channel":"mp"},{"path":"{data}/fe_on_si_dd.dat","channel":"mm"}]'
+:more: polarized_data.md#loading-one-file-per-channel
+
+Press **Load polarized experiment (file per channel)** and select the four `fe_on_si_*.dat`
+files. The **Assign spin channels** dialog gives each file its channel, read from its name:
+`uu` is `pp`, `ud` is `pm`, `du` is `mp` and `dd` is `mm`. Press **OK**.
+```
+
+```{tutorial-step} One experiment, four channels
+:id: explorer
+:page: experiment
+:sidebar-tab: basic
+:target: experiment.dataExplorer
+:more: polarized_data.md#seeing-the-channels
+
+The four files are one experiment, *Polarized experiment 0*, fitted with the model *Fe on
+Si*. The `⇅4` badge next to its number marks a polarised experiment with four measured
+channels.
+```
+
+```{tutorial-step} The four channels
+:id: chart
+:page: experiment
+:target: experiment.reflectivityChart
+:more: polarized_data.md#seeing-the-channels
+
+Each channel is drawn in its own colour: ↑↑ `pp` blue, ↑↓ `pm` green, ↓↑ `mp` pink and ↓↓
+`mm` orange. ↓↓ lies above ↑↑: the moment points partly against the guide field, so the ↓↓
+neutrons see the higher scattering length density. The two spin-flip channels nearly
+coincide.
+```
+
+```{tutorial-step} Hide the spin-flip channels
+:id: hide-spin-flip
+:page: experiment
+:sidebar-tab: advanced
+:target: experiment.polarizationChannels
+:done: plot.channels == ['pp', 'mm']
+:do: call plotting.setChannelVisible pm false; call plotting.setChannelVisible mp false
+:more: polarized_data.md#seeing-the-channels
+
+In the `Polarization channels` group, untick ↑↓ `pm` and ↓↑ `mp`. Hiding a channel changes
+only the charts: the fit still uses all four.
+```
+
+```{tutorial-step} The spin asymmetry
+:id: spin-asymmetry
+:page: experiment
+:target: experiment.spinAsymmetryTab
+:done: ui.experiment_view == 'spin_asymmetry'
+:do: click experiment.spinAsymmetryTab
+:more: polarized_data.md#spin-asymmetry
+
+Both non-spin-flip channels were measured, so the chart has a **Spin asymmetry** tab. Open
+it. It plots `|SA|`, the size of `(R↑↑ − R↓↓) / (R↑↑ + R↓↓)`: the iron's asymmetry is
+negative, yet its points lie above zero.
+```
+
+```{tutorial-step} Fit the four channels together
+:id: fit
+:page: analysis
+:target: analysis.startFitting
+:done: step.fits_finished >= 1 and abs(params.value('fe_on_si_fe_film_thickness') - 200) < 2 and abs(params.value('fe_on_si_fe_film_rho_m') - 5) < 0.2
+:do: click analysis.startFitting
+:hint: The fit did not find the film. Restart the tutorial to begin from the example's values.
+:more: polarized_data.md#fitting-a-polarised-experiment
+
+Open the `Analysis` page and press **Start fitting**. The thickness, `ρM` and `θM` are free.
+All four channels constrain them together, and the fit finds about 200 Å, `ρM = 4.99` and
+`θM = 41°`.
+```
+
+```{tutorial-step} One row per channel
+:id: results
+:page: analysis
+:done: not fit.results_dialog_open
+:do: call analysis.setShowFitResultsDialog false
+:more: polarized_data.md#fitting-a-polarised-experiment
+
+**Refinement Results** lists each channel with its number of points, its reduced χ² and its
+share of the total, the two hidden spin-flip channels too. Press **OK**.
+```
+
+```{tutorial-step} The model's spin asymmetry
+:id: analysis-spin-asymmetry
+:page: analysis
+:target: analysis.spinAsymmetryTab
+:done: ui.plot_tab == 'spin_asymmetry'
+:do: click analysis.spinAsymmetryTab
+:more: polarized_data.md#spin-asymmetry
+
+Open the **Spin asymmetry** tab below the reflectivity chart. The model's asymmetry is drawn
+as a line through the measured points.
+```
+
+```{tutorial-step} Show every channel again
+:id: show-spin-flip
+:page: experiment
+:sidebar-tab: advanced
+:target: experiment.polarizationChannels
+:done: plot.channels == ['pp', 'pm', 'mp', 'mm']
+:do: call plotting.setChannelVisible pm true; call plotting.setChannelVisible mp true
+:more: polarized_data.md#seeing-the-channels
+
+The channels shown are one choice for the whole session, also for polarised experiments
+loaded later. On the `Experiment` page, tick ↑↓ `pm` and ↓↑ `mp` again.
+```

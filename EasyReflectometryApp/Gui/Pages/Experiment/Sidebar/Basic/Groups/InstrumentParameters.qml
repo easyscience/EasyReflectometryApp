@@ -9,6 +9,7 @@ import EasyApplication.Gui.Logic as EaLogic
 import Gui.Globals as Globals
 
 EaElements.GroupBox {
+    objectName: 'experiment.instrumentalParameters'  // a tutorial target
     title: qsTr("Instrumental parameters")
     visible: Globals.BackendWrapper.experimentExperimentalData
     collapsed: false

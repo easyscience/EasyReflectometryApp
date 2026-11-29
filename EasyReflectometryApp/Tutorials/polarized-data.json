@@ -1,0 +1,288 @@
+{
+  "format": 1,
+  "doc": "tutorials/polarized_data",
+  "id": "polarized-data",
+  "title": "Polarised data",
+  "example": "FePolarized/project.json",
+  "data": [
+    "polarized/fe_on_si_uu.dat",
+    "polarized/fe_on_si_ud.dat",
+    "polarized/fe_on_si_du.dat",
+    "polarized/fe_on_si_dd.dat"
+  ],
+  "minutes": 6,
+  "summary": "Load four spin channels of an iron film, look at them and their spin asymmetry, and fit them together.",
+  "steps": [
+    {
+      "id": "example",
+      "title": "The iron film",
+      "body": "The example *Magnetic iron film, polarized* is loaded: a simulated 200 Å iron film on\nsilicon, measured in all four spin channels. Its model starts away from the answer, at\n180 Å, `ρM = 3.0` and `θM = 60°`. The example comes with the channels loaded: you remove\nthem and load them again yourself.",
+      "page": "project",
+      "sidebarTab": "",
+      "target": "",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#polarised-data"
+    },
+    {
+      "id": "open-experiment",
+      "title": "Open the Experiment page",
+      "body": "Select the `Experiment` page in the bar at the top.",
+      "page": "",
+      "sidebarTab": "",
+      "target": "appbar.experimentTab",
+      "done": "ui.page == 'experiment'",
+      "actions": [
+        {
+          "verb": "goto",
+          "args": [
+            "experiment"
+          ]
+        }
+      ],
+      "advance": true,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#loading-one-file-per-channel"
+    },
+    {
+      "id": "remove",
+      "title": "Remove the loaded channels",
+      "body": "Press the minus button at the end of the row of *Polarized experiment 0*. The data goes;\nthe model stays as it is.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.dataExplorer",
+      "done": "experiments.count == 0",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "analysis.removeExperiment",
+            0
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#loading-one-file-per-channel"
+    },
+    {
+      "id": "load-channels",
+      "title": "Load one file per channel",
+      "body": "Press **Load polarized experiment (file per channel)** and select the four `fe_on_si_*.dat`\nfiles. The **Assign spin channels** dialog gives each file its channel, read from its name:\n`uu` is `pp`, `ud` is `pm`, `du` is `mp` and `dd` is `mm`. Press **OK**.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.loadPolarized",
+      "done": "experiments.channels == [4]",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "experiment.loadPolarized",
+            [
+              {
+                "path": "{data}/fe_on_si_uu.dat",
+                "channel": "pp"
+              },
+              {
+                "path": "{data}/fe_on_si_ud.dat",
+                "channel": "pm"
+              },
+              {
+                "path": "{data}/fe_on_si_du.dat",
+                "channel": "mp"
+              },
+              {
+                "path": "{data}/fe_on_si_dd.dat",
+                "channel": "mm"
+              }
+            ]
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#loading-one-file-per-channel"
+    },
+    {
+      "id": "explorer",
+      "title": "One experiment, four channels",
+      "body": "The four files are one experiment, *Polarized experiment 0*, fitted with the model *Fe on\nSi*. The `⇅4` badge next to its number marks a polarised experiment with four measured\nchannels.",
+      "page": "experiment",
+      "sidebarTab": "basic",
+      "target": "experiment.dataExplorer",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#seeing-the-channels"
+    },
+    {
+      "id": "chart",
+      "title": "The four channels",
+      "body": "Each channel is drawn in its own colour: ↑↑ `pp` blue, ↑↓ `pm` green, ↓↑ `mp` pink and ↓↓\n`mm` orange. ↓↓ lies above ↑↑: the moment points partly against the guide field, so the ↓↓\nneutrons see the higher scattering length density. The two spin-flip channels nearly\ncoincide.",
+      "page": "experiment",
+      "sidebarTab": "",
+      "target": "experiment.reflectivityChart",
+      "done": "",
+      "actions": [],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#seeing-the-channels"
+    },
+    {
+      "id": "hide-spin-flip",
+      "title": "Hide the spin-flip channels",
+      "body": "In the `Polarization channels` group, untick ↑↓ `pm` and ↓↑ `mp`. Hiding a channel changes\nonly the charts: the fit still uses all four.",
+      "page": "experiment",
+      "sidebarTab": "advanced",
+      "target": "experiment.polarizationChannels",
+      "done": "plot.channels == ['pp', 'mm']",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "plotting.setChannelVisible",
+            "pm",
+            false
+          ]
+        },
+        {
+          "verb": "call",
+          "args": [
+            "plotting.setChannelVisible",
+            "mp",
+            false
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#seeing-the-channels"
+    },
+    {
+      "id": "spin-asymmetry",
+      "title": "The spin asymmetry",
+      "body": "Both non-spin-flip channels were measured, so the chart has a **Spin asymmetry** tab. Open\nit. It plots `|SA|`, the size of `(R↑↑ − R↓↓) / (R↑↑ + R↓↓)`: the iron's asymmetry is\nnegative, yet its points lie above zero.",
+      "page": "experiment",
+      "sidebarTab": "",
+      "target": "experiment.spinAsymmetryTab",
+      "done": "ui.experiment_view == 'spin_asymmetry'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "experiment.spinAsymmetryTab"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#spin-asymmetry"
+    },
+    {
+      "id": "fit",
+      "title": "Fit the four channels together",
+      "body": "Open the `Analysis` page and press **Start fitting**. The thickness, `ρM` and `θM` are free.\nAll four channels constrain them together, and the fit finds about 200 Å, `ρM = 4.99` and\n`θM = 41°`.",
+      "page": "analysis",
+      "sidebarTab": "",
+      "target": "analysis.startFitting",
+      "done": "step.fits_finished >= 1 and abs(params.value('fe_on_si_fe_film_thickness') - 200) < 2 and abs(params.value('fe_on_si_fe_film_rho_m') - 5) < 0.2",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "analysis.startFitting"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "The fit did not find the film. Restart the tutorial to begin from the example's values.",
+      "more": "tutorials/polarized_data.html#fitting-a-polarised-experiment"
+    },
+    {
+      "id": "results",
+      "title": "One row per channel",
+      "body": "**Refinement Results** lists each channel with its number of points, its reduced χ² and its\nshare of the total, the two hidden spin-flip channels too. Press **OK**.",
+      "page": "analysis",
+      "sidebarTab": "",
+      "target": "",
+      "done": "not fit.results_dialog_open",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "analysis.setShowFitResultsDialog",
+            false
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#fitting-a-polarised-experiment"
+    },
+    {
+      "id": "analysis-spin-asymmetry",
+      "title": "The model's spin asymmetry",
+      "body": "Open the **Spin asymmetry** tab below the reflectivity chart. The model's asymmetry is drawn\nas a line through the measured points.",
+      "page": "analysis",
+      "sidebarTab": "",
+      "target": "analysis.spinAsymmetryTab",
+      "done": "ui.plot_tab == 'spin_asymmetry'",
+      "actions": [
+        {
+          "verb": "click",
+          "args": [
+            "analysis.spinAsymmetryTab"
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#spin-asymmetry"
+    },
+    {
+      "id": "show-spin-flip",
+      "title": "Show every channel again",
+      "body": "The channels shown are one choice for the whole session, also for polarised experiments\nloaded later. On the `Experiment` page, tick ↑↓ `pm` and ↓↑ `mp` again.",
+      "page": "experiment",
+      "sidebarTab": "advanced",
+      "target": "experiment.polarizationChannels",
+      "done": "plot.channels == ['pp', 'pm', 'mp', 'mm']",
+      "actions": [
+        {
+          "verb": "call",
+          "args": [
+            "plotting.setChannelVisible",
+            "pm",
+            true
+          ]
+        },
+        {
+          "verb": "call",
+          "args": [
+            "plotting.setChannelVisible",
+            "mp",
+            true
+          ]
+        }
+      ],
+      "advance": false,
+      "requires": "",
+      "hint": "",
+      "more": "tutorials/polarized_data.html#seeing-the-channels"
+    }
+  ]
+}

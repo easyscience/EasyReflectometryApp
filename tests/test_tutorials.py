@@ -159,12 +159,14 @@ def test_every_tutorial_example_and_data_file_is_shipped():
         # Without an example, a tutorial starts from a new, empty project.
         if tutorial['example']:
             assert (ROOT / 'EasyReflectometryApp' / 'Examples' / tutorial['example']).is_file(), tutorial['id']
-        for name in tutorial['data']:
-            shipped = TUTORIALS / 'data' / name
-            assert shipped.is_file(), f'{tutorial["id"]}: {name}; run python tools/make_tutorials.py'
-            assert shipped.read_bytes() == (ROOT / 'examples' / 'datasets' / name).read_bytes(), name
+    # Shipped by file name, from wherever they are in examples/datasets
+    needed = make_tutorials.data_files({tutorial['id']: tutorial for tutorial in _shipped()})
+    for name, source in needed.items():
+        shipped = TUTORIALS / 'data' / name
+        assert shipped.is_file(), f'{source}; run python tools/make_tutorials.py'
+        assert shipped.read_bytes() == (ROOT / 'examples' / 'datasets' / source).read_bytes(), source
     shipped_names = {path.name for path in (TUTORIALS / 'data').iterdir()} if (TUTORIALS / 'data').is_dir() else set()
-    assert shipped_names == {name for tutorial in _shipped() for name in tutorial['data']}
+    assert shipped_names == set(needed)
 
 
 def _object_names() -> list[str]:

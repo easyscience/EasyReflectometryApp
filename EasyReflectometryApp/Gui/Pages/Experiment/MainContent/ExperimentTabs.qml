@@ -40,6 +40,7 @@ Item {
                 implicitHeight: EaStyle.Sizes.toolButtonHeight
             }
             EaElements.TabButton {
+                objectName: 'experiment.spinAsymmetryTab'  // a tutorial target
                 text: qsTr("Spin asymmetry")
                 font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
                 implicitHeight: EaStyle.Sizes.toolButtonHeight
@@ -52,8 +53,13 @@ Item {
             // Falling back to the reflectivity chart also covers the case where
             // SA disappears while its tab is selected.
             currentIndex: root.spinAsymmetryAvailable ? tabBar.currentIndex : 0
+            // The tutorials' `ui.experiment_view` fact
+            onCurrentIndexChanged: Globals.BackendWrapper.tutorialReportUi(
+                                       'experiment_view', ['reflectivity', 'spin_asymmetry'][currentIndex] ?? '')
 
-            ExperimentView {}
+            ExperimentView {
+                objectName: 'experiment.reflectivityChart'  // a tutorial target
+            }
 
             Gui.SpinAsymmetryChart {
                 // Measured only: the model curve belongs on the Analysis page,

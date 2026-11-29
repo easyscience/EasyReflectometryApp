@@ -44,6 +44,7 @@ EaElements.GroupBox {
             readonly property int currentIndex: Globals.BackendWrapper.analysisExperimentsCurrentIndex
             readonly property var polarizedFlags: Globals.BackendWrapper.analysisExperimentsPolarized
 
+            objectName: 'experiment.appendData'  // a tutorial target
             enabled: currentIndex >= 0
                      && currentIndex < polarizedFlags.length
                      && !polarizedFlags[currentIndex]
@@ -63,6 +64,7 @@ EaElements.GroupBox {
         }
 
         EaElements.SideBarButton {
+            objectName: 'experiment.loadPolarized'  // a tutorial target
             enabled: true
             wide: true
             fontIcon: "magnet"
@@ -70,7 +72,11 @@ EaElements.GroupBox {
 
             onClicked: {
                 console.debug(`Clicking '${text}' button ::: ${this}`)
-                Globals.References.pages.experiment.sidebar.basic.popups.loadPolarizedExperimentFilesDialog.open()
+                const dialog = Globals.References.pages.experiment.sidebar.basic.popups.loadPolarizedExperimentFilesDialog
+                if (Globals.BackendWrapper.tutorialState === 'active') {
+                    dialog.currentFolder = Globals.BackendWrapper.tutorialDataFolderUrl
+                }
+                dialog.open()
             }
 
             Loader {
