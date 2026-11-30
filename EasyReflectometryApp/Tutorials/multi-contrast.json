@@ -19,6 +19,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -40,6 +41,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -63,6 +65,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -86,6 +89,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -109,6 +113,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -168,6 +173,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -204,6 +210,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -240,6 +247,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -254,6 +262,7 @@
       "target": "sample.assemblies",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -276,6 +285,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -315,6 +325,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -426,6 +437,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -465,6 +477,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -512,6 +525,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -533,6 +547,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "The fit did not find the structure. Check the pairing in the Data Explorer and the parameters ticked for fitting.",
@@ -555,6 +570,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -578,6 +594,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",

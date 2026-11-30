@@ -1,10 +1,11 @@
 """The interactive tutorial as seen from QML: the run of logic.tutorial wired to the other backend parts.
 
-See MD/INTERACTIVE_TUTORIALS_DESIGN.md. QML loads the tutorial's example first (through
-`replaceSessionWithExample` in ApplicationWindow.qml) and then calls `start`; it performs the
-**Show me** actions itself and reports the UI state the conditions read with `reportUi`.
+QML loads the tutorial's example first (through `replaceSessionWithExample` in
+ApplicationWindow.qml) and then calls `start`; it performs the **Show me** actions itself and
+reports the UI state the conditions read with `reportUi`.
 """
 
+import logging
 from types import SimpleNamespace
 
 from PySide6.QtCore import Property
@@ -19,7 +20,13 @@ from .logic.tutorial import ParameterFacts
 from .logic.tutorial import TutorialRun
 from .logic.tutorial import available_tutorials
 
+logger = logging.getLogger(__name__)
+
 SESSION_REPLACED = 'Another project was loaded or the app was reset, so the tutorial stopped.'
+SHOW_ME_FROM_START = (
+    'You have already changed the project in this step, and Show me would do the step again on '
+    'top of that. Finish it by hand, or restart the tutorial.'
+)
 AUTO_ADVANCE_MS = 1000
 
 
@@ -45,6 +52,9 @@ class Tutorial(QObject):
         self._plotting = plotting
         self._tutorials = {tutorial['id']: tutorial for tutorial in available_tutorials()}
         self._run = None
+        # {step id: the project's content fingerprint when the run first entered the step},
+        # for the steps whose Show me runs only from there (`show-me: from-start`)
+        self._entry_fingerprints = {}
         # Kept between runs: QML reports changes only.
         self._ui = {'page': 'home', 'plot_tab': 'sld', 'sample_view': 'reflectivity', 'experiment_view': 'reflectivity'}
         self._fit_was_running = False
@@ -142,6 +152,7 @@ class Tutorial(QObject):
     def start(self, tutorial_id: str) -> None:
         """Start a tutorial whose example QML has just loaded."""
         self._run = TutorialRun(self._tutorials[tutorial_id], self._facts)
+        self._entry_fingerprints = {}
         self._fit_was_running = self._analysis.fittingRunning
         self._after_change()
 
@@ -168,6 +179,20 @@ class Tutorial(QObject):
         if self._run:
             self._run.skip()
             self._after_change()
+
+    @Slot(result=str)
+    def showMeRefusal(self) -> str:
+        """Why Show me must not run the current step's actions now, or '' when it may.
+
+        The actions of a `show-me: from-start` step add or remove something (a material, a
+        contrast, a dataset). On a step the user has partly done by hand they would do it a
+        second time, so they run only while the project is as it was when the step began.
+        """
+        if self._run is None or self._run.state != 'active':
+            return ''
+        entry = self._entry_fingerprints.get(self._run.step['id'])
+        now = self._fingerprint() if entry is not None else None
+        return SHOW_ME_FROM_START if now is not None and now != entry else ''
 
     @Slot(str, str)
     def reportUi(self, key: str, value: str) -> None:
@@ -253,7 +278,21 @@ class Tutorial(QObject):
             self._run.stop(SESSION_REPLACED)
             self._after_change()
 
+    def _fingerprint(self) -> str | None:
+        """The project's content fingerprint, or None when it cannot be taken (then Show me
+        is not held back: nothing tells that the step was started)."""
+        try:
+            return self._project.content_fingerprint()
+        except Exception:
+            logger.debug('Could not fingerprint the project for Show me', exc_info=True)
+            return None
+
     def _after_change(self) -> None:
+        if self._run and self._run.state == 'active':
+            step = self._run.step
+            # Once per step and run: going back and forth must not move where the step began.
+            if step['showMeFromStart'] and step['id'] not in self._entry_fingerprints:
+                self._entry_fingerprints[step['id']] = self._fingerprint()
         if self._run and self._run.auto_advance:
             if not self._auto_advance.isActive():
                 self._auto_advance.start()

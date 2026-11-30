@@ -19,6 +19,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -40,6 +41,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -62,6 +64,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -76,6 +79,7 @@
       "target": "experiment.dataExplorer",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -90,6 +94,7 @@
       "target": "experiment.reflectivityChart",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -104,6 +109,7 @@
       "target": "experiment.instrumentalParameters",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -118,6 +124,7 @@
       "target": "experiment.appendData",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -139,6 +146,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -160,6 +168,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -181,6 +190,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",

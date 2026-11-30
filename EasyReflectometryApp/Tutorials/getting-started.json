@@ -17,6 +17,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -31,6 +32,7 @@
       "target": "project.getStarted",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -45,6 +47,7 @@
       "target": "project.examples",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -66,6 +69,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -80,6 +84,7 @@
       "target": "sample.models",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -101,6 +106,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -122,6 +128,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -136,6 +143,7 @@
       "target": "experiment.loadData",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -157,6 +165,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -171,6 +180,7 @@
       "target": "analysis.parameterTable",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -192,6 +202,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -206,6 +217,7 @@
       "target": "summary.export",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -220,6 +232,7 @@
       "target": "appbar.preferences",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -241,6 +254,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",

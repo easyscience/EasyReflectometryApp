@@ -443,7 +443,7 @@ EaComponents.ApplicationWindow {
 
     // Docked on the left of the pages. EasyApp's window is appContainer { appBar, contentArea,
     // statusBarContainer } with no alias for contentArea, so Component.onCompleted finds it as
-    // the one other child and binds its left margin to the panel (section 5.7 of the design).
+    // the one other child and binds its left margin to the panel.
     Tutorial.TutorialPanel {
         id: tutorialPanel
         parent: applicationWindow.appBar.parent

@@ -17,6 +17,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -38,6 +39,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -52,6 +54,7 @@
       "target": "analysis.reflectivityChart",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -66,6 +69,7 @@
       "target": "analysis.parameterTable",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -87,6 +91,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "The fit did not end with a good result. Press **Start fitting** again, or restart the tutorial to begin from the example's values.",
@@ -109,6 +114,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -130,6 +136,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -153,6 +160,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -181,6 +189,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "Pick `LMFit_leastsq` as the **Minimizer** and press **Start fitting**.",
@@ -202,6 +211,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",

@@ -47,6 +47,7 @@ Open the **Sample** page with its tab in the application bar.
 :target: sample.addMaterial
 :done: len(sample.material_slds) >= 5
 :do: click sample.addMaterial
+:show-me: from-start
 :more: model_def.md#material-editor
 
 In the **Material editor**, press **Add material**. A row called *New material* appears at
@@ -87,6 +88,7 @@ the layers of the selected assembly: the oxide and the film.
 :target: sample.addLayer
 :done: len(sample.layers) >= 3
 :do: click sample.addLayer
+:show-me: from-start
 :more: model_def.md#layer-editor
 
 Press **Add layer** below the Layer editor. The new layer is added at the end of the

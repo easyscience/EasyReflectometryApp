@@ -209,6 +209,7 @@ Select the `Experiment` page in the bar at the top.
 :target: experiment.dataExplorer
 :done: experiments.count == 0
 :do: call analysis.removeExperiment 0
+:show-me: from-start
 :more: polarized_data.md#loading-one-file-per-channel
 
 Press the minus button at the end of the row of *Polarized experiment 0*. The data goes;
@@ -222,6 +223,7 @@ the model stays as it is.
 :target: experiment.loadPolarized
 :done: experiments.channels == [4]
 :do: call experiment.loadPolarized '[{"path":"{data}/fe_on_si_uu.dat","channel":"pp"},{"path":"{data}/fe_on_si_ud.dat","channel":"pm"},{"path":"{data}/fe_on_si_du.dat","channel":"mp"},{"path":"{data}/fe_on_si_dd.dat","channel":"mm"}]'
+:show-me: from-start
 :more: polarized_data.md#loading-one-file-per-channel
 
 Press **Load polarized experiment (file per channel)** and select the four `fe_on_si_*.dat`

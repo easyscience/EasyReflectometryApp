@@ -42,7 +42,6 @@ class StubModelsLogic:
 
 class StubProjectLogic:
     def __init__(self, _project_lib):
-        self.experimental_data_at_current_index = True
         self.dataset_counts = {}
         self.loaded_all = []
         self.loaded_new = []

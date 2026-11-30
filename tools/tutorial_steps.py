@@ -1,4 +1,4 @@
-"""Reads the interactive tutorial blocks of a documentation page (MD/INTERACTIVE_TUTORIALS_DESIGN.md).
+"""Reads the interactive tutorial blocks of a documentation page.
 
 A page holds one ```{tutorial}``` block and a sequence of ```{tutorial-step}``` blocks. The
 grammar is deliberately small, so that this parser and MyST read a block the same way:
@@ -10,6 +10,25 @@ grammar is deliberately small, so that this parser and MyST read a block the sam
                          a blank line
     Body in plain Markdown, without nested fences, directives or images.
     ```
+
+Options of ```{tutorial}```: `id`, `minutes` and `summary` (required); `example`, the project in
+EasyReflectometryApp/Examples it starts from (none: a new, empty project); `data`, the files of
+examples/datasets it loads, comma-separated.
+
+Options of ```{tutorial-step}``` (only `id` is required):
+
+    page, sidebar-tab   where the step is (`page` is needed unless `target` is an appbar.* tab)
+    target              the objectName of the control the panel frames
+    done                the condition that completes the step, a Python expression over the
+                        facts of FACT_NAMESPACES; without it the step is read and Next pressed
+    do                  the Show me actions, `verb args; verb args` (see VERBS, parse_actions)
+    advance: auto       move on by itself once done (navigation steps: `done` reads `ui` only)
+    requires            a condition that must hold for the step to make sense, else it is blocked
+    hint                shown when a fit ended without completing the step
+    more                the Read more link, `page.md` or `page.md#anchor`
+    show-me: from-start Show me only from the state the step began in. For actions that add or
+                        remove something (Add material, Add contrast, loading data), which would
+                        act a second time on a step the user has partly done by hand.
 
 No Sphinx or Qt dependency: the generator (make_tutorials.py), the Sphinx extension and the
 tests all use this module.
@@ -29,7 +48,7 @@ FACT_NAMESPACES = frozenset(
 )
 
 TUTORIAL_OPTIONS = {'id', 'example', 'data', 'minutes', 'summary'}
-STEP_OPTIONS = {'id', 'page', 'sidebar-tab', 'target', 'done', 'do', 'advance', 'requires', 'hint', 'more'}
+STEP_OPTIONS = {'id', 'page', 'sidebar-tab', 'target', 'done', 'do', 'advance', 'requires', 'hint', 'more', 'show-me'}
 
 # Action verb -> number of arguments (None: one or more)
 VERBS = {'goto': 1, 'sidebar-tab': 1, 'click': 1, 'set': 2, 'call': None}
@@ -187,6 +206,11 @@ def _parse_step(block: dict, doc_name: str, source: str) -> dict:
         raise TutorialFormatError(f'{where}: "advance" can only be "auto"')
     if advance and (not done or condition_names(done) != {'ui'}):
         raise TutorialFormatError(f'{where}: "advance: auto" is only for steps whose "done" uses ui facts alone')
+    show_me = options.get('show-me', '')
+    if show_me not in ('', 'from-start'):
+        raise TutorialFormatError(f'{where}: "show-me" can only be "from-start"')
+    if show_me and not done:
+        raise TutorialFormatError(f'{where}: "show-me" is for steps with Show me actions ("do")')
     if not block['title'] or not block['body']:
         raise TutorialFormatError(f'{where}: a step needs a title and a body')
     if '![' in block['body'] or '<img' in block['body']:
@@ -205,6 +229,7 @@ def _parse_step(block: dict, doc_name: str, source: str) -> dict:
         'target': target,
         'done': done,
         'actions': actions,
+        'showMeFromStart': bool(show_me),
         'advance': bool(advance),
         'requires': requires,
         'hint': options.get('hint', ''),

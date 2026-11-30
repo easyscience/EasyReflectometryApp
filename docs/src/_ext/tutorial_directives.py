@@ -2,7 +2,6 @@
 
 ```{tutorial}``` becomes a note that the page can be followed in the app, and each
 ```{tutorial-step}``` a numbered box with its title and body; the option lines are not shown.
-See MD/INTERACTIVE_TUTORIALS_DESIGN.md.
 
 The app reads the same blocks with tools/tutorial_steps.py, not with MyST. So that both read a
 block the same way, each step is parsed again with that module and compared with what MyST

@@ -1,4 +1,4 @@
-"""Writes the app's interactive tutorials from the documentation (MD/INTERACTIVE_TUTORIALS_DESIGN.md).
+"""Writes the app's interactive tutorials from the documentation.
 
     python tools/make_tutorials.py
 

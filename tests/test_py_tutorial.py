@@ -13,6 +13,7 @@ from PySide6.QtCore import Signal
 
 from EasyReflectometryApp.Backends.Py import tutorial as tutorial_module
 from EasyReflectometryApp.Backends.Py.tutorial import SESSION_REPLACED
+from EasyReflectometryApp.Backends.Py.tutorial import SHOW_ME_FROM_START
 from EasyReflectometryApp.Backends.Py.tutorial import Tutorial
 
 
@@ -31,6 +32,13 @@ class StubProject(QObject):
     isExample = True
     created = False
     name = 'Example'
+    # What the project's content fingerprint is; None makes it fail
+    content = 'as loaded'
+
+    def content_fingerprint(self):
+        if self.content is None:
+            raise RuntimeError('cannot serialize')
+        return self.content
 
 
 class StubSample(QObject):
@@ -83,7 +91,7 @@ class StubAnalysis(QObject):
         self.fittingChanged.emit()
 
 
-def _step(step_id, done='', advance=False, hint=''):
+def _step(step_id, done='', advance=False, hint='', show_me_from_start=False):
     return {
         'id': step_id,
         'title': step_id,
@@ -93,6 +101,7 @@ def _step(step_id, done='', advance=False, hint=''):
         'target': '',
         'done': done,
         'actions': [],
+        'showMeFromStart': show_me_from_start,
         'advance': advance,
         'requires': '',
         'hint': hint,
@@ -171,6 +180,52 @@ def test_a_navigation_step_moves_on_by_itself(qcore_application, monkeypatch):
     part.reportUi('page', 'analysis')
 
     assert _wait(lambda: part.stepIndex == 1)
+
+
+def test_show_me_of_a_from_start_step_runs_only_while_the_project_is_as_the_step_began(qcore_application):
+    # E.g. "press Add material twice, then name rows 4 and 5": pressed once by hand already,
+    # Show me would leave an extra material behind.
+    part, project, _ = _tutorial(
+        qcore_application,
+        _step('read'),
+        _step('add', done="'H2O' in sample.material_slds", show_me_from_start=True),
+    )
+    project.content = 'after the first step'
+    part.next()
+    assert part.showMeRefusal() == ''
+
+    project.content = 'one material added by hand'
+    assert part.showMeRefusal() == SHOW_ME_FROM_START
+
+    # Going back and forth does not move where the step began.
+    part.previous()
+    assert part.showMeRefusal() == ''  # the reading step has no Show me to hold back
+    part.next()
+    assert part.showMeRefusal() == SHOW_ME_FROM_START
+
+    # A restart starts every step afresh.
+    part.start('test')
+    part.next()
+    assert part.showMeRefusal() == ''
+
+
+def test_show_me_of_other_steps_is_never_held_back(qcore_application):
+    # Their actions set values or fit again: repeating them on a partly done step is harmless.
+    part, project, _ = _tutorial(qcore_application, _step('fit', done='step.fits_finished >= 1'))
+
+    project.content = 'a fit that did not converge'
+
+    assert part.showMeRefusal() == ''
+
+
+def test_show_me_is_not_held_back_when_the_project_cannot_be_fingerprinted(qcore_application):
+    part, project, _ = _tutorial(
+        qcore_application, _step('add', done="'H2O' in sample.material_slds", show_me_from_start=True)
+    )
+
+    project.content = None
+
+    assert part.showMeRefusal() == ''
 
 
 def test_finishing_without_a_skip_reports_the_tutorial_completed_once(qcore_application):

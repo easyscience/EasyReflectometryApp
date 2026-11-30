@@ -77,18 +77,6 @@ class Models:
         return '-'
 
     @property
-    def scaling_at_current_index(self) -> float:
-        return self.scaling_at(self.index)
-
-    @property
-    def background_at_current_index(self) -> float:
-        return self.background_at(self.index)
-
-    @property
-    def resolution_at_current_index(self) -> str:
-        return self.resolution_at(self.index)
-
-    @property
     def models(self) -> list[dict[str, str]]:
         return _from_models_collection_to_list_of_dicts(self._models)
 
@@ -116,15 +104,6 @@ class Models:
             resolution.constant = float(new_value)
             return True
         return False
-
-    def set_scaling_at_current_index(self, new_value: float) -> bool:
-        return self.set_scaling_at(self.index, new_value)
-
-    def set_background_at_current_index(self, new_value: float) -> bool:
-        return self.set_background_at(self.index, new_value)
-
-    def set_resolution_at_current_index(self, new_value: str) -> bool:
-        return self.set_resolution_at(self.index, new_value)
 
     def contrast_candidates(self, index: int) -> list[dict]:
         """What a contrast of the model at `index` can change: rows of ``label``, ``kind``

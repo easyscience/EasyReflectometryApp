@@ -22,6 +22,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -43,6 +44,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -65,6 +67,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -104,6 +107,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -118,6 +122,7 @@
       "target": "experiment.dataExplorer",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -132,6 +137,7 @@
       "target": "experiment.reflectivityChart",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -163,6 +169,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -184,6 +191,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -205,6 +213,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "The fit did not find the film. Restart the tutorial to begin from the example's values.",
@@ -227,6 +236,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -248,6 +258,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -279,6 +290,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",

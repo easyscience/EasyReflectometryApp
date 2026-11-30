@@ -17,6 +17,7 @@
       "target": "",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -38,6 +39,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": true,
       "requires": "",
       "hint": "",
@@ -59,6 +61,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -90,6 +93,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -112,6 +116,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -133,6 +138,7 @@
           ]
         }
       ],
+      "showMeFromStart": true,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -164,6 +170,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -185,6 +192,7 @@
           ]
         }
       ],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",
@@ -199,6 +207,7 @@
       "target": "analysis.parameterTable",
       "done": "",
       "actions": [],
+      "showMeFromStart": false,
       "advance": false,
       "requires": "",
       "hint": "",

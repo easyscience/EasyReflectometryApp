@@ -10,6 +10,12 @@
   end in the application window. A tutorial finished without skipping is
   marked with a tick on the `Home` page. The list is a collapsible group,
   closed when the app starts.
+- **Show me** in a tutorial no longer repeats a step that adds or removes
+  something (a material, a layer, a contrast, a dataset) after you have
+  started that step by hand. It says so instead, and you can finish the step
+  yourself or restart the tutorial. Before, it acted on top of your changes,
+  e.g. leaving an extra unnamed material. When an action of **Show me** fails
+  or is refused, the panel now shows why, instead of appearing to do nothing.
 - An interactive tutorial, *Fitting several contrasts*, starts from an empty
   project: it builds a film model from `film_contrasts.ort` (shipped with the
   app), makes two water contrasts with **Add contrast**, loads and pairs the

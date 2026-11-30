@@ -119,6 +119,7 @@ Select the `Experiment` page in the bar at the top.
 :target: experiment.loadData
 :done: experiments.names.count('Example data file from refnx docs') >= 1
 :do: call experiment.load "{data}/polymer_film_platypus.ort"
+:show-me: from-start
 :more: load_data.md#load-data
 
 Press **Load experiment(s) from file(s)** and pick `polymer_film_platypus.ort`. The file

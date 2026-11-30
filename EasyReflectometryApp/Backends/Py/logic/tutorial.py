@@ -1,6 +1,6 @@
 """Interactive tutorials: the step state machine and the facts its conditions read.
 
-See MD/INTERACTIVE_TUTORIALS_DESIGN.md. Plain Python: the Qt wrapper (Backends/Py/tutorial.py)
+Plain Python: the Qt wrapper (Backends/Py/tutorial.py)
 supplies the facts and calls in when something the conditions depend on changes.
 """
 

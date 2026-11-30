@@ -878,14 +878,14 @@ class TestPinnedParameterStaysConsistent:
         self._pin(backend, model.scale, 1)
         models_logic = ModelsLogic(project)
 
-        assert models_logic.set_scaling_at_current_index(2.5) is False
+        assert models_logic.set_scaling_at(0, 2.5) is False
         self._assert_pin_intact(project, backend, model.scale, 1)
 
         backend.removeConstraintByIndex(
             next(i for i, row in enumerate(backend.constraintsList) if row['uniqueName'] == model.scale.unique_name)
         )
         self._pin(backend, model.background, 1e-7)
-        assert models_logic.set_background_at_current_index(1e-5) is False
+        assert models_logic.set_background_at(0, 1e-5) is False
         assert model.background.value == 1e-7 and not is_independent(model.background)
 
     def test_analysis_table_refuses_a_pinned_parameter(self, project_and_backend):

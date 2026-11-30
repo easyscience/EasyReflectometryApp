@@ -238,6 +238,7 @@ film, to `Oxide and film`.
 :target: sample.addMaterial
 :done: abs(sample.material_slds.get('H2O', 9) + 0.56) < 0.001 and abs(sample.material_slds.get('CMSi', 0) - 2.07) < 0.001
 :do: click sample.addMaterial; click sample.addMaterial; call sample.setMaterialNameAtIndex 4 H2O; call sample.setMaterialSldAtIndex 4 -0.56; call sample.setMaterialNameAtIndex 5 CMSi; call sample.setMaterialSldAtIndex 5 2.07
+:show-me: from-start
 :more: multi_contrast.md#build-one-model
 
 In the **Material editor**, press **Add material** twice. Name the new rows `H2O` with SLD
@@ -251,6 +252,7 @@ In the **Material editor**, press **Add material** twice. Name the new rows `H2O
 :target: sample.addContrast
 :done: models.names.count('Film in H2O') == 1
 :do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in H2O" '[{"candidate":3,"material":4}]'
+:show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
 
 With `Film in D2O` selected in the **Models selector**, press
@@ -265,6 +267,7 @@ with `H2O`, leave the other materials at `keep`, and press **OK**.
 :target: sample.addContrast
 :done: models.names.count('Film in CMSi') == 1
 :do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in CMSi" '[{"candidate":3,"material":5}]'
+:show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
 
 The new model is now the selected one, so select `Film in D2O` again first. Then add a
@@ -290,6 +293,7 @@ subphase, with its own water, and its own scale and background.
 :target: experiment.loadData
 :done: experiments.count >= 3
 :do: call experiment.load "{data}/film_contrasts.ort"
+:show-me: from-start
 :more: multi_contrast.md#load-the-data-and-pair-it-with-the-models
 
 On the **Experiment** page, press **Load experiment(s) from file(s)** and pick

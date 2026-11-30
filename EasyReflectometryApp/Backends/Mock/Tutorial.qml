@@ -58,4 +58,7 @@ QtObject {
     function previous() { if (state === 'active' && stepIndex > 0) stepIndex -= 1 }
     function skip() { if (state === 'active') stepIndex = Math.min(stepIndex + 1, _steps.length - 1) }
     function reportUi(key, value) { if (key === 'page') page = value }
+    // What showMeRefusal() answers; '' lets Show me run (tests set it to see a refusal)
+    property string showMeRefusalText: ''
+    function showMeRefusal() { return showMeRefusalText }
 }

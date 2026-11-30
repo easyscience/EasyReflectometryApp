@@ -596,7 +596,7 @@ QtObject {
     function analysisSetVariabilityFilterCriteria(value) { activeBackend.analysis.setVariabilityFilterCriteria(value) }
 
     ///////////////
-    // Interactive tutorials (Gui/Tutorial, MD/INTERACTIVE_TUTORIALS_DESIGN.md)
+    // Interactive tutorials (Gui/Tutorial)
     ///////////////
     // [{ id, title, summary, minutes, examplePath }] in display order
     readonly property var tutorialAvailable: activeBackend.tutorial.available
@@ -618,6 +618,8 @@ QtObject {
     function tutorialPrevious() { activeBackend.tutorial.previous() }
     function tutorialSkip() { activeBackend.tutorial.skip() }
     function tutorialReportUi(key, value) { activeBackend.tutorial.reportUi(key, value) }
+    // Why Show me must not run now ('' when it may): a step that adds something, already started by hand
+    function tutorialShowMeRefusal() { return activeBackend.tutorial.showMeRefusal() }
 
     ///////////////
     // Summary page

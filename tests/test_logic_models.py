@@ -77,19 +77,23 @@ def test_model_properties_and_resolution_handling(monkeypatch):
     logic = models_module.Models(project)
 
     assert logic.name_at_current_index == 'Model A'
-    assert logic.scaling_at_current_index == 1.2
-    assert logic.background_at_current_index == 0.3
-    assert logic.resolution_at_current_index == '7.5'
+    assert logic.scaling_at(0) == 1.2
+    assert logic.background_at(0) == 0.3
+    assert logic.resolution_at(0) == '7.5'
     assert logic.models_names == ['Model A', 'Model B']
 
     assert logic.set_name_at_current_index('Renamed') is True
-    assert logic.set_scaling_at_current_index(2.5) is True
-    assert logic.set_background_at_current_index(0.7) is True
-    assert logic.set_resolution_at_current_index('3.3') is True
+    assert logic.set_scaling_at(0, 2.5) is True
+    assert logic.set_scaling_at(0, 2.5) is False  # no change
+    assert logic.set_background_at(0, 0.7) is True
+    assert logic.set_resolution_at(0, '3.3') is True
+    assert logic.set_resolution_at(0, '3.3') is False  # no change
+    assert (models[0].scale.value, models[0].background.value) == (2.5, 0.7)
     assert models[0].resolution_function.constant == 3.3
 
-    project.current_model_index = 1
-    assert logic.resolution_at_current_index == '-'
+    # A pointwise resolution has no percentage to show or set
+    assert logic.resolution_at(1) == '-'
+    assert logic.set_resolution_at(1, '3.3') is False
 
 
 def test_default_model_content_populates_expected_materials():

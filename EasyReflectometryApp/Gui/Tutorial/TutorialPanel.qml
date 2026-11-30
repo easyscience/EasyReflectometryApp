@@ -15,7 +15,7 @@ import "Targets.js" as Targets
 
 
 // The interactive tutorial panel, docked on the left of the pages, with the frame around the
-// current step's control (MD/INTERACTIVE_TUTORIALS_DESIGN.md, sections 2 and 5.7). Plain
+// current step's control. Plain
 // rectangles and text only: no Popup, layer, shader or opacity animation, which have failed in
 // software rendering before.
 Rectangle {
@@ -329,14 +329,21 @@ Rectangle {
     ///////////////////////
     // Show me
     ///////////////////////
-    // Runs the step's actions in order through the real controls, with a pause between them
-    // (section 5.6). The step still completes through its condition.
+    // Runs the step's actions in order through the real controls, with a pause between them.
+    // The step still completes through its condition.
     property bool showingMe: false
     property string showMeError: ''
     property var _actions: []
     property int _waits: 0
 
     function showMe() {
+        // A step whose actions add or remove something runs only from where it began
+        // (`show-me: from-start`): on a partly done step they would do it a second time.
+        const refusal = backend.tutorialShowMeRefusal()
+        if (refusal) {
+            showMeError = refusal
+            return
+        }
         showMeError = ''
         // First to where the step is (a no-op when already there), then its own actions.
         const where = []
@@ -375,26 +382,35 @@ Rectangle {
         id: actionTimer
         interval: 400
         repeat: true
-        onTriggered: {
-            if (panel._actions.length === 0) {
-                panel.stopShowMe()
-                return
-            }
-            const result = panel.perform(panel._actions[0])
-            if (result === 'wait') {
-                // The control may still be loading, or disabled for a moment.
-                if (++panel._waits > 10) {
-                    panel.stopShowMe(qsTr('The control for this step is not available.'))
-                }
-                return
-            }
-            if (result !== 'done') {
-                panel.stopShowMe(result)
-                return
-            }
-            panel._actions = panel._actions.slice(1)
-            panel._waits = 0
+        onTriggered: panel.runNextAction()
+    }
+
+    // One tick of Show me: the next action, or the end. An error ends Show me with its
+    // message, so the timer cannot retry a failing action for ever.
+    function runNextAction() {
+        if (_actions.length === 0) {
+            stopShowMe()
+            return
         }
+        let result
+        try {
+            result = perform(_actions[0])
+        } catch (error) {
+            result = qsTr('Show me failed: %1').arg(String(error))
+        }
+        if (result === 'wait') {
+            // The control may still be loading, or disabled for a moment.
+            if (++_waits > 10) {
+                stopShowMe(qsTr('The control for this step is not available.'))
+            }
+            return
+        }
+        if (result !== 'done') {
+            stopShowMe(result)
+            return
+        }
+        _actions = _actions.slice(1)
+        _waits = 0
     }
 
     // 'done', 'wait' (try again shortly) or an error message.
@@ -430,7 +446,15 @@ Rectangle {
                 }
                 return value
             }
-            Globals.BackendWrapper.activeBackend[part][slot](...args.slice(1).map(fill))
+            const backendPart = Globals.BackendWrapper.activeBackend[part]
+            if (!backendPart || typeof backendPart[slot] !== 'function') {
+                return qsTr('The action "%1" does not exist.').arg(args[0])
+            }
+            const result = backendPart[slot](...args.slice(1).map(fill))
+            // Slots that can refuse (addContrast, detachParameterByAlias) say so in their result.
+            if (result && result.success === false) {
+                return result.message || qsTr('The action "%1" was refused.').arg(args[0])
+            }
             return 'done'
         }
         }

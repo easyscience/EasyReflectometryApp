@@ -244,6 +244,13 @@ class Project(QObject):
             return
         self._set_dirty()
 
+    def content_fingerprint(self) -> str:
+        """A digest of what `save()` would write; it changes with any edit to the content.
+
+        :raises Exception: whatever serializing the project raises.
+        """
+        return self._logic.content_fingerprint()
+
     def _content_unchanged_since_clean(self) -> bool:
         if self._clean_fingerprint is None:
             return False

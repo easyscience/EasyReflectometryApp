@@ -1,4 +1,4 @@
-"""The interactive tutorials as written in the documentation (MD/INTERACTIVE_TUTORIALS_DESIGN.md).
+"""The interactive tutorials as written in the documentation.
 
 The grammar of the step blocks (tools/tutorial_steps.py), the generated files being in sync
 with the Markdown (tools/make_tutorials.py), and everything a shipped tutorial refers to
@@ -93,6 +93,9 @@ def test_a_page_is_parsed_into_its_tutorial():
     assert read['done'] == '' and read['actions'] == []
     assert open_step['page'] == '' and open_step['advance'] is True
     assert open_step['actions'] == [{'verb': 'goto', 'args': ['analysis']}]
+    assert read['showMeFromStart'] is False and open_step['showMeFromStart'] is False
+    marked = parse_page(PAGE.replace(':advance: auto\n', ':advance: auto\n:show-me: from-start\n'), 'tutorials/demo')
+    assert marked['steps'][1]['showMeFromStart'] is True
     # Without `more`, Read more opens the page the step is written in.
     assert (
         parse_page(PAGE.replace(':more: other.md#a-section\n', ''), 'tutorials/demo')['steps'][0]['more']
@@ -119,6 +122,8 @@ def test_a_page_without_a_tutorial_has_none():
         ((':more: other.md#a-section\n', ':more: #a-section\n'), 'MyST would read'),
         ((':more: other.md#a-section\n', ':more: a-section\n'), 'page.md'),
         ((':id: read\n', ':id: read\n:colour: blue\n'), 'unknown options'),
+        ((':advance: auto\n', ':advance: auto\n:show-me: always\n'), 'can only be "from-start"'),
+        ((':page: project\n', ':page: project\n:show-me: from-start\n'), 'Show me actions'),
         ((':id: read\n', ':id: read\n:id: again\n'), 'given twice'),
         ((':id: open\n', ':id: read\n'), 'used twice'),
         (('Some **bold** text.\n```', 'Some text.\n```python\nx = 1\n```'), 'fenced block'),
@@ -208,6 +213,24 @@ def test_every_control_a_tutorial_needs_is_named_exactly_once():
     names = _object_names()
 
     assert {name: names.count(name) for name in sorted(needed)} == dict.fromkeys(sorted(needed), 1)
+
+
+# Show me actions that add or remove something: a second run on a partly done step would add
+# or remove one more (a material, a contrast, a dataset).
+ADDING_OR_REMOVING = {
+    ('click', 'sample.addMaterial'),
+    ('click', 'sample.addLayer'),
+    ('call', 'sample.addContrast'),
+    ('call', 'experiment.load'),
+    ('call', 'experiment.loadPolarized'),
+    ('call', 'analysis.removeExperiment'),
+}
+
+
+def test_a_step_whose_show_me_adds_or_removes_something_runs_it_only_from_its_start():
+    for step in _steps():
+        if any((action['verb'], action['args'][0]) in ADDING_OR_REMOVING for action in step['actions']):
+            assert step['showMeFromStart'], f'{step["id"]}: add :show-me: from-start'
 
 
 def test_every_call_names_a_slot_of_a_backend_part():
