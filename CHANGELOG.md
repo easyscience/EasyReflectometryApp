@@ -1,5 +1,76 @@
 # Unreleased
 
+- The **Add contrast** dialog is half as wide: the name field lines up with
+  the replacement choices, and the explanation above wraps to the same width.
+- Hovering the **⇄** marker of a shared assembly in the `Model editor` shows
+  which other models share it. The tooltip existed but never appeared.
+- A model whose sample was loaded from an ORSO file (**Load sample from file**)
+  can be renamed in the `Models selector`. Before, it kept showing the
+  sample name from the file: every key typed in its name was undone at once.
+- **Add contrast** works with a material made with **Add material**. Before,
+  choosing such a material as the replacement (e.g. H2O for D2O) left the new
+  contrast with a copy of the material it should have replaced, without any
+  message: the "H2O" contrast was calculated as D2O, and only a poor fit gave
+  it away. Contrasts made with a material loaded from a file, or with a
+  duplicated one, were not affected. The fix is in easyreflectometry.
+- New tutorial, *Fitting several contrasts together*, which walks through the
+  multiple-contrast workflow on the *Film in three water contrasts* and
+  *DSPC monolayer, three contrasts* examples (#396): building one model and
+  its contrasts with **Add contrast**, what is shared (⇄) and what each
+  contrast keeps, pairing experiments with models, the joint fit, detaching a
+  shared parameter, when to use **Link contrasts** instead and why shared
+  parameters are not in its table, and constraints between contrasts. The
+  `Material and model setup` page now has its screenshots of the
+  **Add contrast** dialog and the constraint groups.
+- The reflectivity plots on the `Sample`, `Experiment` and `Analysis` pages
+  show their legend from the start (#400), so with several contrasts on one
+  plot each curve can be identified without opening the plot options. The SLD
+  and spin asymmetry charts, which share the same toggle, show theirs too. The
+  legend button in each chart's toolbar still hides it.
+- The `Experiment` plot shows only the current project's data after a project
+  is reset or another project or example is loaded. With **Logarithmic
+  q-axis** on, the previous project's points used to stay on the plot next to
+  the new ones. After **Reset view** (or toggling a plot option) had been used
+  once, the axes also kept the previous data's range, so new data could be out
+  of view until **Reset view** was clicked again. The axes now follow the data
+  whenever its range changes, and a zoom is kept when nothing about the data
+  changed.
+- Plots are closer to publication-ready (#401). Every chart (reflectivity,
+  residuals, SLD and spin asymmetry) is framed on all four sides instead of
+  only along the left and bottom axes. With **Logarithmic q-axis** on, minor
+  grid lines mark 2×…9× of each decade (and fill the gaps between ticks when
+  zoomed in), so values between 0.01 and 0.1 can be read off. A new
+  **Marker size** setting next to **Marker style** in the `Experiment` page's
+  **Plot control** scales the measured-data markers (or line width) from ×0.5
+  to ×4, on the `Experiment` and `Analysis` plots alike.
+- Quitting the application while a fit or a Bayesian sampling run is in
+  progress no longer crashes it (`QThread: Destroyed while thread is still
+  running`). The run is stopped and the application waits for it to end, up
+  to 30 s, before exiting; nothing from the stopped run is recorded. Bayesian
+  sampling stops only after its current generation, which can take several
+  seconds for a multi-contrast model.
+- The parameter table on the `Analysis` page names each layer of a multilayer
+  (or a surfactant's head and tail) after the layer, e.g. `SiO2 thickness` and
+  `Film thickness`, instead of naming both after the assembly. A layer shared
+  by several models is no longer prefixed with all their names (the ⇄ marker
+  and its tooltip say which models share it), so in *Film in three water
+  contrasts* its rows are no longer shortened to an indistinguishable
+  `Film in … thickness`. Typing a model's name in the filter still finds the
+  layers it shares. Layer rows that would still read alike are numbered.
+- With several experiments selected (or a polarized experiment's spin
+  channels shown), the reflectivity plots on the `Experiment` and `Analysis`
+  pages redraw their data when **Plot R(q)×q⁴** or **Linear R(q)-axis** is
+  toggled. Before, the axes changed but the data kept its previous values and
+  disappeared from view until the q-axis type was changed, and **Reset view**
+  could not bring it back. On the `Experiment` page, **Reset view** also fits
+  the y-axis to staggered curves.
+- The project name, description and location on the `Project` page wrap onto
+  several lines instead of being cut off at the edge of the page, so long
+  names and descriptions (such as those of the examples) can be read in full,
+  also at the minimum window size.
+- Loading an example over an example you have not changed no longer warns
+  that unsaved work will be discarded. The warning now appears only once you
+  have changed something in the example (or have unsaved work of your own).
 - Faster startup. The pages behind the `Project`, `Sample`, `Experiment`,
   `Analysis` and `Summary` tabs are built the first time each tab is opened
   rather than all before the main window appears, and the web engine behind
