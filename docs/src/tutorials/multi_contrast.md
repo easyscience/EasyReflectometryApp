@@ -202,7 +202,7 @@ Open the **Sample** page with its tab in the application bar.
 In **Load a sample**, untick **Append to existing models**, press **Load sample from file**
 and pick `film_contrasts.ort`; the file dialog opens in the folder of the tutorial's data.
 The model is Si | SiO2 | Film | D2O, built from the file header. With **Append** left
-ticked, the empty project's model stays next to it: restart the tutorial then.
+ticked, the default project's model is here as well: restart the tutorial then.
 ```
 
 ```{tutorial-step} Name the model
@@ -215,7 +215,7 @@ ticked, the empty project's model stays next to it: restart the tutorial then.
 :more: multi_contrast.md#build-one-model
 
 In the **Models selector**, rename the model to `Film in D2O`. It will be the reference
-for the other contrasts.
+name for the other contrasts.
 ```
 
 ```{tutorial-step} Name the assembly
@@ -250,14 +250,15 @@ In the **Material editor**, press **Add material** twice. Name the new rows `H2O
 :page: sample
 :sidebar-tab: basic
 :target: sample.addContrast
-:done: models.names.count('Film in H2O') == 1
+:done: models.names.count('Film in H2O') == 1 and models.subphases.get('Film in H2O') == 'H2O'
 :do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in H2O" '[{"candidate":3,"material":4}]'
 :show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
 
 With `Film in D2O` selected in the **Models selector**, press
 **Add contrast of the selected model…**. Name the new model `Film in H2O`, replace `D2O`
-with `H2O`, leave the other materials at `keep`, and press **OK**.
+with `H2O`, leave the other materials at `keep`, and press **OK**. A model made with `D2O`
+kept would share its subphase too: remove it and add it again.
 ```
 
 ```{tutorial-step} Add the CMSi contrast
@@ -265,7 +266,7 @@ with `H2O`, leave the other materials at `keep`, and press **OK**.
 :page: sample
 :sidebar-tab: basic
 :target: sample.addContrast
-:done: models.names.count('Film in CMSi') == 1
+:done: models.names.count('Film in CMSi') == 1 and models.subphases.get('Film in CMSi') == 'CMSi'
 :do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in CMSi" '[{"candidate":3,"material":5}]'
 :show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
@@ -325,7 +326,7 @@ data `Film in CMSi`. A wrong pairing gives a bad fit without an error message.
 
 On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,
 `Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.
-The shared parameters are one row each, marked **⇄**. The new waters arrive with their
+The shared parameters are marked **⇄**. The new waters have their
 `sld` and `isld` ticked: untick them, as the water SLDs are known.
 ```
 
@@ -353,7 +354,8 @@ Set the backgrounds to `2e-7` (`Film in D2O`), `5e-6` (`Film in H2O`) and `1e-6`
 
 The model still has the values the file was simulated with. Move them away, so the fit has
 something to find: oxide thickness `25`, film thickness `70`, film SLD `1` and film
-roughness `3`.
+roughness `3`. Type them in the **Value** column: the slider below the table moves a value by
+at most 10 % at a time.
 ```
 
 ```{tutorial-step} Fit the three contrasts together

@@ -46,8 +46,6 @@ Rectangle {
     readonly property string frameNote: frame.note
     readonly property bool showMeEnabled: active && (step.hasCondition ?? false) && !showingMe && step.state !== 'done'
                                           && !backend.analysisFittingRunning
-                                          // Do not type over what the user is typing.
-                                          && !(Window.activeFocusItem && Window.activeFocusItem.hasOwnProperty('cursorPosition'))
 
     // Called when a tutorial starts.
     function opened() {
@@ -345,6 +343,13 @@ Rectangle {
             return
         }
         showMeError = ''
+        // A field the user is typing in (a cell of the parameter table) keeps the focus until
+        // something else takes it. Finish that edit first, as leaving the field would, so that
+        // it does not write its text over what Show me sets.
+        const typing = Window.activeFocusItem
+        if (typing && typing.hasOwnProperty('cursorPosition')) {
+            typing.focus = false
+        }
         // First to where the step is (a no-op when already there), then its own actions.
         const where = []
         if (step.page) {

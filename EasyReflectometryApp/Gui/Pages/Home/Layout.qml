@@ -138,10 +138,14 @@ Item {
             EaComponents.TableView {
                 id: tutorials
 
-                width: EaStyle.Sizes.fontPixelSize * 30
+                width: EaStyle.Sizes.fontPixelSize * 40
                 showHeader: false
                 tallRows: true
                 maxRowCountShow: 5
+                // Each row is as tall as its wrapped description (see the delegate), so the table
+                // is as tall as its rows, up to the height of `maxRowCountShow` tall rows; the
+                // rest scroll. (EasyApp's own height assumes rows of one fixed height.)
+                height: Math.min(contentHeight, tableRowHeight * maxRowCountShow)
                 // A tutorial loads its example, which a running fit would write into.
                 enabled: !Globals.BackendWrapper.analysisFittingRunning
 
@@ -161,8 +165,15 @@ Item {
                 }
 
                 delegate: EaComponents.TableViewDelegate {
+                    id: tutorialRow
+
                     readonly property var tutorial: tutorials.model[index]
                     readonly property bool completed: homePage.completedTutorials.includes(tutorial.id)
+
+                    // Tall enough for the title and the whole wrapped description, which
+                    // EaComponents.TableViewTwoRowsAdvancedLabel cuts to one line.
+                    implicitHeight: Math.max(tutorials.tableRowHeight,
+                                             tutorialText.implicitHeight + EaStyle.Sizes.fontPixelSize)
 
                     mouseArea.onPressed: Globals.References.applicationWindow.startTutorial(tutorial)
 
@@ -172,11 +183,39 @@ Item {
                         ToolTip.text: completed ? qsTr('Completed before') : ''
                     }
 
-                    EaComponents.TableViewTwoRowsAdvancedLabel {
-                        fontIcon: 'graduation-cap'
-                        text: tutorial.title
-                        minorText: qsTr('%1 (about %2 min)').arg(tutorial.summary).arg(tutorial.minutes)
-                        ToolTip.text: tutorial.summary
+                    // The title and duration, and below them the description wrapped to the
+                    // column's width
+                    Column {
+                        id: tutorialText
+
+                        // The width the table gives this column once its rows exist; bound here
+                        // too, so the description wraps right from the start.
+                        width: tutorials.flexibleColumnWidth()
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: EaStyle.Sizes.fontPixelSize * 0.5
+
+                        Row {
+                            spacing: EaStyle.Sizes.fontPixelSize * 0.5
+
+                            EaElements.Label {
+                                font.family: EaStyle.Fonts.iconsFamily
+                                text: 'graduation-cap'
+                            }
+                            EaElements.Label {
+                                text: tutorialRow.tutorial.title
+                            }
+                            EaElements.Label {
+                                color: EaStyle.Colors.statusBarTextForeground
+                                text: qsTr('(about %1 min)').arg(tutorialRow.tutorial.minutes)
+                            }
+                        }
+
+                        EaElements.Label {
+                            width: parent.width - EaStyle.Sizes.fontPixelSize * 0.5
+                            wrapMode: Text.WordWrap
+                            color: EaStyle.Colors.statusBarTextForeground
+                            text: tutorialRow.tutorial.summary
+                        }
                     }
                 }
             }

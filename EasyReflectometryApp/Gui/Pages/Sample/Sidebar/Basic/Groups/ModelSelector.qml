@@ -162,6 +162,9 @@ EaElements.GroupBox {
 
         function ask(index) {
             referenceIndex = index
+            // Emptied first, so the rows are made again with every choice at `keep`: otherwise
+            // they keep the replacements picked the last time the dialog was open.
+            candidates = []
             candidates = Globals.BackendWrapper.sampleContrastCandidates(index)
             contrastName.text = (Globals.BackendWrapper.sampleModels[index]?.label ?? '') + qsTr(' contrast')
             contrastError.text = ''

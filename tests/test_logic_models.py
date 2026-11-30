@@ -1,10 +1,13 @@
 from EasyReflectometryApp.Backends.Py.logic import models as models_module
 from tests.factories import FakeResolutionFunction
+from tests.factories import make_assembly
+from tests.factories import make_layer
 from tests.factories import make_material
 from tests.factories import make_material_collection
 from tests.factories import make_model
 from tests.factories import make_model_collection
 from tests.factories import make_project
+from tests.factories import make_sample
 
 
 def test_from_models_collection_to_list_of_dicts_uses_original_name():
@@ -37,6 +40,20 @@ def test_a_model_loaded_from_a_file_can_be_renamed():
     assert logic.set_name_at_index(1, 'Model') is True  # same as the internal name, not the shown one
     assert logic.models_names == ['Film in D2', 'Model']
     assert logic.set_name_at_index(1, 'Model') is False
+
+
+def test_the_subphase_of_a_model_is_the_material_of_its_last_layer():
+    def model(name, water):
+        film = make_assembly(
+            'Film', layers=[make_layer(material=make_material('Si')), make_layer(material=make_material('Film'))]
+        )
+        subphase = make_assembly('Subphase', layers=[make_layer(material=make_material(water))])
+        return make_model(name=name, sample=make_sample(film, subphase))
+
+    models = make_model_collection(model('Film in D2O', 'D2O'), model('Film in H2O', 'H2O'), make_model(name='Empty'))
+    logic = models_module.Models(make_project(models=models))
+
+    assert logic.subphase_materials == {'Film in D2O': 'D2O', 'Film in H2O': 'H2O', 'Empty': ''}
 
 
 def test_the_instrument_model_is_that_of_the_selected_experiment(monkeypatch):

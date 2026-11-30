@@ -130,7 +130,7 @@ thickness and roughness.
 :more: simple_fitting.md#the-parameter-table
 
 On the **Analysis** page, the parameter table now also lists the new parameters. The PS
-layer's thickness and roughness arrive fixed. The SLD and iSLD of a new material arrive
+layer's thickness and roughness are fixed. The SLD and iSLD of a new material are
 ticked for fitting and without limits: untick them, or give them **Min** and **Max**,
 before the next fit.
 ```
@@ -150,7 +150,7 @@ The materials are added by the real and imaginary components of the scattering l
 A material can also be defined by its **chemical formula and mass density** instead of a
 numeric SLD. Such *density materials* enter a project when a sample is loaded from an ORSO
 model that defines a material this way (`Load a sample`), and they are marked with a **ρ**
-badge next to their row number in the Material editor table.
+icon next to their row number in the Material editor table.
 
 Selecting a ρ row reveals a detail panel below the table with the material's chemical
 formula, its mass density (in g/cm³) and the checkbox **SLD computed from formula and
@@ -166,7 +166,7 @@ density**:
   updates the scattering length and molecular weight (an invalid formula is rejected and
   the field snaps back).
 - **Unchecked**: `sld`/`isld` become ordinary independent parameters - editable here and
-  fittable on the `Analysis` page exactly like a plain material's (they arrive fixed, so
+  fittable on the `Analysis` page exactly like a plain material's (they are fixed, so
   tick their `Fit` box). The `density` and scattering-length rows are greyed with the
   note `unused (SLD is fitted directly)`, because they no longer affect the
   reflectivity - they cannot be fitted or edited until the box is checked again.

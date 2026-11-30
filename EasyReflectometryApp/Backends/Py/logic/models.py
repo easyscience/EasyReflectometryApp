@@ -84,6 +84,15 @@ class Models:
     def models_names(self) -> list[str]:
         return [element['label'] for element in self.models]
 
+    @property
+    def subphase_materials(self) -> dict[str, str]:
+        """{model name: the material of its last layer, the subphase} ('' for a model without layers)."""
+        subphases = {}
+        for model, row in zip(self._models, self.models):
+            layers = [layer for assembly in model.sample for layer in assembly.layers]
+            subphases[row['label']] = layers[-1].material.name if layers else ''
+        return subphases
+
     def set_name_at_current_index(self, new_value: str) -> bool:
         return _rename(self._models[self.index], new_value)
 

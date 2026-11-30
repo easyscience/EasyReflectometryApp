@@ -16,7 +16,7 @@
     {
       "id": "example",
       "title": "The iron film",
-      "body": "The example *Magnetic iron film, polarized* is loaded: a simulated 200 Å iron film on\nsilicon, measured in all four spin channels. Its model starts away from the answer, at\n180 Å, `ρM = 3.0` and `θM = 60°`. The example comes with the channels loaded: you remove\nthem and load them again yourself.",
+      "body": "The example *Magnetic iron film, polarized* is loaded: a simulated 200 Å iron film on\nsilicon, measured in all four spin channels. Its model starts at\n180 Å, `ρM = 3.0` and `θM = 60°`. The example comes with the channels loaded: you remove\nthem and load them again yourself.",
       "page": "project",
       "sidebarTab": "",
       "target": "",
@@ -53,7 +53,7 @@
     {
       "id": "remove",
       "title": "Remove the loaded channels",
-      "body": "Press the minus button at the end of the row of *Polarized experiment 0*. The data goes;\nthe model stays as it is.",
+      "body": "Press the minus button at the end of the row of *Polarized experiment 0*. The experimental\ndata is removed but not the model.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.dataExplorer",
@@ -116,7 +116,7 @@
     {
       "id": "explorer",
       "title": "One experiment, four channels",
-      "body": "The four files are one experiment, *Polarized experiment 0*, fitted with the model *Fe on\nSi*. The `⇅4` badge next to its number marks a polarised experiment with four measured\nchannels.",
+      "body": "The four files are one experiment, *Polarized experiment 0*, fitted with the model *Fe on\nSi*. The `⇅4` icon next to its number marks a polarised experiment with four measured\nchannels.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.dataExplorer",

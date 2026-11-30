@@ -25,7 +25,7 @@ make a layer magnetic the app asks to switch the project's calculation engine.
 
 The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a
 magnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is
-calculated with `refl1d`, the engine that can model magnetism.
+calculated with `refl1d`.
 ```
 
 ```{tutorial-step} Open the Sample page
@@ -102,7 +102,7 @@ collinear again, with no spin-flip scattering, so the dashed curves spread out t
 :do: click sample.structureTab
 :more: magnetism.md#which-way-the-moments-point
 
-Open the **Structure** tab. The iron film's box carries an arrow, seen from above the
+Open the **Structure** tab. The iron film's box shows an arrow, seen from above the
 sample: it points left, against the guide field, whose direction the **H →** reference at
 the top right of the view shows. That is `φ = θM − 270° = −180°`.
 ```

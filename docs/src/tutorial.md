@@ -125,7 +125,7 @@ layers stay visible and very thick ones do not push the others out of view.
 
 EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the
 bar at the top follow the work: `Project`, `Sample`, `Experiment`, `Analysis` and
-`Summary`. This panel guides you through them. It frames the control a step is about, and
+`Summary`. This panel guides you through them. Controls currently described are framed in red, and
 **Show me** does a step for you. **Read more** opens the documentation, the double arrow
 folds the panel away, and **Stop** closes it.
 ```
@@ -150,7 +150,7 @@ before. Until you create one, as now, the app works in a default project that is
 :more: tutorial.md#initialise-project
 
 Each example is a complete project, with a model and measured data, ready to fit. Most of
-the other tutorials start from one.
+the other tutorials load one of these projects.
 ```
 
 ```{tutorial-step} Continue to the Sample page
@@ -173,9 +173,8 @@ next page.
 :target: sample.models
 :more: tutorials/model_def.md#model-creation-and-editing
 
-The `Sample` page describes the sample as a model. A new project has one, *Model*: air, a
-100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity that model
-gives. The sidebar's groups open and close with a click on their title: open `Models
+The `Sample` page describes the sample as a model. A new project has a default sample, *Model*: air, a
+100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity of that model. The sidebar's groups open and close with a click on their title: open `Models
 selector` to see the model.
 ```
 
@@ -211,7 +210,7 @@ Press **Continue**.
 :more: tutorials/load_data.md#load-data
 
 The `Experiment` page holds the measured data. It is loaded here, from `.ort`, `.dat` or
-`.txt` files. The *Loading experimental data* tutorial does it.
+`.txt` files. The *Loading experimental data* tutorial shows it.
 ```
 
 ```{tutorial-step} Continue to the Analysis page

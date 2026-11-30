@@ -208,7 +208,12 @@ class Tutorial(QObject):
         return {
             'ui': SimpleNamespace(**self._ui),
             'project': SimpleNamespace(is_example=project.isExample, created=project.created, name=project.name),
-            'models': SimpleNamespace(count=len(sample.modelsNames), names=list(sample.modelsNames)),
+            'models': SimpleNamespace(
+                count=len(sample.modelsNames),
+                names=list(sample.modelsNames),
+                # {model name: the material of its subphase}: what a contrast replaced
+                subphases=sample._models_logic.subphase_materials,
+            ),
             'sample': SimpleNamespace(
                 assembly=sample.currentAssemblyName,
                 assemblies=list(sample.assembliesNames),  # of the selected model

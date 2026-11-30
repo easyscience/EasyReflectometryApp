@@ -11,7 +11,7 @@
     {
       "id": "welcome",
       "title": "Welcome",
-      "body": "EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the\nbar at the top follow the work: `Project`, `Sample`, `Experiment`, `Analysis` and\n`Summary`. This panel guides you through them. It frames the control a step is about, and\n**Show me** does a step for you. **Read more** opens the documentation, the double arrow\nfolds the panel away, and **Stop** closes it.",
+      "body": "EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the\nbar at the top follow the work: `Project`, `Sample`, `Experiment`, `Analysis` and\n`Summary`. This panel guides you through them. Controls currently described are framed in red, and\n**Show me** does a step for you. **Read more** opens the documentation, the double arrow\nfolds the panel away, and **Stop** closes it.",
       "page": "project",
       "sidebarTab": "",
       "target": "",
@@ -41,7 +41,7 @@
     {
       "id": "examples",
       "title": "Examples",
-      "body": "Each example is a complete project, with a model and measured data, ready to fit. Most of\nthe other tutorials start from one.",
+      "body": "Each example is a complete project, with a model and measured data, ready to fit. Most of\nthe other tutorials load one of these projects.",
       "page": "project",
       "sidebarTab": "basic",
       "target": "project.examples",
@@ -78,7 +78,7 @@
     {
       "id": "sample",
       "title": "The sample",
-      "body": "The `Sample` page describes the sample as a model. A new project has one, *Model*: air, a\n100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity that model\ngives. The sidebar's groups open and close with a click on their title: open `Models\nselector` to see the model.",
+      "body": "The `Sample` page describes the sample as a model. A new project has a default sample, *Model*: air, a\n100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity of that model. The sidebar's groups open and close with a click on their title: open `Models\nselector` to see the model.",
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.models",
@@ -137,7 +137,7 @@
     {
       "id": "experiment",
       "title": "The data",
-      "body": "The `Experiment` page holds the measured data. It is loaded here, from `.ort`, `.dat` or\n`.txt` files. The *Loading experimental data* tutorial does it.",
+      "body": "The `Experiment` page holds the measured data. It is loaded here, from `.ort`, `.dat` or\n`.txt` files. The *Loading experimental data* tutorial shows it.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.loadData",

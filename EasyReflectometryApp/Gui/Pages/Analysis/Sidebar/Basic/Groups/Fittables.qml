@@ -534,16 +534,26 @@ EaElements.GroupBox {
             visible: current?.detachable ?? false
             spacing: EaStyle.Sizes.fontPixelSize * 0.5
 
+            // As wide as the table, the label wrapping in what the choice and button leave
             EaElements.Label {
                 anchors.verticalCenter: parent.verticalCenter
+                width: tableView.width - detachModel.width - detachButton.width - 2 * detachRow.spacing
+                wrapMode: Text.WordWrap
                 text: qsTr("Shared by %1. Detach in").arg(detachRow.sharedBy.join(', '))
             }
             EaElements.ComboBox {
                 id: detachModel
+                anchors.verticalCenter: parent.verticalCenter
                 width: EaStyle.Sizes.fontPixelSize * 8
                 model: detachRow.sharedBy
             }
-            EaElements.Button {
+            // A boxed button like the sidebar's others: EaElements.Button is flat text.
+            EaElements.SideBarButton {
+                id: detachButton
+                anchors.verticalCenter: parent.verticalCenter
+                width: EaStyle.Sizes.fontPixelSize * 7
+                height: detachModel.height
+                fontIcon: 'unlink'
                 text: qsTr("Detach")
                 ToolTip.text: qsTr("That model gets its own copy of the layers, still tied to the others except this parameter")
                 onClicked: {

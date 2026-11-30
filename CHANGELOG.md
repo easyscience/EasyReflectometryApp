@@ -16,6 +16,12 @@
   yourself or restart the tutorial. Before, it acted on top of your changes,
   e.g. leaving an extra unnamed material. When an action of **Show me** fails
   or is refused, the panel now shows why, instead of appearing to do nothing.
+  **Show me** also works while a field still has the keyboard focus (a cell of
+  the parameter table you clicked). Before, it stayed greyed out, with no
+  reason given; now it finishes your edit first and then performs the step.
+- In *Fitting several contrasts*, a contrast step is ticked off only once the
+  new model has its own water. A contrast made with D2O kept shares its
+  subphase with the others, which the following steps do not expect.
 - An interactive tutorial, *Fitting several contrasts*, starts from an empty
   project: it builds a film model from `film_contrasts.ort` (shipped with the
   app), makes two water contrasts with **Add contrast**, loads and pairs the
@@ -127,6 +133,13 @@
   uncertainties.
 - The **Add contrast** dialog is half as wide: the name field lines up with
   the replacement choices, and the explanation above wraps to the same width.
+- The **Detach** button under the parameter table on the `Analysis` page looks
+  like a button, lines up with the model choice next to it, and stays inside
+  the sidebar when three or more models share the parameter. Before, it was
+  plain text set higher than the rest of its row.
+- The **Add contrast** dialog opens with every material at `keep`. Before, it
+  showed the replacements chosen the last time it was open, so a second
+  contrast could replace a material without the user picking it.
 - Hovering the **⇄** marker of a shared assembly in the `Model editor` shows
   which other models share it. The tooltip existed but never appeared.
 - A model whose sample was loaded from an ORSO file (**Load sample from file**)

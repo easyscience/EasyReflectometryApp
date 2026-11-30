@@ -5,7 +5,9 @@ renamed since the tutorial was written), one that throws (e.g. a Python slot giv
 wrong type) and one the backend refuses (a `{success: false, message}` result) must each end Show me
 with a message: once, the timer retried a throwing action for ever and the panel never said why
 nothing happened. A step the user has partly done by hand is refused before any action
-runs (`show-me: from-start`, decided by the backend's showMeRefusal).
+runs (`show-me: from-start`, decided by the backend's showMeRefusal). A field left with the
+focus (a cell of the parameter table) neither disables Show me nor keeps its text to write
+over what Show me sets: its edit is finished first.
 
 This loads the real panel with the Mock backend. A QGuiApplication cannot coexist with the
 QCoreApplication the other tests share, so the harness runs in a subprocess (as in
@@ -76,6 +78,27 @@ HARNESS = textwrap.dedent(
             return { showingMe: panel.showingMe, error: panel.showMeError, left: panel._actions.length, ticks: ticks }
         }
 
+        TextInput {
+            id: field
+            x: 600
+            width: 100
+            height: 20
+            property string committed: ''
+            onEditingFinished: committed = text
+        }
+
+        // Show me while the user is typing in a field
+        function typeAndShowMe(text) {
+            const enabled = panel.showMeEnabled
+            field.text = text
+            field.forceActiveFocus()
+            const before = { focused: field.activeFocus, enabledAsWithoutIt: panel.showMeEnabled === enabled }
+            panel.showMe()
+            const after = { focused: field.activeFocus, committed: field.committed, error: panel.showMeError }
+            panel.stopShowMe()
+            return { before: before, after: after }
+        }
+
         function refuse(text) {
             Globals.BackendWrapper.activeBackend.tutorial.showMeRefusalText = text
             panel.showMeError = ''
@@ -102,6 +125,7 @@ HARNESS = textwrap.dedent(
 
     def start():
         result = {name: call('run', name) for name in ('missing', 'throwing', 'refused', 'done')}
+        result['typing'] = call('typeAndShowMe', '1')
         result['refusal'] = call('refuse', 'Started by hand.')
         print('RESULT ' + json.dumps(result), flush=True)
         app.quit()
@@ -166,3 +190,12 @@ def test_actions_that_succeed_run_to_the_end_without_a_message(result):
 
 def test_a_refused_step_runs_no_action_and_says_why(result):
     assert result['refusal'] == {'showingMe': False, 'error': 'Started by hand.'}
+
+
+def test_show_me_finishes_the_edit_of_a_field_left_with_the_focus(result):
+    typing = result['typing']
+    assert typing['before']['focused'] is True, typing
+    # Once disabled while a field had the focus: a table cell clicked and left kept Show me
+    # grey, with no reason given (and a binding loop on showMeEnabled).
+    assert typing['before']['enabledAsWithoutIt'] is True, typing
+    assert typing['after'] == {'focused': False, 'committed': '1', 'error': ''}, typing

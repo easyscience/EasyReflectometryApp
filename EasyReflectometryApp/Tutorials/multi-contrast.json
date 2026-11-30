@@ -50,7 +50,7 @@
     {
       "id": "load-sample",
       "title": "Load the model from the data file",
-      "body": "In **Load a sample**, untick **Append to existing models**, press **Load sample from file**\nand pick `film_contrasts.ort`; the file dialog opens in the folder of the tutorial's data.\nThe model is Si | SiO2 | Film | D2O, built from the file header. With **Append** left\nticked, the empty project's model stays next to it: restart the tutorial then.",
+      "body": "In **Load a sample**, untick **Append to existing models**, press **Load sample from file**\nand pick `film_contrasts.ort`; the file dialog opens in the folder of the tutorial's data.\nThe model is Si | SiO2 | Film | D2O, built from the file header. With **Append** left\nticked, the default project's model is here as well: restart the tutorial then.",
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.loadSample",
@@ -74,7 +74,7 @@
     {
       "id": "rename-model",
       "title": "Name the model",
-      "body": "In the **Models selector**, rename the model to `Film in D2O`. It will be the reference\nfor the other contrasts.",
+      "body": "In the **Models selector**, rename the model to `Film in D2O`. It will be the reference\nname for the other contrasts.",
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.models",
@@ -182,11 +182,11 @@
     {
       "id": "contrast-h2o",
       "title": "Add the H2O contrast",
-      "body": "With `Film in D2O` selected in the **Models selector**, press\n**Add contrast of the selected model…**. Name the new model `Film in H2O`, replace `D2O`\nwith `H2O`, leave the other materials at `keep`, and press **OK**.",
+      "body": "With `Film in D2O` selected in the **Models selector**, press\n**Add contrast of the selected model…**. Name the new model `Film in H2O`, replace `D2O`\nwith `H2O`, leave the other materials at `keep`, and press **OK**. A model made with `D2O`\nkept would share its subphase too: remove it and add it again.",
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.addContrast",
-      "done": "models.names.count('Film in H2O') == 1",
+      "done": "models.names.count('Film in H2O') == 1 and models.subphases.get('Film in H2O') == 'H2O'",
       "actions": [
         {
           "verb": "call",
@@ -223,7 +223,7 @@
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.addContrast",
-      "done": "models.names.count('Film in CMSi') == 1",
+      "done": "models.names.count('Film in CMSi') == 1 and models.subphases.get('Film in CMSi') == 'CMSi'",
       "actions": [
         {
           "verb": "call",
@@ -334,7 +334,7 @@
     {
       "id": "fit-flags",
       "title": "Choose the parameters to fit",
-      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.\nThe shared parameters are one row each, marked **⇄**. The new waters arrive with their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.",
+      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.\nThe shared parameters are marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",
@@ -486,7 +486,7 @@
     {
       "id": "start-values",
       "title": "Start from the wrong structure",
-      "body": "The model still has the values the file was simulated with. Move them away, so the fit has\nsomething to find: oxide thickness `25`, film thickness `70`, film SLD `1` and film\nroughness `3`.",
+      "body": "The model still has the values the file was simulated with. Move them away, so the fit has\nsomething to find: oxide thickness `25`, film thickness `70`, film SLD `1` and film\nroughness `3`. Type them in the **Value** column: the slider below the table moves a value by\nat most 10 % at a time.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",

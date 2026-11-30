@@ -11,7 +11,7 @@
     {
       "id": "example",
       "title": "The iron film",
-      "body": "The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a\nmagnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is\ncalculated with `refl1d`, the engine that can model magnetism.",
+      "body": "The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a\nmagnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is\ncalculated with `refl1d`.",
       "page": "project",
       "sidebarTab": "",
       "target": "",
@@ -134,7 +134,7 @@
     {
       "id": "structure",
       "title": "See the moment as an arrow",
-      "body": "Open the **Structure** tab. The iron film's box carries an arrow, seen from above the\nsample: it points left, against the guide field, whose direction the **H →** reference at\nthe top right of the view shows. That is `φ = θM − 270° = −180°`.",
+      "body": "Open the **Structure** tab. The iron film's box shows an arrow, seen from above the\nsample: it points left, against the guide field, whose direction the **H →** reference at\nthe top right of the view shows. That is `φ = θM − 270° = −180°`.",
       "page": "sample",
       "sidebarTab": "",
       "target": "sample.structureTab",

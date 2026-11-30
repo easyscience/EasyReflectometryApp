@@ -50,6 +50,7 @@ class StubSample(QObject):
     assembliesNames = ['Superphase', 'Film', 'Subphase']
     materials = [{'label': 'Si', 'sld': '2.07'}, {'label': 'Film', 'sld': '2.0'}]
     layers = [{'label': 'Film', 'material': 'Film', 'thickness': '250.0', 'roughness': '3.0'}]
+    _models_logic = SimpleNamespace(subphase_materials={'Film': 'D2O'})
 
 
 class StubPlotting(QObject):
@@ -365,6 +366,21 @@ def test_material_and_layer_facts(qcore_application):
     part.next()
     sample.layers = [*StubSample.layers, {'label': 'dPS Layer', 'material': 'dPS', 'thickness': '50.0', 'roughness': '3.3'}]
     sample.externalSampleChanged.emit()
+    assert part.step['state'] == 'done'
+
+
+def test_the_subphase_of_each_model_is_a_fact(qcore_application):
+    # A contrast step is done once the new model has its own water, not by its name alone.
+    part, _, _ = _tutorial(qcore_application, _step('contrast', done="models.subphases.get('Film in H2O') == 'H2O'"))
+    sample = part._sample
+    assert part.step['state'] == 'waiting'
+
+    sample._models_logic = SimpleNamespace(subphase_materials={'Film': 'D2O', 'Film in H2O': 'D2O'})
+    sample.modelsTableChanged.emit()
+    assert part.step['state'] == 'waiting'
+
+    sample._models_logic = SimpleNamespace(subphase_materials={'Film': 'D2O', 'Film in H2O': 'H2O'})
+    sample.modelsTableChanged.emit()
     assert part.step['state'] == 'done'
 
 

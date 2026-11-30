@@ -186,7 +186,7 @@ colour. See [summary](./summary.md).
 :more: polarized_data.md#polarised-data
 
 The example *Magnetic iron film, polarized* is loaded: a simulated 200 Å iron film on
-silicon, measured in all four spin channels. Its model starts away from the answer, at
+silicon, measured in all four spin channels. Its model starts at
 180 Å, `ρM = 3.0` and `θM = 60°`. The example comes with the channels loaded: you remove
 them and load them again yourself.
 ```
@@ -212,8 +212,8 @@ Select the `Experiment` page in the bar at the top.
 :show-me: from-start
 :more: polarized_data.md#loading-one-file-per-channel
 
-Press the minus button at the end of the row of *Polarized experiment 0*. The data goes;
-the model stays as it is.
+Press the minus button at the end of the row of *Polarized experiment 0*. The experimental
+data is removed but not the model.
 ```
 
 ```{tutorial-step} Load one file per channel
@@ -239,7 +239,7 @@ files. The **Assign spin channels** dialog gives each file its channel, read fro
 :more: polarized_data.md#seeing-the-channels
 
 The four files are one experiment, *Polarized experiment 0*, fitted with the model *Fe on
-Si*. The `⇅4` badge next to its number marks a polarised experiment with four measured
+Si*. The `⇅4` icon next to its number marks a polarised experiment with four measured
 channels.
 ```
 

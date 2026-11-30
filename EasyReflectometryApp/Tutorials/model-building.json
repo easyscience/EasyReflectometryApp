@@ -201,7 +201,7 @@
     {
       "id": "parameters",
       "title": "The new parameters",
-      "body": "On the **Analysis** page, the parameter table now also lists the new parameters. The PS\nlayer's thickness and roughness arrive fixed. The SLD and iSLD of a new material arrive\nticked for fitting and without limits: untick them, or give them **Min** and **Max**,\nbefore the next fit.",
+      "body": "On the **Analysis** page, the parameter table now also lists the new parameters. The PS\nlayer's thickness and roughness are fixed. The SLD and iSLD of a new material are\nticked for fitting and without limits: untick them, or give them **Min** and **Max**,\nbefore the next fit.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",
