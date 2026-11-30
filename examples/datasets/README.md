@@ -23,7 +23,7 @@ the ORSO model language, so there are two ways to load them:
 - **Experiment › Import experiment data** loads the reflectivity curve (works with a
   hand-built sample too).
 
-For dataset 3 the loaded stack arrives flattened (8 × [Ti | Ni] becomes 16 layers in
+For dataset 3 the loaded stack are flattened (8 × [Ti | Ni] becomes 16 layers in
 one assembly); rebuild it as a `RepeatingMultilayer` by hand for the constant-period
 recipe demo. For dataset 4 the loaded stack is the slab-equivalent of the surfactant;
 replace it with a Surfactant Layer assembly for the recipe demo. Datasets 5 and 6

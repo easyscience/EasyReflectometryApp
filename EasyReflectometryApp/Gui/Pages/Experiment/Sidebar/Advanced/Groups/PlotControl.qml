@@ -12,6 +12,7 @@ import Gui as Gui
 import Gui.Globals as Globals
 
 EaElements.GroupBox {
+    objectName: 'experiment.plotControl'  // a tutorial target
     title: qsTr("Plot control")
     collapsed: true
 
