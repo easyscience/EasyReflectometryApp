@@ -303,11 +303,20 @@ Rectangle {
             frame.item = item
             frame.note = note
             if (item) {
+                // Around the control, but clear of the window's edges: a sidebar group reaches the
+                // window's right edge on pages whose sidebar has no scroll bar, and the app bar
+                // tabs its top edge. There the frame is drawn inside the control, `gap` away
+                // from the edge, rather than lost beyond it or pressed against it.
+                const bw = highlight.border.width
+                const gap = 2 * bw
                 const r = item.mapToItem(panel, 0, 0, item.width, item.height)
-                highlight.x = r.x - highlight.border.width
-                highlight.y = r.y - highlight.border.width
-                highlight.width = r.width + 2 * highlight.border.width
-                highlight.height = r.height + 2 * highlight.border.width
+                const w = panel.targetRoot.mapToItem(panel, 0, 0, panel.targetRoot.width, panel.targetRoot.height)
+                const left = Math.max(r.x - bw, w.x + gap)
+                const top = Math.max(r.y - bw, w.y + gap)
+                highlight.x = left
+                highlight.y = top
+                highlight.width = Math.min(r.x + r.width + bw, w.x + w.width - gap) - left
+                highlight.height = Math.min(r.y + r.height + bw, w.y + w.height - gap) - top
             }
         }
         onRunningChanged: if (!running) frame.item = null
