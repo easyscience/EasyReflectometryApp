@@ -224,7 +224,7 @@ magnetic sample, names the engine to switch to, and leaves the project as it was
 
 When you select a magnetic row, a slider appears below the table. It spans the full
 `0-360°` range of `θM`, with the guide field reference **H →** and the resulting arrow next
-to it. This is the same arrow the [Structure tab](#moment-arrows-on-the-structure-tab)
+to it. This is the same arrow the [Structure tab](moment-arrows-on-the-structure-tab)
 draws. The tooltip gives the angle both ways: `φ` measured from **H**, and the `θM` that the
 table edits.
 

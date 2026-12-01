@@ -1,16 +1,16 @@
 # Installation
 
 To make the installation of EasyReflectometry as easy as possible, we prepare packaged releases for three major operating systems:
-- [Windows](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.6.1/EasyReflectometryApp_v1.6.1_windows-2022.exe)
-- [MacOS (Silicon)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.6.1/EasyReflectometryApp_v1.6.1_macos-14-AppleSilicon.zip)
-- [Linux (built on Ubuntu-22.04)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.6.1/EasyReflectometryApp_v1.6.1_ubuntu-22.04)
-- [Linux (built on Ubuntu-24.04)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.6.1/EasyReflectometryApp_v1.6.1_ubuntu-24.04)
+- [Windows](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_windows-2022.exe)
+- [MacOS (Silicon)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_macos-14-AppleSilicon.zip)
+- [Linux (built on Ubuntu-22.04)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_ubuntu-22.04)
+- [Linux (built on Ubuntu-24.04)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_ubuntu-24.04)
 
 ## Upgrading from an earlier version
 
 Installers newer than version 1.5.0 can install over an earlier version. When the chosen folder already holds one, the installer asks whether to remove it first:
 - _Yes_ replaces the earlier version with the new one in the same folder.
-- _No_ keeps the earlier version; the new one is installed into a separate folder named after its version, such as `EasyReflectometryApp-1.6.1`.
+- _No_ keeps the earlier version; the new one is installed into a separate folder named after its version, such as `EasyReflectometryApp-1.7.0`.
 
 Close EasyReflectometry before upgrading: an earlier version that is still running cannot be removed.
 
