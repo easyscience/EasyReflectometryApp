@@ -52,7 +52,6 @@ def addedData():
         {'from': refl1d.__path__[0], 'to': 'refl1d'},
         {'from': periodictable.__path__[0], 'to': 'periodictable'},  #            {'from': cryspy.__path__[0], 'to': 'cryspy'},
         {'from': easy_application_path, 'to': os.path.basename(easy_application_path)},
-        {'from': 'utils.py', 'to': '.'},
         {'from': 'pyproject.toml', 'to': '.'},
     ]
     # Add other missing libs

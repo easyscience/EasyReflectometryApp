@@ -47,7 +47,7 @@ jobs:
           flit install --only-deps  # Install the dependencies, but not the easyreflectometry_app package itself
 
       - name: Add extra info to pyproject.toml
-        run: python utils.py --update
+        run: python tools/Scripts/Utils.py --update
 
       # A release tag (v1.6.0) is built as the master build it tags: the same artifact
       # names (Config.py suffixes every other branch name) and the same release.
@@ -72,18 +72,18 @@ jobs:
           echo "MATRIX_OS=${{ matrix.os }}" >> $GITHUB_ENV
           echo "RUNNER_OS=${{ runner.os }}" >> $GITHUB_ENV
           echo "RUNNER_ARCH=${{ runner.arch }}" >> $GITHUB_ENV
-          echo "TEMP_ARTIFACT_SUFFIX=$(python utils.py --get release.app_name)" >> $GITHUB_ENV
-          echo "APP_NAME=$(python utils.py --get release.app_name)" >> $GITHUB_ENV
-          echo "PACKAGE_NAME=$(python utils.py --get project.name)" >> $GITHUB_ENV
-          echo "PACKAGE_PATH=$GITHUB_WORKSPACE/src/$(python utils.py --get project.name)" >> $GITHUB_ENV
-          echo "PACKAGE_VERSION=$(python utils.py --get project.version)" >> $GITHUB_ENV
-          echo "RELEASE_TAG=$(python utils.py --get ci.app.info.release_tag)" >> $GITHUB_ENV
-          echo "RELEASE_TITLE=$(python utils.py --get ci.app.info.release_title)" >> $GITHUB_ENV
-          echo "SCRIPTS_PATH=$(python utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
-          echo "DISTRIBUTION_PATH=$(python utils.py --get ci.project.subdirs.distribution)" >> $GITHUB_ENV
-          echo "DOWNLOAD_PATH=$(python utils.py --get ci.project.subdirs.download)" >> $GITHUB_ENV
-          echo "QTIFW_PATH=$(python utils.py --get ci.qtifw.setup.installation_path.${{ runner.os }})" >> $GITHUB_ENV
-          echo "PYTHON_PACKAGES_PATH=$(python utils.py --get ci.cache.python_packages_path)" >> $GITHUB_ENV
+          echo "TEMP_ARTIFACT_SUFFIX=$(python tools/Scripts/Utils.py --get release.app_name)" >> $GITHUB_ENV
+          echo "APP_NAME=$(python tools/Scripts/Utils.py --get release.app_name)" >> $GITHUB_ENV
+          echo "PACKAGE_NAME=$(python tools/Scripts/Utils.py --get project.name)" >> $GITHUB_ENV
+          echo "PACKAGE_PATH=$GITHUB_WORKSPACE/src/$(python tools/Scripts/Utils.py --get project.name)" >> $GITHUB_ENV
+          echo "PACKAGE_VERSION=$(python tools/Scripts/Utils.py --get project.version)" >> $GITHUB_ENV
+          echo "RELEASE_TAG=$(python tools/Scripts/Utils.py --get ci.app.info.release_tag)" >> $GITHUB_ENV
+          echo "RELEASE_TITLE=$(python tools/Scripts/Utils.py --get ci.app.info.release_title)" >> $GITHUB_ENV
+          echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
+          echo "DISTRIBUTION_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.distribution)" >> $GITHUB_ENV
+          echo "DOWNLOAD_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.download)" >> $GITHUB_ENV
+          echo "QTIFW_PATH=$(python tools/Scripts/Utils.py --get ci.qtifw.setup.installation_path.${{ runner.os }})" >> $GITHUB_ENV
+          echo "PYTHON_PACKAGES_PATH=$(python tools/Scripts/Utils.py --get ci.cache.python_packages_path)" >> $GITHUB_ENV
           echo "GIT_INSTALL_URL=git+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY@${{ env.BRANCH_NAME }}" >> $GITHUB_ENV
 
       - name: Declare dependent env variables on push and pull_request
@@ -110,16 +110,6 @@ jobs:
         run: >
           python ${{ env.SCRIPTS_PATH }}/MakeInstaller.py
           ${{ env.BRANCH_NAME }} ${{ matrix.os }}
-
-#      - name: Sign, notarize and staple offline app installer (macOS)
-#        if: |
-#          runner.os == 'macOS' && github.event_name == 'push' &&
-#          (env.BRANCH_NAME == 'master' || env.BRANCH_NAME == 'develop')
-#        run: >
-#          python ${{ env.SCRIPTS_PATH }}/SignAppInstaller.py
-#          ${{ env.BRANCH_NAME }} ${{ matrix.os }}
-#          ${{ secrets.APPLE_CERT_DATA }} ${{ secrets.APPLE_CERT_PASSWORD }}
-#          ${{ secrets.APPLE_NOTARY_USER }} ${{ secrets.APPLE_NOTARY_PASSWORD }}
 
       # Windows signing: pushes to master and release tags (push of a v* tag) only.
       # Pull requests and other branches stay unsigned (fork PRs have no secrets).
@@ -237,12 +227,12 @@ jobs:
         run: echo "BRANCH_NAME=$GITHUB_HEAD_REF" >> $GITHUB_ENV
 
       - name: Add extra info to pyproject.toml
-        run: python utils.py --update
+        run: python tools/Scripts/Utils.py --update
 
       - name: Declare env variables on push and pull_request
         shell: bash
         run: |
-          echo "SCRIPTS_PATH=$(python utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
+          echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
 
       - name: Set up screen (Linux)
         if: runner.os == 'Linux'

@@ -27,7 +27,7 @@ The tabbed interface guides a clear modelling and analysis workflow: Project, Sa
 - **Reports**: interactive HTML and PDF reports of the model, data and fit results.
 - **Projects**: saving and loading of complete projects.
 
-Planned improvements are listed in the [roadmap](./ROADMAP.md) and the [issue tracker](https://github.com/easyScience/EasyReflectometryApp/issues).
+Planned improvements are listed in the [issue tracker](https://github.com/easyScience/EasyReflectometryApp/issues).
 
 ## Documentation
 

@@ -189,7 +189,7 @@ Installer workflow:
 
 - `.github/workflows/installer.yml` builds on Ubuntu 22.04, Ubuntu 24.04, Windows 2022, and macOS 14.
 - It uses Python 3.12 in CI and installs dependencies before freezing with PyInstaller and building a Qt Installer Framework package.
-- `utils.py --update` injects additional release/CI metadata into `pyproject.toml` during the workflow.
+- `tools/Scripts/Utils.py --update` injects additional release/CI metadata into `pyproject.toml` during the workflow.
 - Windows signing uses DigiCert Software Trust Manager when secrets are available.
 - Non-master branch pushes publish draft prereleases named by branch; master publishes using release metadata.
 

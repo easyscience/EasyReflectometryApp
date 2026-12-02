@@ -10,14 +10,14 @@ import sys
 import pip
 import toml
 
+# The repository root, two levels above tools/Scripts/
+PYPROJECT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pyproject.toml')
+
 ### Get value from pyproject.toml
 
 
 def conf():
-    project_fname = 'pyproject.toml'
-    current_path = os.path.dirname(__file__)
-    project_fpath = os.path.join(current_path, project_fname)
-    return toml.load(project_fpath)
+    return toml.load(PYPROJECT_PATH)
 
 
 def keyPath():
@@ -84,10 +84,10 @@ def extraToml():
 
 
 def updatePyprojectToml():
-    with open('pyproject.toml', 'r', encoding='utf-8') as f:
+    with open(PYPROJECT_PATH, 'r', encoding='utf-8') as f:
         pyproject_toml = f.read()
     pyproject_toml += '\n' + extraToml()
-    with open('pyproject.toml', 'w', encoding='utf-8') as f:
+    with open(PYPROJECT_PATH, 'w', encoding='utf-8') as f:
         f.write(pyproject_toml)
 
 
