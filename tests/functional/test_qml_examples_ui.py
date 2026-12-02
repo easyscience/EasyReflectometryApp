@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-GUI = Path(__file__).resolve().parents[1] / 'EasyReflectometryApp' / 'Gui'
+GUI = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app' / 'Gui'
 
 HARNESS = textwrap.dedent(
     '''

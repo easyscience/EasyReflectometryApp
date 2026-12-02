@@ -14,8 +14,8 @@ from PySide6.QtCore import QObject
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Signal
 
-from EasyReflectometryApp.Backends.Py import analysis as analysis_module
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py import analysis as analysis_module
+from tests.unit.factories import make_project
 
 # ---------------------------------------------------------------------------
 # Stub helpers  (reuse + extend the stubs from test_analysis.py)

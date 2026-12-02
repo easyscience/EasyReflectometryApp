@@ -18,13 +18,13 @@ Core user-facing capabilities include:
 
 Important paths:
 
-- `EasyReflectometryApp/main.py`: runtime entry point. Registers `PyBackend` as the QML singleton module `Backends` and loads `Gui/ApplicationWindow.qml`.
-- `EasyReflectometryApp/Gui/`: Qt6/QML UI. Pages follow the workflow: Project, Sample, Experiment, Analysis, Summary.
-- `EasyReflectometryApp/Gui/Globals/BackendWrapper.qml`: the GUI-facing wrapper around the active backend. QML should access backend data and methods through this wrapper.
-- `EasyReflectometryApp/Backends/Py/`: Python backend adapters exposed to QML through PySide6 properties, slots, and signals.
-- `EasyReflectometryApp/Backends/Py/logic/`: app-specific backend logic without PySide/QML dependencies. Prefer adding business logic here.
-- `EasyReflectometryApp/Backends/Py/workers/`: threaded/background workers, especially fitting.
-- `EasyReflectometryApp/Backends/Mock/`: QML mock backend for UI development without the Python backend.
+- `src/easyreflectometry_app/main.py`: runtime entry point. Registers `PyBackend` as the QML singleton module `Backends` and loads `Gui/ApplicationWindow.qml`.
+- `src/easyreflectometry_app/Gui/`: Qt6/QML UI. Pages follow the workflow: Project, Sample, Experiment, Analysis, Summary.
+- `src/easyreflectometry_app/Gui/Globals/BackendWrapper.qml`: the GUI-facing wrapper around the active backend. QML should access backend data and methods through this wrapper.
+- `src/easyreflectometry_app/Backends/Py/`: Python backend adapters exposed to QML through PySide6 properties, slots, and signals.
+- `src/easyreflectometry_app/Backends/Py/logic/`: app-specific backend logic without PySide/QML dependencies. Prefer adding business logic here.
+- `src/easyreflectometry_app/Backends/Py/workers/`: threaded/background workers, especially fitting.
+- `src/easyreflectometry_app/Backends/Mock/`: QML mock backend for UI development without the Python backend.
 - `tests/`: pytest coverage for Python backend logic, workers, QML-facing adapters, and selected QML UI behavior.
 - `src_qt5/`: legacy Qt5 implementation. Use as a migration reference only; do not extend it for new Qt6 behavior.
 - `tools/Scripts/`: installer and CI helper scripts.
@@ -90,20 +90,20 @@ pip install -e .[test]
 Run the app locally:
 
 ```powershell
-python EasyReflectometryApp/main.py
+python src/easyreflectometry_app/main.py
 ```
 
 Run in test mode:
 
 ```powershell
-python EasyReflectometryApp/main.py --testmode
+python src/easyreflectometry_app/main.py --testmode
 ```
 
 Run tests:
 
 ```powershell
 pytest
-pytest --cov=EasyReflectometryApp --cov-report=term-missing
+pytest --cov=easyreflectometry_app --cov-report=term-missing
 ```
 
 Run Ruff formatting/linting:
@@ -138,8 +138,8 @@ General style:
 
 When adding or changing a GUI feature, usually update all of these together:
 
-- Python adapter in `EasyReflectometryApp/Backends/Py/*.py`.
-- Logic module in `EasyReflectometryApp/Backends/Py/logic/*.py` if behavior is non-trivial.
+- Python adapter in `src/easyreflectometry_app/Backends/Py/*.py`.
+- Logic module in `src/easyreflectometry_app/Backends/Py/logic/*.py` if behavior is non-trivial.
 - `Gui/Globals/BackendWrapper.qml` bridge.
 - `Backends/Mock/*.qml` equivalent for mock mode.
 - Affected page/component under `Gui/Pages/...`.
@@ -179,8 +179,8 @@ Use focused tests proportional to risk:
 
 - Logic-only changes: add or update `tests/test_logic_*.py`.
 - Backend adapter changes: add or update `tests/test_py_*.py`.
-- Worker/fitting changes: add or update `tests/test_workers_fitter_worker.py` and `tests/test_logic_fitting.py`.
-- QML bridge or visible UI changes: add tests like `tests/test_qml_fitting_progress_ui.py` where feasible, and manually run the app if the change is visual.
+- Worker/fitting changes: add or update `tests/unit/test_workers_fitter_worker.py` and `tests/unit/test_logic_fitting.py`.
+- QML bridge or visible UI changes: add tests like `tests/functional/test_qml_fitting_progress_ui.py` where feasible, and manually run the app if the change is visual.
 - Plotting changes: cover empty data, single experiment, multi-experiment, range fallbacks, and mode toggles such as `R(q) x q^4`.
 
 The existing `tests/conftest.py` provides a `QCoreApplication` fixture for PySide tests.

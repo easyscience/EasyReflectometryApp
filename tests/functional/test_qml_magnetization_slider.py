@@ -5,8 +5,8 @@ convention itself is pinned in the library and in `test_logic_layers.py`.
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 SLIDER = GUI / 'MagnetizationAngleSlider.qml'
 GROUP = GUI / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups' / 'Magnetism.qml'
 
@@ -77,7 +77,7 @@ def test_the_group_writes_through_the_backend_and_refuses_when_it_must_not():
 
 def test_the_backend_contract_is_mirrored_in_the_wrapper_and_the_mock():
     wrapper = (GUI / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
-    mock = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Sample.qml').read_text(encoding='utf-8')
+    mock = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Sample.qml').read_text(encoding='utf-8')
 
     assert 'sampleSetLayerThetaMAtIndex' in wrapper
     assert 'function setLayerThetaMAtIndex(index, value)' in mock

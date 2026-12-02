@@ -1,4 +1,4 @@
-from EasyReflectometryApp.Backends.Py.home import Home
+from easyreflectometry_app.Backends.Py.home import Home
 
 
 def test_home_version_contains_number_and_date(qcore_application):

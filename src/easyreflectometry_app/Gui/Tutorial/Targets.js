@@ -2,7 +2,7 @@
 
 // Finds the controls a tutorial points at: items with an `objectName` of the form
 // '<page>.<control>' or 'appbar.<page>Tab'.
-// Each name is given to exactly one item (tests/test_tutorials.py checks the QML sources).
+// Each name is given to exactly one item (tests/integration/test_tutorials.py checks the QML sources).
 
 const PAGES = ['home', 'project', 'sample', 'experiment', 'analysis', 'summary']
 

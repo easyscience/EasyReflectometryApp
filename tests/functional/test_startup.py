@@ -7,14 +7,14 @@ import sys
 import textwrap
 from pathlib import Path
 
-from EasyReflectometryApp.Startup import application as application_module
+from easyreflectometry_app.Startup import application as application_module
 
-ROOT = Path(__file__).resolve().parents[1]
-SPLASH_QML = ROOT / 'EasyReflectometryApp' / 'Startup' / 'Splash.qml'
+ROOT = Path(__file__).resolve().parents[2]
+SPLASH_QML = ROOT / 'src' / 'easyreflectometry_app' / 'Startup' / 'Splash.qml'
 
 
 def _run_python(code: str) -> subprocess.CompletedProcess:
-    """Run `code` in a fresh interpreter from the repository root (a QGuiApplication cannot
+    """Run `code` in a fresh interpreter from src/, so the package imports as installed (a QGuiApplication cannot
     coexist with the QCoreApplication the other tests share, and sys.modules must be clean)."""
     environment = dict(os.environ)
     environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -24,7 +24,7 @@ def _run_python(code: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         timeout=60,
-        cwd=ROOT,
+        cwd=ROOT / 'src',
         env=environment,
     )
 
@@ -33,8 +33,8 @@ def test_startup_package_does_not_import_the_scientific_stack():
     completed = _run_python(
         """
         import sys
-        import EasyReflectometryApp.Startup
-        heavy = ['numpy', 'scipy', 'easyscience', 'easyreflectometry', 'EasyReflectometryApp.Backends']
+        import easyreflectometry_app.Startup
+        heavy = ['numpy', 'scipy', 'easyscience', 'easyreflectometry', 'easyreflectometry_app.Backends']
         print('LOADED', [name for name in heavy if name in sys.modules])
         """
     )
@@ -54,7 +54,7 @@ def test_splash_qml_moves_only_with_render_thread_animators():
 def test_main_registers_the_backend_singleton_before_the_splash_engine_exists():
     # PySide6 6.10: qmlRegisterSingletonType after any QQmlEngine exists breaks Material's
     # ElevationEffect, and with it the main window (it fails to load).
-    main = (ROOT / 'EasyReflectometryApp' / 'main.py').read_text(encoding='utf-8')
+    main = (ROOT / 'src' / 'easyreflectometry_app' / 'main.py').read_text(encoding='utf-8')
 
     assert main.index('qmlRegisterSingletonType(') < main.index('splash = Splash(')
 
@@ -63,7 +63,7 @@ def test_qt_webengine_is_bundled_but_not_loaded_at_startup():
     # The WebEngine library takes seconds to load on the first launch after a boot, and the
     # Bayesian views that use it are created on demand. Application sets the context-sharing
     # attribute that QtWebEngineQuick.initialize() would otherwise set (see the smoke test).
-    main = (ROOT / 'EasyReflectometryApp' / 'main.py').read_text(encoding='utf-8')
+    main = (ROOT / 'src' / 'easyreflectometry_app' / 'main.py').read_text(encoding='utf-8')
     freeze = (ROOT / 'tools' / 'Scripts' / 'FreezeApp.py').read_text(encoding='utf-8')
 
     assert 'QtWebEngine' not in main
@@ -71,7 +71,7 @@ def test_qt_webengine_is_bundled_but_not_loaded_at_startup():
 
 
 def test_application_window_creates_pages_on_first_visit_and_keeps_them():
-    window = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'ApplicationWindow.qml').read_text(encoding='utf-8')
+    window = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'ApplicationWindow.qml').read_text(encoding='utf-8')
     content_area = window[window.index('contentArea: [') : window.index(']', window.index('contentArea: ['))]
 
     assert re.search(r'component Page: Loader \{\s*active: SwipeView\.isCurrentItem\s*onLoaded: active = true', window)
@@ -85,7 +85,7 @@ def test_application_and_splash_smoke():
         import sys
         from PySide6.QtCore import QCoreApplication, Qt
         from PySide6.QtQuick import QQuickWindow
-        from EasyReflectometryApp.Startup import Application, Splash
+        from easyreflectometry_app.Startup import Application, Splash
 
         app = Application(sys.argv)
         print('SHARED CONTEXTS', QCoreApplication.testAttribute(Qt.AA_ShareOpenGLContexts))
@@ -131,7 +131,7 @@ def test_application_and_splash_smoke():
 
 
 def test_main_startup_steps_fill_the_splash_bar_in_order():
-    main = (ROOT / 'EasyReflectometryApp' / 'main.py').read_text(encoding='utf-8')
+    main = (ROOT / 'src' / 'easyreflectometry_app' / 'main.py').read_text(encoding='utf-8')
     fractions = [float(value) for value in re.findall(r'splash\.status\(.*until=([0-9.]+)\)', main)]
 
     assert len(fractions) == 5

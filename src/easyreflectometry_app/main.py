@@ -24,14 +24,14 @@ CURRENT_DIR = Path(__file__).parent  # path to qml components of the current pro
 # Path to the directory that *contains* the installed EasyApplication package, so that
 # QML statements like `import EasyApplication.Gui.Style` can be resolved.
 EASYAPP_IMPORT_DIR = Path(EasyApplication.__path__[0]).parent
-# In the installer build the package is data in an EasyReflectometryApp/ folder next to
+# In the installer build the package is data in an easyreflectometry_app/ folder next to
 # this file; in a source checkout this file is inside the package.
-INSTALLER = (CURRENT_DIR / 'EasyReflectometryApp' / 'Gui').is_dir()
+INSTALLER = (CURRENT_DIR / 'easyreflectometry_app' / 'Gui').is_dir()
 
 if INSTALLER:
-    from EasyReflectometryApp.Startup import Application
-    from EasyReflectometryApp.Startup import Rendering
-    from EasyReflectometryApp.Startup import Splash
+    from easyreflectometry_app.Startup import Application
+    from easyreflectometry_app.Startup import Rendering
+    from easyreflectometry_app.Startup import Splash
 else:
     from Startup import Application
     from Startup import Rendering
@@ -91,7 +91,7 @@ if __name__ == '__main__':
 
     splash.status('Loading the backend…', until=0.66)
     if INSTALLER:
-        from EasyReflectometryApp.Backends.Py import PyBackend
+        from easyreflectometry_app.Backends.Py import PyBackend
     else:
         from Backends.Py import PyBackend
 
@@ -103,8 +103,8 @@ if __name__ == '__main__':
     engine.rootContext().setContextProperty('isTestMode', args.testmode)
 
     if INSTALLER:  # Running from installer
-        path_main_qml = QUrl.fromLocalFile(CURRENT_DIR / 'EasyReflectometryApp' / 'Gui' / 'ApplicationWindow.qml')
-        engine.addImportPath(CURRENT_DIR / 'EasyReflectometryApp')
+        path_main_qml = QUrl.fromLocalFile(CURRENT_DIR / 'easyreflectometry_app' / 'Gui' / 'ApplicationWindow.qml')
+        engine.addImportPath(CURRENT_DIR / 'easyreflectometry_app')
         engine.addImportPath(CURRENT_DIR)
         engine.addImportPath(str(EASYAPP_IMPORT_DIR))
         console.debug('Paths added where QML searches for components')

@@ -11,10 +11,10 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
 
-from EasyReflectometryApp.Backends.Py import tutorial as tutorial_module
-from EasyReflectometryApp.Backends.Py.tutorial import SESSION_REPLACED
-from EasyReflectometryApp.Backends.Py.tutorial import SHOW_ME_FROM_START
-from EasyReflectometryApp.Backends.Py.tutorial import Tutorial
+from easyreflectometry_app.Backends.Py import tutorial as tutorial_module
+from easyreflectometry_app.Backends.Py.tutorial import SESSION_REPLACED
+from easyreflectometry_app.Backends.Py.tutorial import SHOW_ME_FROM_START
+from easyreflectometry_app.Backends.Py.tutorial import Tutorial
 
 
 @pytest.fixture
@@ -262,7 +262,7 @@ def test_stop_closes_the_tutorial(qcore_application):
 
 
 def test_the_pilot_with_the_real_backend(qcore_application, clear_global_map):
-    from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+    from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
     backend = PyBackend()
     part, analysis = backend.tutorial, backend.analysis
@@ -386,8 +386,8 @@ def test_the_subphase_of_each_model_is_a_fact(qcore_application):
 
 def test_a_sample_import_does_not_stop_a_tutorial(qcore_application, clear_global_map):
     # Loading a sample from a file replaces the models, not the session: a tutorial may ask for it.
-    from EasyReflectometryApp.Backends.Py.logic.tutorial import DATA_DIR
-    from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+    from easyreflectometry_app.Backends.Py.logic.tutorial import DATA_DIR
+    from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
     backend = PyBackend()
     part = backend.tutorial

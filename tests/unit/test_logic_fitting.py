@@ -6,11 +6,11 @@ import numpy as np
 from easyreflectometry import Minimizers as MinimizerEnum
 from easyreflectometry.fit_settings import FitSettings
 
-from EasyReflectometryApp.Backends.Py.logic import fitting as fitting_module
-from tests.factories import make_experiment
-from tests.factories import make_fit_result
-from tests.factories import make_model
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic import fitting as fitting_module
+from tests.unit.factories import make_experiment
+from tests.unit.factories import make_fit_result
+from tests.unit.factories import make_model
+from tests.unit.factories import make_project
 
 
 class StubMinimizersLogic:

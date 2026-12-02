@@ -16,9 +16,9 @@ from easyreflectometry.sample import Multilayer
 from easyreflectometry.sample import SurfactantLayer
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.logic.helpers import PINNED_FLAG
-from EasyReflectometryApp.Backends.Py.logic.helpers import is_independent
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py.logic.helpers import PINNED_FLAG
+from easyreflectometry_app.Backends.Py.logic.helpers import is_independent
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 
 @pytest.fixture(autouse=True)

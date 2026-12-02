@@ -1,13 +1,13 @@
-from EasyReflectometryApp.Backends.Py.logic import models as models_module
-from tests.factories import FakeResolutionFunction
-from tests.factories import make_assembly
-from tests.factories import make_layer
-from tests.factories import make_material
-from tests.factories import make_material_collection
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_project
-from tests.factories import make_sample
+from easyreflectometry_app.Backends.Py.logic import models as models_module
+from tests.unit.factories import FakeResolutionFunction
+from tests.unit.factories import make_assembly
+from tests.unit.factories import make_layer
+from tests.unit.factories import make_material
+from tests.unit.factories import make_material_collection
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_project
+from tests.unit.factories import make_sample
 
 
 def test_from_models_collection_to_list_of_dicts_uses_the_model_name():
@@ -53,7 +53,7 @@ def test_the_instrument_model_is_that_of_the_selected_experiment(monkeypatch):
     # With several contrasts each experiment has its own model, so its own scale,
     # background and resolution; the Experiment page shows those, not the current model's.
     monkeypatch.setattr(models_module, 'PercentageFwhm', FakeResolutionFunction)
-    from tests.factories import make_experiment
+    from tests.unit.factories import make_experiment
 
     models = make_model_collection(
         make_model(name='D2O', scale=1.0, background=2e-7, resolution_function=object()),

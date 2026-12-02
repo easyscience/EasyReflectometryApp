@@ -15,11 +15,11 @@ from unittest.mock import MagicMock
 import pytest
 import shiboken6
 
-from EasyReflectometryApp.Backends.Py import analysis as analysis_module
-from EasyReflectometryApp.Backends.Py.workers import fitter_worker as fitter_worker_module
-from EasyReflectometryApp.Backends.Py.workers.fitter_worker import FitterWorker
-from tests.test_analysis import _make_analysis
-from tests.test_analysis import _prepared
+from easyreflectometry_app.Backends.Py import analysis as analysis_module
+from easyreflectometry_app.Backends.Py.workers import fitter_worker as fitter_worker_module
+from easyreflectometry_app.Backends.Py.workers.fitter_worker import FitterWorker
+from tests.unit.test_analysis import _make_analysis
+from tests.unit.test_analysis import _prepared
 
 
 class ParkingFitter:

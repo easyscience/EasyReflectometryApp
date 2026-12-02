@@ -3,9 +3,9 @@
     python tools/make_tutorials.py
 
 Reads the tutorial blocks of every page in the docs/src/index.md table of contents and writes
-EasyReflectometryApp/Tutorials/index.json (the tutorial ids in display order) and one
+src/easyreflectometry_app/Tutorials/index.json (the tutorial ids in display order) and one
 <id>.json per tutorial, and copies the data files they load from examples/datasets to
-EasyReflectometryApp/Tutorials/data. The output is committed; tests/test_tutorials.py fails when it is
+src/easyreflectometry_app/Tutorials/data. The output is committed; tests/integration/test_tutorials.py fails when it is
 out of date with the Markdown.
 """
 
@@ -22,7 +22,7 @@ from tutorial_steps import parse_page  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_DIR = ROOT / 'docs' / 'src'
 DATASETS_DIR = ROOT / 'examples' / 'datasets'
-OUTPUT_DIR = ROOT / 'EasyReflectometryApp' / 'Tutorials'
+OUTPUT_DIR = ROOT / 'src' / 'easyreflectometry_app' / 'Tutorials'
 DATA_DIR = OUTPUT_DIR / 'data'
 FORMAT = 1
 

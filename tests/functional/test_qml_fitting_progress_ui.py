@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 ANALYSIS = GUI / 'Pages' / 'Analysis'
 
 
@@ -83,7 +83,7 @@ def test_progress_is_shown_in_the_footer_and_the_strip_not_the_basic_group():
 
 def test_the_progress_map_is_mirrored_in_the_wrapper_and_the_mock():
     wrapper = _read(GUI / 'Globals' / 'BackendWrapper.qml')
-    mock = _read(ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Analysis.qml')
+    mock = _read(ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Analysis.qml')
 
     assert 'readonly property var analysisFitProgress: activeBackend.analysis.fitProgress' in wrapper
     assert "readonly property var fitProgress: ({ phase: ''" in mock

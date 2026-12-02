@@ -1,6 +1,6 @@
-from EasyReflectometryApp.Backends.Py.logic.status import Status
-from tests.factories import FakeMinimizerValue
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic.status import Status
+from tests.unit.factories import FakeMinimizerValue
+from tests.unit.factories import make_project
 
 
 class StubMinimizersLogic:

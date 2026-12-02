@@ -24,7 +24,7 @@ def appIcon():
     icon_dir = os.path.join(*CONFIG['ci']['app']['icon']['dir'])
     icon_name = CONFIG['ci']['app']['icon']['file_name']
     icon_ext = CONFIG['ci']['app']['icon']['file_ext'][CONFIG.os]
-    icon_path = os.path.join(CONFIG.package_name, icon_dir, f'{icon_name}{icon_ext}')
+    icon_path = os.path.join(CONFIG.package_path, icon_dir, f'{icon_name}{icon_ext}')
     icon_path = os.path.abspath(icon_path)
     return f'--icon={icon_path}'
 
@@ -46,7 +46,8 @@ def addedData():
     easy_application_path = EasyApp.__path__[0]
     # Add main data
     data = [
-        {'from': CONFIG.package_name, 'to': CONFIG.package_name},
+        # main.py finds the package next to itself under its own name (its INSTALLER check)
+        {'from': CONFIG.package_path, 'to': CONFIG.package_name},
         {'from': refnx.__path__[0], 'to': 'refnx'},
         {'from': refl1d.__path__[0], 'to': 'refl1d'},
         {'from': periodictable.__path__[0], 'to': 'periodictable'},  #            {'from': cryspy.__path__[0], 'to': 'cryspy'},
@@ -141,7 +142,7 @@ def excludeFiles():
 def runPyInstaller():
     try:
         message = 'freeze app'
-        main_py_path = os.path.join(CONFIG.package_name, 'main.py')
+        main_py_path = os.path.join(CONFIG.package_path, 'main.py')
         pyInstallerMain(
             [
                 main_py_path,  # Application main file

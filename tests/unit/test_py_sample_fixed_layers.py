@@ -10,7 +10,7 @@ import pytest
 from easyreflectometry import Project
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 
 @pytest.fixture(autouse=True)

@@ -16,11 +16,11 @@ import pytest
 from PySide6.QtCore import QMetaMethod
 from PySide6.QtCore import Signal
 
-from EasyReflectometryApp.Backends.Py import py_backend as backend_module
-from EasyReflectometryApp.Backends.Py.analysis import Analysis
-from EasyReflectometryApp.Backends.Py.experiment import Experiment
-from EasyReflectometryApp.Backends.Py.project import Project
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py import py_backend as backend_module
+from easyreflectometry_app.Backends.Py.analysis import Analysis
+from easyreflectometry_app.Backends.Py.experiment import Experiment
+from easyreflectometry_app.Backends.Py.project import Project
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 PART_CLASSES = {
     '_project': Project,

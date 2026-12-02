@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py import py_backend as backend_module
-from EasyReflectometryApp.Backends.Py.logic import fitting as fitting_module
+from easyreflectometry_app.Backends.Py import py_backend as backend_module
+from easyreflectometry_app.Backends.Py.logic import fitting as fitting_module
 
 
 @pytest.fixture(scope='module')
@@ -184,7 +184,7 @@ def test_a_backup_that_cannot_be_written_does_not_block_the_save(py_backend, mon
     def broken_copy(*_args, **_kwargs):
         raise OSError('no space for the backup')
 
-    monkeypatch.setattr('EasyReflectometryApp.Backends.Py.logic.project.shutil.copy2', broken_copy)
+    monkeypatch.setattr('easyreflectometry_app.Backends.Py.logic.project.shutil.copy2', broken_copy)
 
     assert project.autosave('test') is True
     assert _on_disk(_project_file(project))['info']['short_description'] == 'edited'

@@ -54,7 +54,7 @@ DIRTYING_SIGNALS = {
 
 # `external*` signals deliberately left out of dirty tracking, with the reason. Together with
 # DIRTYING_SIGNALS this must account for every `external*` signal on every backend part;
-# tests/test_py_backend.py fails if a new one appears in neither, so it cannot silently skip
+# tests/unit/test_py_backend.py fails if a new one appears in neither, so it cannot silently skip
 # dirty tracking.
 NON_DIRTYING_EXTERNAL_SIGNALS = {
     '_project': (

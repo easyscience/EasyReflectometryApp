@@ -13,11 +13,11 @@ from easyreflectometry import Project
 from easyscience import global_object
 from easyscience.variable import Parameter
 
-from EasyReflectometryApp.Backends.Py.logic.helpers import set_bound
-from EasyReflectometryApp.Backends.Py.logic.helpers import set_value_widening_bounds
-from EasyReflectometryApp.Backends.Py.logic.layers import Layers as LayersLogic
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters as ParametersLogic
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py.logic.helpers import set_bound
+from easyreflectometry_app.Backends.Py.logic.helpers import set_value_widening_bounds
+from easyreflectometry_app.Backends.Py.logic.layers import Layers as LayersLogic
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 
 @pytest.fixture(autouse=True)

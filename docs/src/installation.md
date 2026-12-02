@@ -28,4 +28,4 @@ If the relevant EasyReflectometry installation does not work on your system, the
 4. Create environment for EasyReflectometryApp and install it and its dependences using pip
     > pip install -e .
 5. Launch EasyReflectometry application in the created environment
-    > python EasyReflectometryApp/main.py
+    > python src/easyreflectometry_app/main.py

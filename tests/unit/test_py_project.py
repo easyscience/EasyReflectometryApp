@@ -3,7 +3,7 @@ from datetime import datetime
 
 import pytest
 
-from EasyReflectometryApp.Backends.Py import project as project_module
+from easyreflectometry_app.Backends.Py import project as project_module
 
 
 class StubProjectLogic:

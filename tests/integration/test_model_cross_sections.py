@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _plain_project():
@@ -167,7 +167,7 @@ class TestGuiWiring:
 
     def test_the_switch_sits_with_the_magnetic_profile_ones(self):
         group = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
             / 'MagneticProfile.qml'
         ).read_text(encoding='utf-8')
 
@@ -176,9 +176,9 @@ class TestGuiWiring:
         assert 'plottingAnyModelHasMagnetism' in group
 
     def test_sample_chart_draws_the_cross_sections(self):
-        view = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'MainContent' / 'CombinedView.qml').read_text(
-            encoding='utf-8'
-        )
+        view = (
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'MainContent' / 'CombinedView.qml'
+        ).read_text(encoding='utf-8')
         assert 'ChannelCurves.js' in view
         assert 'ChannelCurves.create' in view
         assert 'ChannelCurves.refresh' in view

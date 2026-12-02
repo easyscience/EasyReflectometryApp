@@ -78,7 +78,7 @@ parts:
             pip install .
 
             #mkdir -p $SNAPCRAFT_PART_INSTALL/bin
-            echo "\$SNAP/bin/python3.9 \$SNAP/EasyReflectometryApp/main.py" > $SNAPCRAFT_PART_INSTALL/easy-reflectometry-wrapper
+            echo "\$SNAP/bin/python3.9 \$SNAP/src/easyreflectometry_app/main.py" > $SNAPCRAFT_PART_INSTALL/easy-reflectometry-wrapper
             chmod +x $SNAPCRAFT_PART_INSTALL/easy-reflectometry-wrapper
 
             # Apply shebang rewrite as done by snapcraft

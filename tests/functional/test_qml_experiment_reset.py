@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-APP = Path(__file__).resolve().parents[1] / 'EasyReflectometryApp'
+APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
 HARNESS = textwrap.dedent(
     '''

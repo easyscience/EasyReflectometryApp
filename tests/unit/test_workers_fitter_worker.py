@@ -7,10 +7,10 @@ from easyscience import Minimizers
 from easyscience import Parameter
 from easyscience.base_classes import ModelBase
 
-from EasyReflectometryApp.Backends.Py.workers import fitter_worker as fitter_worker_module
-from EasyReflectometryApp.Backends.Py.workers.fitter_worker import FitCancelled
-from EasyReflectometryApp.Backends.Py.workers.fitter_worker import FitterWorker
-from tests.factories import make_worker_fitter
+from easyreflectometry_app.Backends.Py.workers import fitter_worker as fitter_worker_module
+from easyreflectometry_app.Backends.Py.workers.fitter_worker import FitCancelled
+from easyreflectometry_app.Backends.Py.workers.fitter_worker import FitterWorker
+from tests.unit.factories import make_worker_fitter
 
 
 class SilentError(Exception):

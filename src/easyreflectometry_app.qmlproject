@@ -1,42 +1,42 @@
 import QmlProject 1.1
 
 Project {
-    mainFile: "EasyReflectometryApp/Gui/ApplicationWindow.qml"
+    mainFile: "easyreflectometry_app/Gui/ApplicationWindow.qml"
 
     // List of module and plugin directories passed to QML runtime
     importPaths: [
-        "EasyReflectometryApp",
-        "../EasyApp/src",
+        "easyreflectometry_app",
+        "../../EasyApp/src",
     ]
 
     // Include .qml files from specified directory and its subdirectories
     QmlFiles {
-        directory: "EasyReflectometryApp"
+        directory: "easyreflectometry_app"
     }
     QmlFiles {
-        directory: "../EasyApp/src/EasyApp"
+        directory: "../../EasyApp/src/EasyApp"
     }
 
     // Include .js files from specified directory and its subdirectories
     JavaScriptFiles {
-        directory: "EasyReflectometryApp"
+        directory: "easyreflectometry_app"
     }
     JavaScriptFiles {
-        directory: "../EasyApp/src/EasyApp"
+        directory: "../../EasyApp/src/EasyApp"
     }
 
     // Include Module Definition Files (qmldir), as well as .ts and .qrc
     // from specified directory and its subdirectories
     Files {
-        directory: "EasyReflectometryApp"
+        directory: "easyreflectometry_app"
         filter: "qmldir;*.ts;*.qrc;*.html"
         recursive: true
     }
     Files {
-        directory: "../EasyApp/src/EasyApp"
+        directory: "../../EasyApp/src/EasyApp"
         filter: "qmldir;*.ts;*.qrc;*.html"
         recursive: true
     }
 
-    mainUiFile: "EasyReflectometryApp/mail.qml"
+    mainUiFile: "easyreflectometry_app/mail.qml"
 }

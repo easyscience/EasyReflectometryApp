@@ -12,9 +12,9 @@ from easyreflectometry import Project
 from easyreflectometry.data import DataSet1D
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.analysis import Analysis
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py.analysis import Analysis
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 
 @pytest.fixture(autouse=True)

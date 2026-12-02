@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from EasyReflectometryApp.Backends.Py.logic import tutorial as tutorial_logic
-from EasyReflectometryApp.Backends.Py.logic.tutorial import BLOCKED
-from EasyReflectometryApp.Backends.Py.logic.tutorial import FIT_NOT_DONE
-from EasyReflectometryApp.Backends.Py.logic.tutorial import INVALID
-from EasyReflectometryApp.Backends.Py.logic.tutorial import ParameterFacts
-from EasyReflectometryApp.Backends.Py.logic.tutorial import TutorialRun
-from EasyReflectometryApp.Backends.Py.logic.tutorial import available_tutorials
+from easyreflectometry_app.Backends.Py.logic import tutorial as tutorial_logic
+from easyreflectometry_app.Backends.Py.logic.tutorial import BLOCKED
+from easyreflectometry_app.Backends.Py.logic.tutorial import FIT_NOT_DONE
+from easyreflectometry_app.Backends.Py.logic.tutorial import INVALID
+from easyreflectometry_app.Backends.Py.logic.tutorial import ParameterFacts
+from easyreflectometry_app.Backends.Py.logic.tutorial import TutorialRun
+from easyreflectometry_app.Backends.Py.logic.tutorial import available_tutorials
 
 
 def _step(step_id, done='', advance=False, requires='', hint=''):

@@ -6,12 +6,12 @@ import numpy as np
 import pytest
 from PySide6.QtCore import QObject
 
-from EasyReflectometryApp.Backends.Py.logic.experiment_data import concatenated_experiment_data
-from EasyReflectometryApp.Backends.Py.logic.experiment_data import individual_experiment_data_list
-from EasyReflectometryApp.Backends.Py.logic.experiments import experiment_channel_values
-from EasyReflectometryApp.Backends.Py.logic.experiments import flatten_polarized
-from EasyReflectometryApp.Backends.Py.logic.project import Project as ProjectLogic
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.logic.experiment_data import concatenated_experiment_data
+from easyreflectometry_app.Backends.Py.logic.experiment_data import individual_experiment_data_list
+from easyreflectometry_app.Backends.Py.logic.experiments import experiment_channel_values
+from easyreflectometry_app.Backends.Py.logic.experiments import flatten_polarized
+from easyreflectometry_app.Backends.Py.logic.project import Project as ProjectLogic
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 
 
 class FakeChannel(str):
@@ -261,7 +261,7 @@ class TestEndToEndPolarizedImport:
         """Full chain: Experiment QObject → logic → real Project lib → Plotting1d channels."""
         from easyreflectometry import Project as RealProject
 
-        from EasyReflectometryApp.Backends.Py.experiment import Experiment
+        from easyreflectometry_app.Backends.Py.experiment import Experiment
 
         q = np.linspace(0.01, 0.2, 15)
         reflectivity = np.exp(-q * 30)
@@ -304,7 +304,7 @@ class TestEndToEndPolarizedImport:
         from easyreflectometry.data import PolarizedDataSet
         from easyscience import global_object
 
-        from EasyReflectometryApp.Backends.Py.experiment import Experiment
+        from easyreflectometry_app.Backends.Py.experiment import Experiment
 
         q = np.linspace(0.01, 0.2, 15)
         reflectivity = np.exp(-q * 30)
@@ -342,7 +342,7 @@ class TestEndToEndPolarizedImport:
         """With an experiment already loaded, the import must not stay invisible."""
         from easyreflectometry import Project as RealProject
 
-        from EasyReflectometryApp.Backends.Py.experiment import Experiment
+        from easyreflectometry_app.Backends.Py.experiment import Experiment
 
         q = np.linspace(0.01, 0.2, 15)
         reflectivity = np.exp(-q * 30)
@@ -380,8 +380,8 @@ class TestEndToEndPolarizedImport:
         """
         from easyreflectometry import Project as RealProject
 
-        from EasyReflectometryApp.Backends.Py.experiment import Experiment
-        from EasyReflectometryApp.Backends.Py.summary import Summary
+        from easyreflectometry_app.Backends.Py.experiment import Experiment
+        from easyreflectometry_app.Backends.Py.summary import Summary
 
         q = np.linspace(0.01, 0.2, 15)
         reflectivity = np.exp(-q * 30)
@@ -411,7 +411,7 @@ class TestEndToEndPolarizedImport:
 class TestSummaryFailureIsNotFatal:
     def test_asHtml_reports_errors_instead_of_raising(self, qcore_application):
         """A raising getter escapes into Qt and aborts the process — never raise."""
-        from EasyReflectometryApp.Backends.Py.summary import Summary
+        from easyreflectometry_app.Backends.Py.summary import Summary
 
         summary = Summary.__new__(Summary)
         QObject.__init__(summary)
@@ -571,7 +571,7 @@ class TestMultiExperimentChannelExpansion:
         assert 0.3 in list(combined.x)
 
     def test_channel_shade_keeps_hue_and_varies_lightness(self):
-        from EasyReflectometryApp.Backends.Py.logic.experiments import channel_shade
+        from easyreflectometry_app.Backends.Py.logic.experiments import channel_shade
 
         shades = {channel: channel_shade('#7BA6C4', channel) for channel in ('pp', 'pm', 'mp', 'mm')}
 

@@ -5,10 +5,10 @@ from easyreflectometry import Project as RealProject
 from easyreflectometry.sample import MaterialMagnetic
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.logic.layers import Layers
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters
-from EasyReflectometryApp.Backends.Py.logic.structure import guide_field_reference
-from EasyReflectometryApp.Backends.Py.logic.structure import magnetic_vector_for_layer
+from easyreflectometry_app.Backends.Py.logic.layers import Layers
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters
+from easyreflectometry_app.Backends.Py.logic.structure import guide_field_reference
+from easyreflectometry_app.Backends.Py.logic.structure import magnetic_vector_for_layer
 
 FE_RHO_M = 5.042
 
@@ -200,7 +200,7 @@ class TestInactiveMeansOutOfTheFit:
         assert not _in_fit(project, model.guide_field_angle)
 
     def test_decoupled_density_without_a_coupled_layer_is_inactive(self, project):
-        from EasyReflectometryApp.Backends.Py.logic.material import Material
+        from easyreflectometry_app.Backends.Py.logic.material import Material
 
         iron = _film(project).material
         iron.density.free = True
@@ -212,7 +212,7 @@ class TestInactiveMeansOutOfTheFit:
         assert not _in_fit(project, iron.density)
 
     def test_decoupled_density_of_a_coupled_material_stays_fittable(self, project):
-        from EasyReflectometryApp.Backends.Py.logic.material import Material
+        from easyreflectometry_app.Backends.Py.logic.material import Material
 
         Layers(project).set_rho_m_coupled_at_index(0, True)
         iron = _film(project).material
@@ -244,7 +244,7 @@ class TestRepeatedMagnetism:
     """refl1d cannot repeat magnetic slabs, and the model then has no curve at all: refuse both ways in."""
 
     def test_a_layer_of_a_repeated_stack_cannot_be_made_magnetic_and_back(self, project):
-        from EasyReflectometryApp.Backends.Py.logic.assemblies import Assemblies
+        from easyreflectometry_app.Backends.Py.logic.assemblies import Assemblies
 
         assemblies = Assemblies(project)
         assert assemblies.set_type_at_current_index('Repeating Multi-layer') is True

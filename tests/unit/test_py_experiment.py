@@ -1,6 +1,6 @@
 import pytest
 
-from EasyReflectometryApp.Backends.Py import experiment as experiment_module
+from easyreflectometry_app.Backends.Py import experiment as experiment_module
 
 
 class StubModelsLogic:

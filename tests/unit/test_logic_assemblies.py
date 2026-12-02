@@ -1,15 +1,15 @@
-from EasyReflectometryApp.Backends.Py.logic import assemblies as assemblies_module
-from tests.factories import FakeMultilayer
-from tests.factories import FakeRepeatingMultilayer
-from tests.factories import FakeSurfactantLayer
-from tests.factories import make_assembly
-from tests.factories import make_layer
-from tests.factories import make_material
-from tests.factories import make_material_collection
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_project
-from tests.factories import make_sample
+from easyreflectometry_app.Backends.Py.logic import assemblies as assemblies_module
+from tests.unit.factories import FakeMultilayer
+from tests.unit.factories import FakeRepeatingMultilayer
+from tests.unit.factories import FakeSurfactantLayer
+from tests.unit.factories import make_assembly
+from tests.unit.factories import make_layer
+from tests.unit.factories import make_material
+from tests.unit.factories import make_material_collection
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_project
+from tests.unit.factories import make_sample
 
 
 def test_from_assemblies_collection_to_list_of_dicts_has_the_same_keys_for_every_type():

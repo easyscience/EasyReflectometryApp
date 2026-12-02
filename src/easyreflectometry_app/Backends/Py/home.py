@@ -4,7 +4,8 @@ import toml
 from PySide6.QtCore import Property
 from PySide6.QtCore import QObject
 
-PATH_PYPROJECT = Path(__file__).parents[3] / 'pyproject.toml'
+# The repository root from a source checkout (above src/), the bundle root in the installer
+PATH_PYPROJECT = next(folder / 'pyproject.toml' for folder in Path(__file__).parents if (folder / 'pyproject.toml').is_file())
 PYPROJECT = toml.load(PATH_PYPROJECT)
 
 

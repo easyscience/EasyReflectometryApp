@@ -3,11 +3,11 @@ from easyreflectometry.sample import MaterialDensity
 from easyreflectometry.sample import MaterialMagnetic
 from numpy.testing import assert_almost_equal
 
-from EasyReflectometryApp.Backends.Py.logic.material import Material
-from EasyReflectometryApp.Backends.Py.logic.material import _from_materials_collection_to_list_of_dicts
-from tests.factories import make_material
-from tests.factories import make_material_collection
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic.material import Material
+from easyreflectometry_app.Backends.Py.logic.material import _from_materials_collection_to_list_of_dicts
+from tests.unit.factories import make_material
+from tests.unit.factories import make_material_collection
+from tests.unit.factories import make_project
 
 
 def make_density_material(formula='Si', density=2.33, name='SiDensity'):

@@ -457,7 +457,7 @@ EaComponents.ApplicationWindow {
 
     // Whether the panel could be docked; false means EasyApp's window layout changed.
     property bool tutorialPanelDocked: false
-    // For tests/test_tutorials_run.py
+    // For tests/functional/test_tutorials_run.py
     readonly property Item tutorialPanel: tutorialPanel
 
     function dockTutorialPanel() {

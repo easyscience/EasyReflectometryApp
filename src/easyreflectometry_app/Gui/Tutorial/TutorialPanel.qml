@@ -41,7 +41,7 @@ Rectangle {
     // What the pages give up (ApplicationWindow binds the content area's left margin to it).
     readonly property real dockedWidth: !active ? 0 : (collapsed || !fits ? stripWidth : fullWidth)
 
-    // What is framed, and why it is not the step's control (also read by tests/tutorial_run_harness.py)
+    // What is framed, and why it is not the step's control (also read by tests/functional/tutorial_run_harness.py)
     readonly property Item frameItem: frame.item
     readonly property string frameNote: frame.note
     readonly property bool showMeEnabled: active && (step.hasCondition ?? false) && !showingMe && step.state !== 'done'

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py import py_backend as backend_module
+from easyreflectometry_app.Backends.Py import py_backend as backend_module
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def clear_global_map():
 
 def test_only_own_samples_data_or_fit_settings_count_as_custom_content(qcore_application, tmp_path):
     """A fresh session creates a project straight away; anything the user added asks first."""
-    url = (Path(__file__).parents[1] / 'examples' / 'datasets' / 'two_layer_film.ort').resolve().as_uri()
+    url = (Path(__file__).parents[2] / 'examples' / 'datasets' / 'two_layer_film.ort').resolve().as_uri()
     backend = backend_module.PyBackend()
     project = backend._project
     assert project.hasCustomContent() is False

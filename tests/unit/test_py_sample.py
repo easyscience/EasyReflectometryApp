@@ -1,15 +1,15 @@
 import pytest
 
-from EasyReflectometryApp.Backends.Py.sample import Sample
-from tests.factories import FakeLayerMagnetism
-from tests.factories import make_assembly
-from tests.factories import make_layer
-from tests.factories import make_material
-from tests.factories import make_material_collection
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_project
-from tests.factories import make_sample
+from easyreflectometry_app.Backends.Py.sample import Sample
+from tests.unit.factories import FakeLayerMagnetism
+from tests.unit.factories import make_assembly
+from tests.unit.factories import make_layer
+from tests.unit.factories import make_material
+from tests.unit.factories import make_material_collection
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_project
+from tests.unit.factories import make_sample
 
 
 def test_remove_selected_assembly_refreshes_cached_layers_and_clamps_layer_index(qcore_application):

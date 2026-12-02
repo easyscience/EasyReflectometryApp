@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
 
-from EasyReflectometryApp.Backends.Py import py_backend as backend_module
+from easyreflectometry_app.Backends.Py import py_backend as backend_module
 
 
 class StubLoggerLevelHandler:

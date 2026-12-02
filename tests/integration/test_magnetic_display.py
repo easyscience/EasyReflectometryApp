@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _plain_project():
@@ -336,7 +336,7 @@ class TestCr2Fixes:
 
     def test_sld_chart_applies_the_new_range_to_the_live_axis(self):
         """Enabling a curve must not leave it drawn outside the current axis."""
-        chart = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
+        chart = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
 
         assert 'onVisibleMagneticCurvesChanged: Qt.callLater(rebuildAndFitAxis)' in chart
         assert 'function growAxisToVisibleRange()' in chart
@@ -344,27 +344,27 @@ class TestCr2Fixes:
 
     def test_sld_chart_assigns_series_arrays_instead_of_mutating_them(self):
         """A push() into a `property var` does not notify the legend Repeater."""
-        chart = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
+        chart = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
 
         assert 'magneticSeries = newMagneticSeries' in chart
         assert 'sldSeries = newSldSeries' in chart
         assert 'magneticSeries.push(' not in chart
 
     def test_spin_asymmetry_chart_names_the_envelope_honestly(self):
-        chart = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'SpinAsymmetryChart.qml').read_text(encoding='utf-8')
+        chart = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'SpinAsymmetryChart.qml').read_text(encoding='utf-8')
 
         assert 'Uncertainty envelope' in chart
 
     def test_non_magnetic_pages_keep_their_qml_gates(self):
         """The §5.6 promise, pinned in the QML sources the app has no harness for."""
         experiment_tabs = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Experiment' / 'MainContent' / 'ExperimentTabs.qml'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Experiment' / 'MainContent' / 'ExperimentTabs.qml'
         ).read_text(encoding='utf-8')
         analysis_tabs = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Analysis' / 'MainContent' / 'SldView.qml'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Analysis' / 'MainContent' / 'SldView.qml'
         ).read_text(encoding='utf-8')
         magnetic_group = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
             / 'MagneticProfile.qml'
         ).read_text(encoding='utf-8')
 
@@ -380,7 +380,7 @@ class TestCr2Fixes:
 
     def test_series_signature_tracks_the_number_of_pieces(self):
         """A moment going to zero changes the piece count, not the curve set."""
-        chart = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
+        chart = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'SldChart.qml').read_text(encoding='utf-8')
 
         # The signature must include the piece count, or the chart only refills
         # and never creates/removes the series for a region that appeared or
@@ -394,7 +394,7 @@ class TestCalculationEngineUx:
 
     def test_magnetism_group_offers_the_switch_instead_of_the_analysis_page(self):
         group = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
             / 'Magnetism.qml'
         ).read_text(encoding='utf-8')
 
@@ -409,14 +409,14 @@ class TestCalculationEngineUx:
 
     def test_engine_selector_is_available_on_the_sample_page(self):
         layout = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Advanced' / 'Layout.qml'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Advanced' / 'Layout.qml'
         ).read_text(encoding='utf-8')
         group = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Advanced' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Advanced' / 'Groups'
             / 'CalculationEngine.qml'
         ).read_text(encoding='utf-8')
         analysis_group = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Analysis' / 'Sidebar' / 'Advanced' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Analysis' / 'Sidebar' / 'Advanced' / 'Groups'
             / 'Calculator.qml'
         ).read_text(encoding='utf-8')
 
@@ -431,8 +431,8 @@ class TestCalculationEngineUx:
         The dialog lives in the application window: the engine selector is
         instantiated on two pages, and per-instance dialogs would stack.
         """
-        window = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'ApplicationWindow.qml').read_text(encoding='utf-8')
-        control = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'CalculationEngineControl.qml').read_text(encoding='utf-8')
+        window = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'ApplicationWindow.qml').read_text(encoding='utf-8')
+        control = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'CalculationEngineControl.qml').read_text(encoding='utf-8')
 
         assert 'function onCalculationEngineRejected(message)' in window
         assert 'engineRejectionDialog.open()' in window
@@ -440,15 +440,16 @@ class TestCalculationEngineUx:
 
     def test_profile_failure_is_shown_in_the_sidebar(self):
         """A magnetic model losing its curves must not be a silent debug log."""
-        control = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'MagneticProfileControl.qml').read_text(encoding='utf-8')
-        wrapper = (ROOT / 'EasyReflectometryApp' / 'Gui' / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
+        control = (ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'MagneticProfileControl.qml').read_text(encoding='utf-8')
+        wrapper_qml = ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Globals' / 'BackendWrapper.qml'
+        wrapper = wrapper_qml.read_text(encoding='utf-8')
 
         assert 'plottingMagneticProfileError' in control
         assert 'plottingMagneticProfileError' in wrapper
 
     def test_import_dialog_mentions_the_engine_limitation(self):
         dialog = (
-            ROOT / 'EasyReflectometryApp' / 'Gui' / 'Pages' / 'Experiment' / 'Sidebar' / 'Basic' / 'Popups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Experiment' / 'Sidebar' / 'Basic' / 'Popups'
             / 'PolarizedChannelAssignment.qml'
         ).read_text(encoding='utf-8')
 

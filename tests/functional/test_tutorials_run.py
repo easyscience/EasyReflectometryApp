@@ -1,6 +1,6 @@
 """Every shipped tutorial can still be completed in the real application window.
 
-Runs tests/tutorial_run_harness.py in a subprocess (a QGuiApplication cannot coexist with the
+Runs tests/functional/tutorial_run_harness.py in a subprocess (a QGuiApplication cannot coexist with the
 QCoreApplication the other tests share): the whole window with the Python backend, offscreen,
 each tutorial started as the Home page does and every step done through **Show me**. This proves
 that the controls exist and are framed, the actions work and the fits converge. Failure paths are

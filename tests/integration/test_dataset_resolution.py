@@ -14,10 +14,10 @@ from easyreflectometry import Project
 from easyreflectometry.model import Pointwise
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.logic import summary as summary_module
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
-from tests.test_logic_summary import FakeGridSpecModule
-from tests.test_logic_summary import FakePyplot
+from easyreflectometry_app.Backends.Py.logic import summary as summary_module
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
+from tests.unit.test_logic_summary import FakeGridSpecModule
+from tests.unit.test_logic_summary import FakePyplot
 
 
 @pytest.fixture(autouse=True)
@@ -124,7 +124,7 @@ class TestReportCurve:
 
 class TestPosteriorBand:
     def test_band_is_smeared_with_each_datasets_resolution(self, tmp_path):
-        from EasyReflectometryApp.Backends.Py import analysis as analysis_module
+        from easyreflectometry_app.Backends.Py import analysis as analysis_module
 
         project = two_datasets_on_one_model(tmp_path)
         analysis = analysis_module.Analysis.__new__(analysis_module.Analysis)
@@ -154,8 +154,8 @@ class TestSampling:
     def test_the_sampler_compares_each_dataset_to_the_curve_the_fit_does(self, tmp_path):
         from easyreflectometry import Minimizers as MinimizerEnum
 
-        from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting
-        from tests.test_polarized_analysis import _StubMinimizers
+        from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
+        from tests.integration.test_polarized_analysis import _StubMinimizers
 
         project = two_datasets_on_one_model(tmp_path)
         project.minimizer = MinimizerEnum.Bumps_simplex
@@ -179,7 +179,7 @@ class TestAppendToSelectedExperiment:
 
     @staticmethod
     def _backend(project):
-        from EasyReflectometryApp.Backends.Py.experiment import Experiment
+        from easyreflectometry_app.Backends.Py.experiment import Experiment
 
         return Experiment(project_lib=project)
 

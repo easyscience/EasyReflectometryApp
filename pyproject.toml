@@ -3,7 +3,7 @@ requires = ['hatchling']
 build-backend = 'hatchling.build'
 
 [project]
-name = 'EasyReflectometryApp'
+name = 'easyreflectometry_app'
 version = '1.7.0'
 description = "Making reflectometry data analysis and modelling easy."
 authors = [
@@ -46,7 +46,7 @@ dependencies = [
 test = [
     'pytest',
     'pytest-cov',
-    'docutils',  # tests/test_tutorials.py: the heading ids a tutorial's "Read more" links to
+    'docutils',  # tests/integration/test_tutorials.py: the heading ids a tutorial's "Read more" links to
 ]
 
 ci = [
@@ -84,11 +84,16 @@ documentation = 'https://easyscience.github.io/EasyReflectometryApp/'
 dependencies = 'https://github.com/EasyScience/EasyReflectometryApp/blob/master/DEPENDENCIES.md'
 
 [tool.hatch.build.targets.wheel]
-packages = ['EasyReflectometryApp']
+packages = ['src/easyreflectometry_app']
 
 # To allow dependencies residing in git 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.pytest.ini_options]
+testpaths = ['tests']
+# Lets the tests import easyreflectometry_app from a checkout that is not pip-installed
+pythonpath = ['src']
 
 [tool.ruff]
 line-length = 127

@@ -10,11 +10,11 @@ from easyreflectometry import Minimizers as MinimizerEnum
 from easyreflectometry import Project as RealProject
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.analysis import Analysis
-from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting
-from EasyReflectometryApp.Backends.Py.logic.minimizers import APP_DEFAULT_MINIMIZER
-from EasyReflectometryApp.Backends.Py.logic.minimizers import Minimizers
-from EasyReflectometryApp.Backends.Py.logic.project import Project as ProjectLogic
+from easyreflectometry_app.Backends.Py.analysis import Analysis
+from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
+from easyreflectometry_app.Backends.Py.logic.minimizers import APP_DEFAULT_MINIMIZER
+from easyreflectometry_app.Backends.Py.logic.minimizers import Minimizers
+from easyreflectometry_app.Backends.Py.logic.project import Project as ProjectLogic
 
 
 @pytest.fixture(autouse=True)

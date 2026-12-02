@@ -4,7 +4,7 @@
 
 import pytest
 
-from EasyReflectometryApp.Backends.Py.logic.bayesian import Bayesian
+from easyreflectometry_app.Backends.Py.logic.bayesian import Bayesian
 
 
 class TestDefaults:

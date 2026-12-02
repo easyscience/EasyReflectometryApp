@@ -16,7 +16,12 @@ from PySide6.QtCore import QUrl
 from PySide6.QtCore import Slot
 from PySide6.QtQuick import QQuickView
 
-PYPROJECT = Path(__file__).parents[2] / 'pyproject.toml'  # the file the Home page reads the version from
+# The file the Home page reads the version from: in the repository root from a source checkout
+# (above src/), in the bundle root in the installer
+PYPROJECT = next(
+    (folder / 'pyproject.toml' for folder in Path(__file__).parents if (folder / 'pyproject.toml').is_file()),
+    Path(__file__).parents[2] / 'pyproject.toml',
+)
 
 
 def appVersion() -> str:

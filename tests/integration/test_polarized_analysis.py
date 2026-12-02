@@ -10,12 +10,12 @@ import pytest
 from easyreflectometry import Project as RealProject
 from easyreflectometry.sample import LayerMagnetism
 
-from EasyReflectometryApp.Backends.Py.logic.experiment_selection import ExperimentSelection
-from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting as FittingLogic
-from EasyReflectometryApp.Backends.Py.logic.layers import Layers as LayersLogic
-from EasyReflectometryApp.Backends.Py.logic.models import Models as ModelsLogic
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters as ParametersLogic
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
+from easyreflectometry_app.Backends.Py.logic.fitting import Fitting as FittingLogic
+from easyreflectometry_app.Backends.Py.logic.layers import Layers as LayersLogic
+from easyreflectometry_app.Backends.Py.logic.models import Models as ModelsLogic
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 
 
 def _project(calculator='refl1d'):
@@ -389,7 +389,7 @@ class TestAnalysisChartChannels:
 
 class TestSampleBackendSlots:
     def test_slots_emit_and_report_failure(self, qcore_application):
-        from EasyReflectometryApp.Backends.Py.sample import Sample
+        from easyreflectometry_app.Backends.Py.sample import Sample
 
         backend = Sample(project_lib=_project())
         changed = []
@@ -406,7 +406,7 @@ class TestSampleBackendSlots:
 
     def test_unsupported_calculator_offers_the_engine_that_can(self, qcore_application):
         """The Analysis page may not even be reachable yet: ask, do not point at it."""
-        from EasyReflectometryApp.Backends.Py.sample import Sample
+        from easyreflectometry_app.Backends.Py.sample import Sample
 
         backend = Sample(project_lib=_project(calculator='refnx'))
         failures = []
@@ -423,7 +423,7 @@ class TestSampleBackendSlots:
         assert backend.layersMagnetism[0]['magnetic'] is False
 
     def test_confirmed_switch_changes_the_engine_and_attaches_magnetism(self, qcore_application):
-        from EasyReflectometryApp.Backends.Py.sample import Sample
+        from easyreflectometry_app.Backends.Py.sample import Sample
 
         backend = Sample(project_lib=_project(calculator='refnx'))
         engine_changes = []
@@ -438,7 +438,7 @@ class TestSampleBackendSlots:
 
     def test_engine_that_cannot_carry_the_magnetism_is_refused(self, qcore_application):
         """Binding a magnetic layer to refnx raises deep in the library."""
-        from EasyReflectometryApp.Backends.Py.sample import Sample
+        from easyreflectometry_app.Backends.Py.sample import Sample
 
         backend = Sample(project_lib=_project(calculator='refl1d'))
         backend.setLayerMagneticAtIndex(0, True)

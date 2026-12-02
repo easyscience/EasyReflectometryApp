@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from easyscience import global_object
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 
 import make_tutorials  # noqa: E402
@@ -21,8 +21,8 @@ from tutorial_steps import TutorialFormatError  # noqa: E402
 from tutorial_steps import parse_actions  # noqa: E402
 from tutorial_steps import parse_page  # noqa: E402
 
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
-TUTORIALS = ROOT / 'EasyReflectometryApp' / 'Tutorials'
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
+TUTORIALS = ROOT / 'src' / 'easyreflectometry_app' / 'Tutorials'
 DOCS = ROOT / 'docs' / 'src'
 
 
@@ -163,7 +163,7 @@ def test_every_tutorial_example_and_data_file_is_shipped():
     for tutorial in _shipped():
         # Without an example, a tutorial starts from a new, empty project.
         if tutorial['example']:
-            assert (ROOT / 'EasyReflectometryApp' / 'Examples' / tutorial['example']).is_file(), tutorial['id']
+            assert (ROOT / 'src' / 'easyreflectometry_app' / 'Examples' / tutorial['example']).is_file(), tutorial['id']
     # Shipped by file name, from wherever they are in examples/datasets
     needed = make_tutorials.data_files({tutorial['id']: tutorial for tutorial in _shipped()})
     for name, source in needed.items():
@@ -234,11 +234,11 @@ def test_a_step_whose_show_me_adds_or_removes_something_runs_it_only_from_its_st
 
 
 def test_every_call_names_a_slot_of_a_backend_part():
-    from EasyReflectometryApp.Backends.Py.analysis import Analysis
-    from EasyReflectometryApp.Backends.Py.experiment import Experiment
-    from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
-    from EasyReflectometryApp.Backends.Py.project import Project
-    from EasyReflectometryApp.Backends.Py.sample import Sample
+    from easyreflectometry_app.Backends.Py.analysis import Analysis
+    from easyreflectometry_app.Backends.Py.experiment import Experiment
+    from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
+    from easyreflectometry_app.Backends.Py.project import Project
+    from easyreflectometry_app.Backends.Py.sample import Sample
 
     classes = {
         'analysis': Analysis,
@@ -258,7 +258,7 @@ def test_every_call_names_a_slot_of_a_backend_part():
 
 
 def test_every_parameter_alias_exists_in_the_tutorial_example(qcore_application, clear_global_map):
-    from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+    from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
     for tutorial in _shipped():
         if not tutorial['example']:
@@ -275,7 +275,7 @@ def test_every_parameter_alias_exists_in_the_tutorial_example(qcore_application,
             }
         global_object.registry.clear()  # one backend per tutorial
         backend = PyBackend()
-        backend.project.loadExample((ROOT / 'EasyReflectometryApp' / 'Examples' / tutorial['example']).as_posix())
+        backend.project.loadExample((ROOT / 'src' / 'easyreflectometry_app' / 'Examples' / tutorial['example']).as_posix())
         known = {row['alias'] for row in backend.analysis._parameters_logic.all_parameters()}
         assert aliases <= known, f'{tutorial["id"]}: unknown aliases {sorted(aliases - known)}'
 

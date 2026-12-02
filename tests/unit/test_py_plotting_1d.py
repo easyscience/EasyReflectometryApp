@@ -4,10 +4,10 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from EasyReflectometryApp.Backends.Py import plotting_1d as plotting_module
-from EasyReflectometryApp.Backends.Py.logic.experiment_selection import ExperimentSelection
-from EasyReflectometryApp.Backends.Py.plotting_1d import MEASURED_SERIES
-from EasyReflectometryApp.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py import plotting_1d as plotting_module
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
+from easyreflectometry_app.Backends.Py.plotting_1d import MEASURED_SERIES
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 
 
 class FakeSeries:

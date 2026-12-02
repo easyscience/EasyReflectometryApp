@@ -6,7 +6,7 @@
 // ApplicationWindow.qml. All motion comes from Animators, which run on the render thread
 // and therefore keep going while the GUI thread is busy. Keep it that way: no
 // NumberAnimation, Behavior, Timer or BusyIndicator, and no import besides QtQuick
-// (see MD/SPLASH-DESIGN.md, tests/test_startup.py).
+// (see MD/SPLASH-DESIGN.md, tests/functional/test_startup.py).
 import QtQuick
 
 Rectangle {

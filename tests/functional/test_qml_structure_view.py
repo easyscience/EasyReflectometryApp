@@ -4,8 +4,8 @@ rendering is verified by running the app)."""
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 
 
 def test_sample_page_declares_structure_tab():
@@ -31,7 +31,7 @@ def test_structure_view_binds_to_backend_contract():
 
 def test_backend_wrapper_and_mock_expose_structure_properties():
     wrapper_qml = (GUI / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
-    mock_qml = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Sample.qml').read_text(encoding='utf-8')
+    mock_qml = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Sample.qml').read_text(encoding='utf-8')
 
     for name in ('structure', 'structureLegend', 'structureTotalThickness'):
         assert f'activeBackend.sample.{name}' in wrapper_qml

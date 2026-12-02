@@ -44,7 +44,7 @@ jobs:
       - name: Install Python dependences
         run: |
           python -m pip install flit
-          flit install --only-deps  # Install the dependencies, but not the EasyReflectometryApp package itself
+          flit install --only-deps  # Install the dependencies, but not the easyreflectometry_app package itself
 
       - name: Add extra info to pyproject.toml
         run: python utils.py --update
@@ -75,7 +75,7 @@ jobs:
           echo "TEMP_ARTIFACT_SUFFIX=$(python utils.py --get release.app_name)" >> $GITHUB_ENV
           echo "APP_NAME=$(python utils.py --get release.app_name)" >> $GITHUB_ENV
           echo "PACKAGE_NAME=$(python utils.py --get project.name)" >> $GITHUB_ENV
-          echo "PACKAGE_PATH=$GITHUB_WORKSPACE/$(python utils.py --get project.name)" >> $GITHUB_ENV
+          echo "PACKAGE_PATH=$GITHUB_WORKSPACE/src/$(python utils.py --get project.name)" >> $GITHUB_ENV
           echo "PACKAGE_VERSION=$(python utils.py --get project.version)" >> $GITHUB_ENV
           echo "RELEASE_TAG=$(python utils.py --get ci.app.info.release_tag)" >> $GITHUB_ENV
           echo "RELEASE_TITLE=$(python utils.py --get ci.app.info.release_title)" >> $GITHUB_ENV
@@ -101,7 +101,7 @@ jobs:
       # - name: Run app in testmode and quit
       #   shell: bash
       #   run: |
-      #     python EasyReflectometryApp/main.py --testmode
+      #     python src/easyreflectometry_app/main.py --testmode
 
       - name: Create freezed python app bundle with PyInstaller
         run: python ${{ env.SCRIPTS_PATH }}/FreezeApp.py

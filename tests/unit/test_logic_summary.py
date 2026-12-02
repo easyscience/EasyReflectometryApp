@@ -3,14 +3,14 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from EasyReflectometryApp.Backends.Py.logic import summary as summary_module
-from tests.factories import make_assembly
-from tests.factories import make_experiment
-from tests.factories import make_layer
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_project
-from tests.factories import make_sample
+from easyreflectometry_app.Backends.Py.logic import summary as summary_module
+from tests.unit.factories import make_assembly
+from tests.unit.factories import make_experiment
+from tests.unit.factories import make_layer
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_project
+from tests.unit.factories import make_sample
 
 
 class FakeSummaryLib:

@@ -2,21 +2,21 @@ import numpy as np
 import pytest
 from easyreflectometry.project import GUIDE_FIELD_ANGLE
 
-from EasyReflectometryApp.Backends.Py.logic.structure import COLORS
-from EasyReflectometryApp.Backends.Py.logic.structure import flatten
-from EasyReflectometryApp.Backends.Py.logic.structure import magnetic_vector_for_layer
-from tests.factories import FakeGradientLayer
-from tests.factories import FakeLayerMagnetism
-from tests.factories import FakeRepeatingMultilayer
-from tests.factories import FakeSolvatedMaterial
-from tests.factories import make_assembly
-from tests.factories import make_layer
-from tests.factories import make_material
-from tests.factories import make_material_collection
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_project
-from tests.factories import make_sample
+from easyreflectometry_app.Backends.Py.logic.structure import COLORS
+from easyreflectometry_app.Backends.Py.logic.structure import flatten
+from easyreflectometry_app.Backends.Py.logic.structure import magnetic_vector_for_layer
+from tests.unit.factories import FakeGradientLayer
+from tests.unit.factories import FakeLayerMagnetism
+from tests.unit.factories import FakeRepeatingMultilayer
+from tests.unit.factories import FakeSolvatedMaterial
+from tests.unit.factories import make_assembly
+from tests.unit.factories import make_layer
+from tests.unit.factories import make_material
+from tests.unit.factories import make_material_collection
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_project
+from tests.unit.factories import make_sample
 
 
 def _project(sample, materials=None):

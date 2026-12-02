@@ -12,12 +12,12 @@ import pytest
 from easyreflectometry import Project as ProjectLib
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py import py_backend as backend_module
-from EasyReflectometryApp.Backends.Py.logic.project import EXAMPLES_DIR
-from EasyReflectometryApp.Backends.Py.logic.project import available_examples
+from easyreflectometry_app.Backends.Py import py_backend as backend_module
+from easyreflectometry_app.Backends.Py.logic.project import EXAMPLES_DIR
+from easyreflectometry_app.Backends.Py.logic.project import available_examples
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 
 #: index path -> (models, experiments, calculator) each example must load with.
 EXPECTED = {
@@ -264,7 +264,7 @@ def test_loading_a_project_or_resetting_ends_the_example(qcore_application, tmp_
 
 def test_qml_lists_the_examples_and_loads_them_as_examples():
     wrapper_qml = (GUI / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
-    mock_qml = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
+    mock_qml = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
     sidebar_qml = (GUI / 'Pages' / 'Project' / 'Sidebar' / 'Basic' / 'Layout.qml').read_text(encoding='utf-8')
     examples_qml = (GUI / 'Pages' / 'Project' / 'Sidebar' / 'Basic' / 'Groups' / 'Examples.qml').read_text(encoding='utf-8')
     page_qml = (GUI / 'Pages' / 'Project' / 'Layout.qml').read_text(encoding='utf-8')

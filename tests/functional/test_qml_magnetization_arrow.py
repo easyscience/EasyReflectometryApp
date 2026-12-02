@@ -12,8 +12,8 @@ what these tests hold to.
 
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 ARROW = GUI / 'MagnetizationArrow.qml'
 LEGEND = GUI / 'GuideFieldLegend.qml'
 

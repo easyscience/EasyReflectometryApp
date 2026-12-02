@@ -1,4 +1,4 @@
-from EasyReflectometryApp.Backends.Py import status as status_module
+from easyreflectometry_app.Backends.Py import status as status_module
 
 
 class StubStatusLogic:

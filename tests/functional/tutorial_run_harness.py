@@ -1,6 +1,6 @@
-"""Runs every shipped tutorial in the real application window, offscreen (tests/test_tutorials_run.py).
+"""Runs every shipped tutorial in the real application window, offscreen (tests/functional/test_tutorials_run.py).
 
-    python tests/tutorial_run_harness.py <settings.ini>
+    python tests/functional/tutorial_run_harness.py <settings.ini>
 
 Starts the window as main.py does, with `pySettingsPath` pointed at the given file. For each
 tutorial: start it as the Home page does, then for every step run **Show me** on a step with a
@@ -15,8 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / 'EasyReflectometryApp'
+ROOT = Path(__file__).resolve().parents[2]
+APP = ROOT / 'src' / 'easyreflectometry_app'
 sys.path.insert(0, str(APP))
 
 import EasyApplication  # noqa: E402

@@ -1,7 +1,7 @@
 """Backend tests for inequality constraints, derived parameters and physics recipes.
 
 These exercise the real reflectometry library (not the fakes in
-``tests/factories.py``) because the features under test live in the
+``tests/unit/factories.py``) because the features under test live in the
 parameter graph and the project's structural paths.
 """
 
@@ -15,13 +15,13 @@ from easyreflectometry.sample import Multilayer
 from easyreflectometry.sample import SurfactantLayer
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting
-from EasyReflectometryApp.Backends.Py.logic.helpers import is_independent
-from EasyReflectometryApp.Backends.Py.logic.minimizers import Minimizers
-from EasyReflectometryApp.Backends.Py.logic.models import Models as ModelsLogic
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters as ParametersLogic
-from EasyReflectometryApp.Backends.Py import sample as sample_module
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py import sample as sample_module
+from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
+from easyreflectometry_app.Backends.Py.logic.helpers import is_independent
+from easyreflectometry_app.Backends.Py.logic.minimizers import Minimizers
+from easyreflectometry_app.Backends.Py.logic.models import Models as ModelsLogic
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 
 @pytest.fixture(autouse=True)

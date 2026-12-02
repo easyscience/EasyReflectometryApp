@@ -12,7 +12,7 @@ grammar is deliberately small, so that this parser and MyST read a block the sam
     ```
 
 Options of ```{tutorial}```: `id`, `minutes` and `summary` (required); `example`, the project in
-EasyReflectometryApp/Examples it starts from (none: a new, empty project); `data`, the files of
+src/easyreflectometry_app/Examples it starts from (none: a new, empty project); `data`, the files of
 examples/datasets it loads, comma-separated.
 
 Options of ```{tutorial-step}``` (only `id` is required):

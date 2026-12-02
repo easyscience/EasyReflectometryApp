@@ -1,5 +1,5 @@
-from EasyReflectometryApp.Backends.Py.logic.calculators import Calculators
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic.calculators import Calculators
+from tests.unit.factories import make_project
 
 
 def test_available_returns_configured_interfaces():

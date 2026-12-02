@@ -4,7 +4,7 @@ import pytest
 from easyreflectometry import Minimizers as MinimizerEnum
 from easyreflectometry.fit_settings import FitSettings
 
-from EasyReflectometryApp.Backends.Py.logic import minimizers as minimizers_module
+from easyreflectometry_app.Backends.Py.logic import minimizers as minimizers_module
 
 
 def _project(settings=None):

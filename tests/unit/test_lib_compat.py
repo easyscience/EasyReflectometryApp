@@ -11,8 +11,8 @@ from easyreflectometry.sample import LayerAreaPerMolecule
 from easyreflectometry.sample import MaterialMixture
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py import lib_compat
-from EasyReflectometryApp.Backends.Py.logic.project import EXAMPLES_DIR
+from easyreflectometry_app.Backends.Py import lib_compat
+from easyreflectometry_app.Backends.Py.logic.project import EXAMPLES_DIR
 
 
 @pytest.fixture(autouse=True)

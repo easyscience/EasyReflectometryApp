@@ -1,5 +1,5 @@
-from EasyReflectometryApp.Backends.Py.logic.experiment_selection import ALL_CHANNELS
-from EasyReflectometryApp.Backends.Py.logic.experiment_selection import ExperimentSelection
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ALL_CHANNELS
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 
 
 def test_defaults():

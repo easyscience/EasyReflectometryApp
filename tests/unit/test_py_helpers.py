@@ -1,4 +1,4 @@
-from EasyReflectometryApp.Backends.Py import helpers as helpers_module
+from easyreflectometry_app.Backends.Py import helpers as helpers_module
 
 
 def test_generalize_path_non_windows_returns_parsed_path(monkeypatch):

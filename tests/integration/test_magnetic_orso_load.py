@@ -53,7 +53,7 @@ IRON = {'formula': 'Fe', 'mass_density': Value(7.874, 'g/cm^3'), 'magnetic_momen
 
 @pytest.fixture
 def backend(qcore_application):
-    from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+    from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
     backend = PyBackend()
     backend._project_lib.calculator = 'refl1d'

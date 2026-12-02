@@ -1,8 +1,8 @@
-from EasyReflectometryApp.Backends.Py.logic.experiments import Experiments
-from EasyReflectometryApp.Backends.Py.logic.experiments import ordered_experiment_items
-from EasyReflectometryApp.Backends.Py.logic.experiments import ordered_experiments
-from tests.factories import make_experiment
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic.experiments import Experiments
+from easyreflectometry_app.Backends.Py.logic.experiments import ordered_experiment_items
+from easyreflectometry_app.Backends.Py.logic.experiments import ordered_experiments
+from tests.unit.factories import make_experiment
+from tests.unit.factories import make_project
 
 
 def test_available_orders_mapping_like_experiments_by_key():

@@ -1,10 +1,10 @@
-from EasyReflectometryApp.Backends.Py.logic import helpers as helpers_module
-from EasyReflectometryApp.Backends.Py.logic import parameters as parameters_module
-from tests.factories import FakeParameter
-from tests.factories import make_model
-from tests.factories import make_model_collection
-from tests.factories import make_parameter
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py.logic import helpers as helpers_module
+from easyreflectometry_app.Backends.Py.logic import parameters as parameters_module
+from tests.unit.factories import FakeParameter
+from tests.unit.factories import make_model
+from tests.unit.factories import make_model_collection
+from tests.unit.factories import make_parameter
+from tests.unit.factories import make_project
 
 
 class FakeNode:

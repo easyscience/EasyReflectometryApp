@@ -8,12 +8,12 @@ from easyreflectometry import Project
 from easyreflectometry.data import DataSet1D
 from easyscience import global_object
 
-from EasyReflectometryApp.Backends.Py.experiment import Experiment
-from EasyReflectometryApp.Backends.Py.logic.experiments import Experiments
-from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting
-from EasyReflectometryApp.Backends.Py.logic.minimizers import Minimizers
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters
-from EasyReflectometryApp.Backends.Py.sample import Sample
+from easyreflectometry_app.Backends.Py.experiment import Experiment
+from easyreflectometry_app.Backends.Py.logic.experiments import Experiments
+from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
+from easyreflectometry_app.Backends.Py.logic.minimizers import Minimizers
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters
+from easyreflectometry_app.Backends.Py.sample import Sample
 
 Q = np.linspace(0.01, 0.25, 30)
 
@@ -218,7 +218,7 @@ class TestLinkModels:
     def test_a_pinned_follower_is_not_tied(self, project_and_sample):
         """The library cannot see a pin (it is the app's mark) and would tie the parameter,
         leaving it dependent and still marked as pinned."""
-        from EasyReflectometryApp.Backends.Py.logic.helpers import is_independent
+        from easyreflectometry_app.Backends.Py.logic.helpers import is_independent
 
         project, sample = project_and_sample
         project.models.duplicate_model(0)
@@ -396,7 +396,7 @@ class TestExperiments:
         assert [experiment.name for experiment in project.experiments.values()] == ['data 0']
 
     def test_removing_a_model_with_its_experiments_moves_the_selection(self, qcore_application):
-        from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+        from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
         backend = PyBackend()
         project = backend._project_lib
@@ -411,7 +411,7 @@ class TestExperiments:
         assert [experiment.name for experiment in project.experiments.values()] == ['data 0', 'data 0']
 
     def test_several_experiments_removed_with_a_model_keep_a_later_selection(self, qcore_application):
-        from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+        from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
         backend = PyBackend()
         project = backend._project_lib
@@ -485,7 +485,7 @@ def test_a_new_model_is_announced_as_the_current_one(project_and_sample, add):
 
 
 def test_a_model_left_out_of_the_fit_does_not_block_it(project_and_sample):
-    from EasyReflectometryApp.Backends.Py.analysis import Analysis
+    from easyreflectometry_app.Backends.Py.analysis import Analysis
 
     project, _ = project_and_sample
     project.models.duplicate_model(0)
@@ -513,9 +513,9 @@ def test_the_film_demo_sets_up_three_paired_contrasts(qcore_application):
 
     from easyreflectometry.sample import Material
 
-    from EasyReflectometryApp.Backends.Py.py_backend import PyBackend
+    from easyreflectometry_app.Backends.Py.py_backend import PyBackend
 
-    url = (Path(__file__).parents[1] / 'examples' / 'datasets' / 'film_contrasts.ort').resolve().as_uri()
+    url = (Path(__file__).parents[2] / 'examples' / 'datasets' / 'film_contrasts.ort').resolve().as_uri()
     backend = PyBackend()
     project, sample = backend._project_lib, backend._sample
     backend._project.sampleLoad(url, False)

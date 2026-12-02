@@ -4,11 +4,11 @@ from unittest.mock import MagicMock
 from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
 
-from EasyReflectometryApp.Backends.Py import analysis as analysis_module
-from EasyReflectometryApp.Backends.Py.logic.experiment_selection import ExperimentSelection
-from EasyReflectometryApp.Backends.Py.logic.fitting import Fitting
-from EasyReflectometryApp.Backends.Py.logic.parameters import Parameters as ParametersLogic
-from tests.factories import make_project
+from easyreflectometry_app.Backends.Py import analysis as analysis_module
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
+from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
+from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
+from tests.unit.factories import make_project
 
 
 class StubParametersLogic:
@@ -418,7 +418,7 @@ def test_keeping_or_reverting_a_cancelled_fit_refreshes_like_a_finished_fit(monk
 def test_a_completed_run_is_recorded_and_a_failed_one_is_not(monkeypatch, qcore_application):
     """The project's run record is what the results dialog and the HTML summary read: a
     failed or cancelled run must not replace the description of the last completed one."""
-    from tests.factories import FakeFitResult
+    from tests.unit.factories import FakeFitResult
 
     analysis = _make_analysis(monkeypatch)
     project = make_project()

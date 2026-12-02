@@ -11,8 +11,8 @@ implementation line by line. The runtime behaviour of the close path is covered 
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-GUI = ROOT / 'EasyReflectometryApp' / 'Gui'
+ROOT = Path(__file__).resolve().parents[2]
+GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 
 
 def _application_window() -> str:
@@ -38,7 +38,7 @@ def test_backend_wrapper_forwards_the_save_api():
 
 
 def test_mock_backend_matches_the_save_api():
-    mock_qml = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
+    mock_qml = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
 
     assert 'signal projectSaved(string path)' in mock_qml
     assert 'signal projectSaveError(string message)' in mock_qml
@@ -122,7 +122,7 @@ def test_reset_dialog_names_the_unsaved_work_at_risk():
 
 def test_new_project_asks_to_keep_or_drop_custom_content():
     wrapper_qml = (GUI / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
-    mock_qml = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
+    mock_qml = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
     get_started_qml = (GUI / 'Pages' / 'Project' / 'Sidebar' / 'Basic' / 'Groups' / 'GetStarted.qml').read_text(
         encoding='utf-8'
     )
@@ -153,7 +153,7 @@ def test_start_from_scratch_resets_only_once_the_new_project_is_accepted():
 
 def test_backend_wrapper_and_mock_expose_the_autosave_api():
     wrapper_qml = (GUI / 'Globals' / 'BackendWrapper.qml').read_text(encoding='utf-8')
-    mock_qml = (ROOT / 'EasyReflectometryApp' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
+    mock_qml = (ROOT / 'src' / 'easyreflectometry_app' / 'Backends' / 'Mock' / 'Project.qml').read_text(encoding='utf-8')
 
     for name in ('autosaveEnabled', 'autosaveFailing', 'lastSaveAutomatic', 'backupPath'):
         assert f'activeBackend.project.{name}' in wrapper_qml, name

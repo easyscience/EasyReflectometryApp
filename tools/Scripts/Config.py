@@ -65,6 +65,7 @@ class Config:
 
         # Project
         self.package_name = self.__dict__['project']['name']
+        self.package_path = os.path.join('src', self.package_name)  # where the package's sources are
         self.license_file = self.__dict__['ci']['project']['license_file']
 
     def __getitem__(self, key):
