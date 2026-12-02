@@ -327,9 +327,10 @@ Rectangle {
         visible: frame.item !== null && panel.backend.tutorialState === 'active'
         color: 'transparent'
         // Orange, not the accent blue: the app's own selected tabs, links and buttons are
-        // accent blue, and a frame in that colour was hard to tell apart from them.
+        // accent blue, and a frame in that colour was hard to tell apart from them. A muted
+        // orange, not EasyApp's highlight (#FF5722): that reads as red, as an error would.
         border.width: 3
-        border.color: EaStyle.Colors.themeForegroundHighlight
+        border.color: EaStyle.Colors.isDarkPalette ? '#E0A86E' : '#E08E3C'
         radius: 2
     }
 

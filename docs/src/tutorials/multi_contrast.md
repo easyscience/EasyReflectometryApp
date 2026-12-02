@@ -6,7 +6,7 @@ with more. Measuring the same sample in several *contrasts* (other waters, or de
 and hydrogenated molecules) and fitting all of them with one structure removes much of
 that ambiguity.
 
-This tutorial works through three projects in turn:
+This tutorial works through three projects:
 
 - *Film in three water contrasts*: a film on silicon under D2O, H2O and silicon-matched
   water. You build it from scratch, from the data file to the fit, and use it to see what
@@ -38,7 +38,7 @@ contrast. The three datasets were simulated with scales 1.00, 0.95 and 1.00 and 
 
 ### 1. Build one model
 
-Build the model for one contrast first. It will be the *reference* for the other contrasts.
+First, build the model for one contrast. It will be the *reference* for the other contrasts.
 
 1. Open the `Sample` page. In **Load a sample**, untick **Append to existing models** and
    press **Load sample from file**. Pick `film_contrasts.ort`. The app builds the D2O
@@ -63,7 +63,7 @@ material in the `Material editor`.
 
    ![Add contrast dialog](./_images/sample_add_contrast.png)
 
-3. The new model is now the selected one. Select `Film in D2O` again and repeat for
+3. The new model is now selected. Click on `Film in D2O` again and repeat for
    `Film in CMSi`, replacing D2O with `CMSi`.
 
 The reflectivity chart now shows three curves.
