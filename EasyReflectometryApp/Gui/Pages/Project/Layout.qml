@@ -25,8 +25,9 @@ EaComponents.ContentPage {
 
     sideBar: EaComponents.SideBar {
         tabs: [
-            EaElements.TabButton { text: qsTr('Basic controls') },
-            EaElements.TabButton { text: qsTr('Advanced controls') }
+            // Named for the tutorials: `<page>.<sidebar-tab>Tab`
+            EaElements.TabButton { objectName: 'project.basicTab'; text: qsTr('Basic controls') },
+            EaElements.TabButton { objectName: 'project.advancedTab'; text: qsTr('Advanced controls') }
         ]
 
         items: [
@@ -35,6 +36,7 @@ EaComponents.ContentPage {
         ]
 
         continueButton.text: qsTr('Continue')
+        continueButton.objectName: 'project.continue'  // a tutorial target
 
         continueButton.onClicked: {            
             console.debug(`Clicking '${continueButton.text}' button ::: ${this}`)

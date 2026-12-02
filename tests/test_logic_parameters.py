@@ -53,7 +53,7 @@ def test_from_parameters_to_list_of_dicts_marks_decoupled_density_knobs_inactive
     thickness = make_parameter(display_name='thickness', unique_name='thickness', value=20.0, free=True, enabled=True)
 
     def build_model(sld_coupled):
-        model = make_model(name='M1 internal', unique_name='m1', user_data={'original_name': 'M1'})
+        model = make_model(name='M1', unique_name='m1')
         layer = FakeLayerNode('Layer', 'm1_layer', thickness=thickness, roughness=None)
         assembly = FakeNode('LayerA', 'm1_asm', layers=[layer])
         model.sample = [assembly]
@@ -103,10 +103,8 @@ def test_from_parameters_to_list_of_dicts_prefixes_layers_and_deduplicates_share
         enabled=False,
     )
 
-    def build_model(unique_name, original_name, with_background):
-        model = make_model(
-            name=f'{original_name} internal', unique_name=unique_name, user_data={'original_name': original_name}
-        )
+    def build_model(unique_name, name, with_background):
+        model = make_model(name=name, unique_name=unique_name)
         # Model -> sample -> assembly -> layers -> layer -> thickness (a layer parameter)
         layer = FakeLayerNode('Layer', f'{unique_name}_layer', thickness=thickness, roughness=None)
         assembly = FakeNode('LayerA', f'{unique_name}_asm', layers=[layer])
@@ -125,16 +123,17 @@ def test_from_parameters_to_list_of_dicts_prefixes_layers_and_deduplicates_share
 
     result = parameters_module._from_parameters_to_list_of_dicts([thickness, scale, dependent], models)
 
-    # The thickness is one object in both models: one row, named for both, and marked shared
+    # The thickness is one object in both models: one row, marked shared and named after
+    # its layer alone (#394: the owners' names once drowned the layer's)
     assert [entry['display_name'] for entry in result] == [
-        'M1+M2 LayerA thickness',
+        'LayerA thickness',
         'Instrument scale',
         'Instrument background',
     ]
     assert result[1]['dependency'] == ''
     assert result[2]['dependency'] == '2*Instrument scale'
     assert result[2]['enabled'] is False
-    assert result[0]['alias'] == 'm1_m2_layera_thickness'
+    assert result[0]['alias'] == 'layera_thickness'
     assert result[0]['sharedBy'] == ['M1', 'M2'] and result[0]['sharedByIndices'] == [0, 1]
     assert result[2]['sharedBy'] == [] and result[1]['followedBy'] == 0
 
@@ -150,7 +149,7 @@ def test_layer_alias_attributes_do_not_shortcut_the_canonical_path(monkeypatch):
     thickness = make_parameter(display_name='thickness', unique_name='thickness', value=20.0, free=True, enabled=True)
     roughness = make_parameter(display_name='roughness', unique_name='roughness', value=3.0, free=True, enabled=True)
 
-    model = make_model(name='M1 internal', unique_name='m1', user_data={'original_name': 'M1'})
+    model = make_model(name='M1', unique_name='m1')
     layer = FakeLayerNode('Layer', 'layer', thickness=thickness, roughness=roughness)
     assembly = FakeNode(
         'Superphase', 'asm',
@@ -181,7 +180,7 @@ def test_from_parameters_to_list_of_dicts_classifies_by_owner_not_by_name(monkey
     impostor = make_parameter(display_name='thickness', unique_name='impostor')
     scale_named = make_parameter(display_name='scale', unique_name='scale_named')
 
-    model = make_model(name='M1 internal', unique_name='m1', user_data={'original_name': 'M1'})
+    model = make_model(name='M1', unique_name='m1')
     model.scale = scale
     model.background = background
     magnetism = FakeMagnetismNode('EasyLayerMagnetism', 'mag', rho_m=rho_m)
@@ -199,6 +198,58 @@ def test_from_parameters_to_list_of_dicts_classifies_by_owner_not_by_name(monkey
     assert rows['rho_m']['display_name'] == 'M1 Film rho_m'
     assert rows['impostor']['display_name'] == 'Background Material thickness'
     assert rows['scale_named']['display_name'] == 'Background Material scale'
+
+
+def test_layer_rows_are_named_after_their_layer_and_told_apart(monkeypatch):
+    """Issue #394: both layers of a multilayer were named after the assembly, alike."""
+    _patch_tree_types(monkeypatch)
+
+    def layer(key, name=None, **magnetism):
+        thickness = make_parameter(display_name='thickness', unique_name=f'{key}.thickness')
+        node = FakeLayerNode(name or key, f'{key}.layer', thickness=thickness, roughness=None)
+        if magnetism:
+            node.magnetism = FakeMagnetismNode('EasyLayerMagnetism', f'{key}.magnetism', **magnetism)
+        return node
+
+    rho_m = make_parameter(display_name='rho_m', unique_name='film.rho_m')
+    superphase = layer('Si')
+    oxide, film = layer('SiO2'), layer('Film', rho_m=rho_m)
+    twin_a, twin_b = layer('twin1', 'Si Layer'), layer('twin2', 'Si Layer')
+    dup_a, dup_b = layer('A'), layer('B')
+    model = make_model(name='M1', unique_name='m1')
+    model.sample = [
+        FakeNode('Superphase', 'asm1', layers=[superphase]),
+        FakeNode('Oxide and film', 'asm2', layers=[oxide, film]),
+        FakeNode('Twins', 'asm3', layers=[twin_a, twin_b]),
+        FakeNode('Spare', 'asm4', layers=[dup_a]),
+        FakeNode('Spare', 'asm5', layers=[dup_b]),
+    ]
+    layers = [superphase, oxide, film, twin_a, twin_b, dup_a, dup_b]
+    parameters = [node.thickness for node in layers] + [rho_m]
+
+    rows = parameters_module._from_parameters_to_list_of_dicts(parameters, make_model_collection(model))
+    by_name = {row['unique_name']: row for row in rows}
+
+    # Alone in its assembly, a layer goes by the assembly's name (renamed with it in the
+    # Model Editor); in a multilayer, by its own. The assembly still groups them.
+    assert by_name['Si.thickness']['display_name'] == 'M1 Superphase thickness'
+    assert by_name['SiO2.thickness']['display_name'] == 'M1 SiO2 thickness'
+    assert by_name['Film.thickness']['display_name'] == 'M1 Film thickness'
+    assert by_name['film.rho_m']['display_name'] == 'M1 Film rho_m'
+    assert {by_name[name]['group'] for name in ('SiO2.thickness', 'Film.thickness', 'film.rho_m')} == {'Oxide and film'}
+    # Layers named alike go by position, as the Model Editor numbers them
+    assert by_name['twin1.thickness']['display_name'] == 'M1 Twins layer 1 thickness'
+    assert by_name['twin2.thickness']['display_name'] == 'M1 Twins layer 2 thickness'
+    # Assemblies named alike: numbered, and so are their aliases
+    assert [by_name['A.thickness']['display_name'], by_name['B.thickness']['display_name']] == [
+        'M1 Spare thickness (1)',
+        'M1 Spare thickness (2)',
+    ]
+    assert [by_name['A.thickness']['alias'], by_name['B.thickness']['alias']] == [
+        'm1_spare_thickness_1',
+        'm1_spare_thickness_2',
+    ]
+    assert len({row['display_name'] for row in rows}) == len(rows)
 
 
 def test_parameters_filtering_metadata_and_current_parameter_updates(monkeypatch):
@@ -335,7 +386,7 @@ def test_from_parameters_to_list_of_dicts_handles_alias_edge_cases_and_fallbacks
     no_enabled = make_parameter(display_name='visible', unique_name='no_enabled', value=2.0)
     del no_enabled.enabled  # exercise the missing-`enabled` fallback (-> True)
 
-    model = make_model(name='M1', unique_name='m1', user_data={'original_name': 'M1'})
+    model = make_model(name='M1', unique_name='m1')
     # Each parameter sits under a named container so its display name and
     # alias derive from `<parent name> <parameter name>`.
     model.groups = [
@@ -374,7 +425,7 @@ def _dependency_row(monkeypatch, expression, dependency_map, **sources):
         dependency_expression=expression,
         dependency_map=dependency_map,
     )
-    model = make_model(name='M1', unique_name='m1', user_data={'original_name': 'M1'})
+    model = make_model(name='M1', unique_name='m1')
     model.instrument = FakeNode('Instrument', 'instr', background=dependent, **sources)
     result = parameters_module._from_parameters_to_list_of_dicts([*sources.values(), dependent], make_model_collection(model))
     return result[-1]['dependency']
@@ -411,10 +462,8 @@ def test_dependency_text_names_another_models_parameter_as_the_table_does(monkey
         dependency_map={'a': leader, 'b': make_parameter(display_name='offset', unique_name='no_row')},
     )
 
-    def build_model(unique_name, original_name, thickness):
-        model = make_model(
-            name=f'{original_name} internal', unique_name=unique_name, user_data={'original_name': original_name}
-        )
+    def build_model(unique_name, name, thickness):
+        model = make_model(name=name, unique_name=unique_name)
         layer = FakeLayerNode('Layer', f'{unique_name}_layer', thickness=thickness, roughness=None)
         model.sample = [FakeNode('LayerA', f'{unique_name}_asm', layers=[layer])]
         return model

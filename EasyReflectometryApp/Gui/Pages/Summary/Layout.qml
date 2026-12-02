@@ -31,7 +31,8 @@ EaComponents.ContentPage {
 
     sideBar: EaComponents.SideBar {
         tabs: [
-            EaElements.TabButton { text: qsTr('Basic controls') }
+            // Named for the tutorials: `<page>.<sidebar-tab>Tab`
+            EaElements.TabButton { objectName: 'summary.basicTab'; text: qsTr('Basic controls') }
 //            EaElements.TabButton { text: qsTr('Extra controls') }
         ]
 

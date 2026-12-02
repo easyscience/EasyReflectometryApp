@@ -18,6 +18,7 @@ EaElements.GroupBox {
         // Table
         EaComponents.TableView {
             id: modelView
+            objectName: 'sample.models'  // a tutorial target
             tallRows: false
             defaultInfoText: qsTr("No Models Present")
             model: Globals.BackendWrapper.sampleModels.length
@@ -138,6 +139,7 @@ EaElements.GroupBox {
             wide: true
             enabled: modelView.currentIndex > -1
             fontIcon: "layer-group"
+            objectName: 'sample.addContrast'  // a tutorial target
             text: qsTr("Add contrast of the selected model…")
             ToolTip.text: qsTr("A new model with the same structure, e.g. the sample measured in another solvent")
             onClicked: addContrastDialog.ask(Globals.BackendWrapper.sampleCurrentModelIndex)
@@ -160,6 +162,9 @@ EaElements.GroupBox {
 
         function ask(index) {
             referenceIndex = index
+            // Emptied first, so the rows are made again with every choice at `keep`: otherwise
+            // they keep the replacements picked the last time the dialog was open.
+            candidates = []
             candidates = Globals.BackendWrapper.sampleContrastCandidates(index)
             contrastName.text = (Globals.BackendWrapper.sampleModels[index]?.label ?? '') + qsTr(' contrast')
             contrastError.text = ''
@@ -181,11 +186,16 @@ EaElements.GroupBox {
             contrastError.text = result.success ? '' : result.message
         }
 
+        // Two columns, label and input: the name row, every candidate row and the text above
+        // share them, so the dialog is as wide as one row.
+        readonly property real columnWidth: EaStyle.Sizes.fontPixelSize * 12
+        readonly property real columnSpacing: EaStyle.Sizes.fontPixelSize * 0.5
+
         Column {
             spacing: EaStyle.Sizes.fontPixelSize * 0.5
 
             EaElements.Label {
-                width: EaStyle.Sizes.sideBarContentWidth * 1.3
+                width: 2 * addContrastDialog.columnWidth + addContrastDialog.columnSpacing
                 wrapMode: Text.WordWrap
                 text: qsTr("The new model shares the structure of '%1': editing a shared layer edits both. "
                            + "Choose what this contrast changes; scale, background and resolution are its own.")
@@ -193,9 +203,17 @@ EaElements.GroupBox {
             }
 
             Row {
-                spacing: EaStyle.Sizes.fontPixelSize * 0.5
-                EaElements.Label { text: qsTr("Name"); anchors.verticalCenter: parent.verticalCenter }
-                EaElements.TextField { id: contrastName; width: EaStyle.Sizes.sideBarContentWidth }
+                spacing: addContrastDialog.columnSpacing
+                EaElements.Label {
+                    width: addContrastDialog.columnWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Name")
+                }
+                EaElements.TextField {
+                    id: contrastName
+                    width: addContrastDialog.columnWidth
+                    horizontalAlignment: TextInput.AlignLeft
+                }
             }
 
             Repeater {
@@ -203,7 +221,7 @@ EaElements.GroupBox {
                 model: addContrastDialog.candidates
 
                 Row {
-                    spacing: EaStyle.Sizes.fontPixelSize * 0.5
+                    spacing: addContrastDialog.columnSpacing
 
                     // The choice for this row, or null to keep it as in the reference
                     function choice() {
@@ -214,7 +232,7 @@ EaElements.GroupBox {
                     }
 
                     EaElements.Label {
-                        width: EaStyle.Sizes.fontPixelSize * 12
+                        width: addContrastDialog.columnWidth
                         elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.label
@@ -222,13 +240,14 @@ EaElements.GroupBox {
                     EaElements.ComboBox {
                         id: replacement
                         visible: modelData.kind === 'material'
-                        width: EaStyle.Sizes.fontPixelSize * 12
+                        width: addContrastDialog.columnWidth
                         model: [qsTr("keep")].concat(Globals.BackendWrapper.sampleMaterialNames)
                     }
                     EaElements.TextField {
                         id: formula
                         visible: modelData.kind === 'formula'
-                        width: EaStyle.Sizes.fontPixelSize * 12
+                        width: addContrastDialog.columnWidth
+                        horizontalAlignment: TextInput.AlignLeft
                         text: modelData.formula ?? ''
                         ToolTip.text: qsTr("Chemical formula, e.g. with D for deuterium")
                     }

@@ -70,14 +70,3 @@ def display_expression(expression: str, names: dict) -> str:
     variables = sorted(replacements, key=len, reverse=True)
     pattern = r'\b(?:' + '|'.join(re.escape(variable) for variable in variables) + r')\b'
     return re.sub(pattern, lambda match: replacements[match.group(0)], expression)
-
-
-def get_original_name(obj) -> str:
-    """Get original name from user_data, with defensive fallback to obj.name.
-
-    Safely handles cases where user_data is None or not a dict.
-    """
-    user_data = getattr(obj, 'user_data', None)
-    if isinstance(user_data, dict):
-        return user_data.get('original_name', obj.name)
-    return obj.name

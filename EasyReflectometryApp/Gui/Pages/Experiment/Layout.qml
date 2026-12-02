@@ -25,8 +25,9 @@ EaComponents.ContentPage {
 
     sideBar: EaComponents.SideBar {
         tabs: [
-            EaElements.TabButton { text: qsTr('Basic controls') },
-            EaElements.TabButton { text: qsTr('Advanced controls') }
+            // Named for the tutorials: `<page>.<sidebar-tab>Tab`
+            EaElements.TabButton { objectName: 'experiment.basicTab'; text: qsTr('Basic controls') },
+            EaElements.TabButton { objectName: 'experiment.advancedTab'; text: qsTr('Advanced controls') }
         ]
 
         items: [
@@ -34,8 +35,9 @@ EaComponents.ContentPage {
             Loader { source: 'Sidebar/Advanced/Layout.qml' }
         ]
 
-        continueButton.text: qsTr('Continue') 
-        continueButton.onClicked: {            
+        continueButton.text: qsTr('Continue')
+        continueButton.objectName: 'experiment.continue'  // a tutorial target
+        continueButton.onClicked: {
             console.debug(`Clicking '${continueButton.text}' button ::: ${this}`)
             Globals.References.applicationWindow.appBarCentralTabs.analysisButton.enabled = true
             Globals.References.applicationWindow.appBarCentralTabs.analysisButton.toggle()

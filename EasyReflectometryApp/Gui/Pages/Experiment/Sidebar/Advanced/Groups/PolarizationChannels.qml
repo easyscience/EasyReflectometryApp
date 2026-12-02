@@ -15,6 +15,7 @@ import Gui.Globals as Globals
 // channel of the current experiment. Only shown when the current experiment is
 // polarized.
 EaElements.GroupBox {
+    objectName: 'experiment.polarizationChannels'  // a tutorial target
     title: qsTr("Polarization channels")
     collapsible: false
     visible: Globals.BackendWrapper.plottingCurrentExperimentIsPolarized

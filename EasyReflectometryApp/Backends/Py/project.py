@@ -31,6 +31,9 @@ class Project(QObject):
     externalNameChanged = Signal()
     externalProjectLoaded = Signal()
     externalProjectReset = Signal()
+    # The whole session was replaced: a project or an example loaded, or a reset. Unlike
+    # externalProjectLoaded, not emitted by a sample import, which replaces only models.
+    sessionReplaced = Signal()
     # Emitted after a successful load with what could not be restored as saved.
     projectLoadWarning = Signal(str)
     sampleLoadWarning = Signal(str)
@@ -197,6 +200,27 @@ class Project(QObject):
         """Whether creating a new project should first ask to keep or drop the current work."""
         return self._logic.has_custom_content()
 
+    @Slot(result=bool)
+    def hasUnsavedWork(self) -> bool:
+        """Whether replacing the whole session (e.g. by loading an example) loses work.
+
+        - A created project: whether it has unsaved changes.
+        - An example: whether its content has changed since it was loaded. An untouched
+          example can be loaded again as it is, so nothing is lost by replacing it.
+        - Anything else not created: whether it differs from a new project
+          (`hasCustomContent`).
+
+        Unlike `hasCustomContent`, an untouched example does not count: "Create a new project"
+        must still offer to keep it, but loading another example over it loses nothing.
+        """
+        if self._logic.created:
+            return self._has_unsaved_changes
+        if self._is_example:
+            # `_load` records the example as its clean state; markDirty is ignored while nothing
+            # is created, so the flag is not kept up to date and the content decides.
+            return not self._content_unchanged_since_clean()
+        return self._logic.has_custom_content()
+
     @Slot()
     def markDirty(self) -> None:
         """Record that the project differs from the file on disk.
@@ -219,6 +243,13 @@ class Project(QObject):
         if self._content_unchanged_since_clean():
             return
         self._set_dirty()
+
+    def content_fingerprint(self) -> str:
+        """A digest of what `save()` would write; it changes with any edit to the content.
+
+        :raises Exception: whatever serializing the project raises.
+        """
+        return self._logic.content_fingerprint()
 
     def _content_unchanged_since_clean(self) -> bool:
         if self._clean_fingerprint is None:
@@ -396,6 +427,7 @@ class Project(QObject):
             self.locationChanged.emit()
             self.externalProjectLoaded.emit()
         self._clear_dirty()
+        self.sessionReplaced.emit()
         if self._logic.load_report:
             self.projectLoadWarning.emit('\n\n'.join(self._logic.load_report))
 
@@ -476,6 +508,7 @@ class Project(QObject):
             self.externalNameChanged.emit()
             self.externalProjectReset.emit()
         self._clear_dirty()
+        self.sessionReplaced.emit()
 
     @Slot(str, bool)
     def sampleLoad(self, url: str, append: bool = True) -> None:

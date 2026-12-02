@@ -117,7 +117,7 @@ def onlineRepositoryUrl():
 
 def installerConfigXml():
     try:
-        message = f"create {CONFIG['ci']['app']['setup']['build']['config_xml']} content"
+        message = f'create {CONFIG["ci"]["app"]["setup"]["build"]["config_xml"]} content'
         app_url = CONFIG['release']['homepage']
         maintenance_tool_suffix = CONFIG['ci']['app']['setup']['maintenance_tool_suffix']
         maintenance_tool_name = maintenance_tool_suffix  # f'{CONFIG.app_name}{maintenance_tool_suffix}'
@@ -282,7 +282,7 @@ def createInstallerSourceDir():
         app_package_xml_path = os.path.join(app_meta_subsubdir_path, CONFIG['ci']['app']['setup']['build']['package_xml'])
         package_install_script_src = os.path.join(CONFIG.scripts_dir, CONFIG['ci']['scripts']['package_install'])
         freezed_app_src = os.path.join(
-            CONFIG.dist_dir, f"{CONFIG.app_name}{CONFIG['ci']['pyinstaller']['dir_suffix'][CONFIG.os]}"
+            CONFIG.dist_dir, f'{CONFIG.app_name}{CONFIG["ci"]["pyinstaller"]["dir_suffix"][CONFIG.os]}'
         )
         Functions.createDir(packagesDirPath())
         Functions.createDir(app_subdir_path)
@@ -295,6 +295,10 @@ def createInstallerSourceDir():
         Functions.moveDir(source=freezed_app_src, destination=app_data_subsubdir_path)
         Functions.copyFile(source=CONFIG.license_file, destination=app_data_subsubdir_path)
         Functions.copyFile(source=CONFIG['release']['changelog_file'], destination=app_data_subsubdir_path)
+        if CONFIG.os == 'ubuntu':
+            # Icon for the .desktop entries created by InstallerInstallScript.js (Icon=@TargetDir@/App.png)
+            icon_png_path = os.path.join(CONFIG.package_name, *CONFIG['ci']['app']['icon']['dir'], 'App.png')
+            Functions.copyFile(source=icon_png_path, destination=app_data_subsubdir_path)
         # package: docs
         ##docs_subdir_path = os.path.join(packagesDirPath(), CONFIG['ci']['app']['setup']['build']['docs_package_subdir'])
         ##docs_data_subsubdir_path = os.path.join(docs_subdir_path, CONFIG['ci']['app']['setup']['build']['data_subsubdir'])

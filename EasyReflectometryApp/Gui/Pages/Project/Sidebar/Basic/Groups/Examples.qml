@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 
 import EasyApplication.Gui.Style as EaStyle
-import EasyApplication.Gui.Elements as EaElements
 import EasyApplication.Gui.Components as EaComponents
 
 import Gui.Globals as Globals
@@ -52,68 +51,9 @@ EaComponents.TableView {
         }
     }
 
-    // Loading replaces the whole session, like opening a project: ask first when that would
-    // lose work that is not on disk.
+    // Asks first when that would discard unsaved work: see Gui/LoadExampleDialog.qml.
     function requestExample(example) {
         console.debug(`Clicking example '${example.name}' ::: ${this}`)
-        const unsaved = Globals.BackendWrapper.projectCreated ?
-                            Globals.BackendWrapper.projectHasUnsavedChanges :
-                            Globals.BackendWrapper.projectHasCustomContent()
-        if (unsaved) {
-            replaceDialog.example = example
-            replaceDialog.open()
-        } else {
-            loadExample(example)
-        }
+        Globals.References.applicationWindow.replaceSessionWithExample(example)
     }
-
-    function loadExample(example) {
-        Globals.References.resetActive = true
-        const tabs = Globals.References.applicationWindow.appBarCentralTabs
-        tabs.sampleButton.enabled = true
-        tabs.experimentButton.enabled = true
-        tabs.analysisButton.enabled = true
-        tabs.summaryButton.enabled = true
-        Globals.BackendWrapper.projectLoadExample(example.path)
-    }
-
-    EaElements.Dialog {
-        id: replaceDialog
-
-        property var example: ({})
-
-        title: qsTr('Load an example')
-        modal: true
-        closePolicy: Popup.CloseOnEscape
-
-        EaElements.Label {
-            width: EaStyle.Sizes.fontPixelSize * 32
-            wrapMode: Text.WordWrap
-            text: {
-                const name = replaceDialog.example.name ?? ''
-                if (Globals.BackendWrapper.projectCreated) {
-                    return qsTr('The project "%1" has unsaved changes. Loading the example "%2" discards them.')
-                               .arg(Globals.BackendWrapper.projectName).arg(name)
-                }
-                return qsTr('This session holds work that has not been saved to a project. Loading the example "%1" discards it.')
-                           .arg(name)
-            }
-        }
-
-        footer: EaElements.DialogButtonBox {
-            EaElements.Button {
-                text: qsTr('Cancel')
-                onClicked: replaceDialog.close()
-            }
-
-            EaElements.Button {
-                text: qsTr('Load example')
-                onClicked: {
-                    replaceDialog.close()
-                    tableView.loadExample(replaceDialog.example)
-                }
-            }
-        }
-    }
-
 }

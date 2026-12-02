@@ -10,6 +10,7 @@ import Gui.Globals as Globals
 EaComponents.SideBarColumn {
 
     EaElements.GroupBox {
+        objectName: 'project.getStarted'  // a tutorial target
         title: qsTr('Get started')
         icon: 'rocket'
         collapsed: false
@@ -18,6 +19,7 @@ EaComponents.SideBarColumn {
     }
 
     EaElements.GroupBox {
+        objectName: 'project.examples'  // a tutorial target
         title: qsTr('Examples')
         icon: 'database'
         collapsed: false

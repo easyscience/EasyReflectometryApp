@@ -36,6 +36,7 @@ Rectangle {
 
             EaCharts.QtCharts1dMeasVsCalc {
                 id: analysisChartView
+                objectName: 'analysis.reflectivityChart'  // a tutorial target
 
                 property alias calculated: analysisChartView.calcSerie
                 property alias measured: analysisChartView.measSerie
@@ -152,12 +153,20 @@ Rectangle {
                     }
                 }
 
-                // Watch for plot mode changes (R(q)×q⁴ toggle)
+                // Watch for plot mode changes (R(q)×q⁴, linear/log R axis)
                 Connections {
                     target: Globals.BackendWrapper
                     function onPlotModeChanged() {
                         console.debug("CombinedView Analysis: Plot mode changed, refreshing chart")
+                        // Refills the single-experiment series, which the backend holds.
                         Globals.BackendWrapper.plottingRefreshAnalysis()
+                        // The per-experiment and per-channel series are this view's own: the
+                        // backend only clears its series in those modes, so they are refilled
+                        // here, or they keep the previous transform's values under the new
+                        // axis range (#393).
+                        if (analysisChartView.useDynamicSeries) {
+                            analysisChartView.updateMultiExperimentSeries()
+                        }
                         // Delay resetAxes to allow axis range properties to update first
                         combinedAnalysisResetAxesTimer.start()
                     }
@@ -180,10 +189,13 @@ Rectangle {
                     }
                 }
 
-                // Recreate series when marker style changes
+                // Recreate series when marker style or size changes
                 Connections {
                     target: Globals.Variables
                     function onExperimentMarkerStyleChanged() {
+                        analysisChartView.recreateSeriesForCurrentMode()
+                    }
+                    function onExperimentMarkerSizeChanged() {
                         analysisChartView.recreateSeriesForCurrentMode()
                     }
                 }
@@ -403,7 +415,8 @@ Rectangle {
                     var measuredSerie = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
                                                                `${expName} - Measured`,
                                                                xAxis, analysisChartView.axisY,
-                                                               color, Globals.Variables.experimentMarkerStyle)
+                                                               color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize)
                     var errorBounds = MeasuredScatter.createErrorBounds(analysisChartView, ChartView, `${expName} - Measured`,
                                                                         xAxis, analysisChartView.axisY, color)
 
@@ -471,6 +484,9 @@ Rectangle {
                 property bool useLogQAxis: Globals.Variables.logarithmicQAxis
                 axisX.visible: !useLogQAxis
 
+                // Border on all four sides of the plot area
+                Gui.PlotFrame { chart: analysisChartView }
+
                 Gui.LogQAxis {
                     id: analysisAxisXLog
                     visible: analysisChartView.useLogQAxis
@@ -527,7 +543,8 @@ Rectangle {
 
                         var newMeasured = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
                                                                  "measured_log", analysisAxisXLog, analysisChartView.axisY,
-                                                                 measured.color, Globals.Variables.experimentMarkerStyle)
+                                                                 measured.color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize)
 
                         var newCalculated = analysisChartView.createSeries(ChartView.SeriesTypeLine, "calculated_log", analysisAxisXLog, analysisChartView.axisY)
                         newCalculated.color = calculated.color
@@ -812,7 +829,8 @@ Rectangle {
                     measuredScatterSerie = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
                                                                   "measured_scatter",
                                                                   analysisChartView.axisX, analysisChartView.axisY,
-                                                                  measured.color, Globals.Variables.experimentMarkerStyle)
+                                                                  measured.color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize)
                     if (!measuredScatterSerie) {
                         console.warn("CombinedView: failed to create measuredScatterSerie - measured data will not render")
                     }
@@ -856,7 +874,8 @@ Rectangle {
                         measuredScatterSerie = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
                                                                       "measured_scatter",
                                                                       analysisChartView.axisX, analysisChartView.axisY,
-                                                                      measured.color, Globals.Variables.experimentMarkerStyle)
+                                                                      measured.color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize)
                         if (measuredScatterSerie) {
                             measuredScatterSerie.visible = true
                             Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)

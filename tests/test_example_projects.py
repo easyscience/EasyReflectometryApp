@@ -154,6 +154,28 @@ def test_the_linked_contrasts_example_lists_its_links_and_constraints(qcore_appl
     assert cmsi.value == pytest.approx(0.38 * 6.2 + 0.62 * h2o.value)
 
 
+def test_the_film_contrasts_table_names_each_layer(qcore_application):
+    """Issue #394: the shared oxide and film layers were both 'Film in D2O+Film in H2O+Film in
+    CMSi Oxide and film thickness', which the table elided to 'Film in … thickness'."""
+    backend = backend_module.PyBackend()
+    backend._project.loadExample(str(EXAMPLES_DIR / 'FilmContrasts' / 'project.json'))
+    logic = backend._analysis._parameters_logic
+
+    names = [row['display_name'] for row in logic.all_parameters() if row['display_name'].endswith(' thickness')]
+
+    assert names == [
+        'Superphase thickness',
+        'Film thickness',
+        'SiO2 thickness',
+        'Film in D2O Subphase thickness',
+        'Film in H2O Subphase thickness',
+        'Film in CMSi Subphase thickness',
+    ]
+    # A shared layer no longer carries the models' names, but filtering by one still finds it.
+    logic.set_name_filter_criteria('Film in H2O')
+    assert 'SiO2 thickness' in [row['display_name'] for row in logic.parameters]
+
+
 def test_creating_a_project_from_an_example_keeps_its_content(qcore_application, tmp_path):
     backend = backend_module.PyBackend()
     project = backend._project
@@ -170,6 +192,55 @@ def test_creating_a_project_from_an_example_keeps_its_content(qcore_application,
     assert saved['info']['name'] == 'My film'
     assert len(saved['experiments']) == 3
     assert len(saved['models']['data']) == 3
+
+
+@pytest.mark.parametrize('relative_path', list(EXPECTED))
+def test_an_untouched_example_is_not_unsaved_work(qcore_application, relative_path):
+    """Loading another example over an untouched one does not ask (issue #397).
+
+    The deferred relays of the load (e.g. the coalesced constraintsChanged) land one event-loop
+    turn later; they must not make the example look changed.
+    """
+    backend = backend_module.PyBackend()
+    project = backend._project
+    project.loadExample(str(EXAMPLES_DIR / relative_path))
+    qcore_application.processEvents()
+
+    assert project.hasUnsavedWork() is False
+    # "Create a new project" still offers to keep the example's sample and data.
+    assert project.hasCustomContent() is True
+
+
+def test_an_edited_example_is_unsaved_work_until_another_one_replaces_it(qcore_application):
+    backend = backend_module.PyBackend()
+    project = backend._project
+    project.loadExample(str(EXAMPLES_DIR / 'DspcContrasts' / 'project.json'))
+    qcore_application.processEvents()
+
+    backend._analysis.setMinimizerCurrentIndex(backend._analysis.minimizerCurrentIndex + 1)
+    assert project.hasUnsavedWork() is True
+
+    project.loadExample(str(EXAMPLES_DIR / 'FilmContrasts' / 'project.json'))
+    qcore_application.processEvents()
+    assert project.hasUnsavedWork() is False
+
+
+def test_unsaved_work_outside_examples(qcore_application, tmp_path):
+    """Outside an example, unsaved work is what it was before: own content, or unsaved changes."""
+    backend = backend_module.PyBackend()
+    project = backend._project
+    assert project.hasUnsavedWork() is False
+
+    backend._analysis.setMinimizerCurrentIndex(backend._analysis.minimizerCurrentIndex + 1)
+    assert project.hasUnsavedWork() is True
+
+    project.setName('Saved')
+    project.setLocation(str(tmp_path / 'Saved'))
+    project.create()
+    assert project.hasUnsavedWork() is False
+
+    project.setDescription('Edited')
+    assert project.hasUnsavedWork() is True
 
 
 def test_loading_a_project_or_resetting_ends_the_example(qcore_application, tmp_path):
@@ -206,8 +277,16 @@ def test_qml_lists_the_examples_and_loads_them_as_examples():
     assert "title: qsTr('Examples')" in sidebar_qml
     assert "Loader { source: 'Groups/Examples.qml' }" in sidebar_qml
     assert 'model: Globals.BackendWrapper.projectExamples' in examples_qml
-    assert 'Globals.BackendWrapper.projectLoadExample(example.path)' in examples_qml
-    # Unsaved work is not discarded without asking.
-    assert 'replaceDialog.open()' in examples_qml
+    # One path replaces the session with an example, shared with the tutorials (which start on
+    # the Home page, before the Project page exists): Gui/LoadExampleDialog.qml.
+    assert 'Globals.References.applicationWindow.replaceSessionWithExample(example)' in examples_qml
+    dialog_qml = (GUI / 'LoadExampleDialog.qml').read_text(encoding='utf-8')
+    assert 'Globals.BackendWrapper.projectLoadExample(example.path)' in dialog_qml
+    # Unsaved work is not discarded without asking, and an untouched example is not such work.
+    assert 'replaceDialog.open()' in dialog_qml
+    assert 'Globals.BackendWrapper.projectHasUnsavedWork()' in dialog_qml
+    assert 'projectHasCustomContent' not in dialog_qml
+    assert 'activeBackend.project.hasUnsavedWork()' in wrapper_qml
+    assert 'function hasUnsavedWork()' in mock_qml
     # A loaded example shows its description instead of "No project defined".
     assert 'projectIsExample' in page_qml

@@ -2,14 +2,17 @@ import logging
 import math
 import time
 from pathlib import Path
+from typing import Any
 from typing import List
 from typing import Optional
 
 import numpy as np
 from easyreflectometry import Project as ProjectLib
 from PySide6.QtCore import Property
+from PySide6.QtCore import QCoreApplication
 from PySide6.QtCore import QObject
 from PySide6.QtCore import Qt
+from PySide6.QtCore import QThread
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Signal
 from PySide6.QtCore import Slot
@@ -21,7 +24,6 @@ from .logic.experiment_selection import ExperimentSelection
 from .logic.experiments import Experiments as ExperimentLogic
 from .logic.experiments import ordered_experiments
 from .logic.fitting import Fitting as FittingLogic
-from .logic.helpers import get_original_name
 from .logic.minimizers import Minimizers as MinimizersLogic
 from .logic.parameters import Parameters as ParametersLogic
 from .workers import FitterWorker
@@ -33,10 +35,56 @@ NO_MODEL_COLOR = '#A5A5A5'
 
 DEFAULT_PREVIEW_INTERVAL_S = FitterWorker.DEFAULT_PREVIEW_INTERVAL_S
 
+#: Longest wait for a running fit or sampling to stop when the application quits; the
+#: wait ends as soon as it has. A stop lands after the current lmfit/DFO evaluation or
+#: BUMPS step, but DREAM checks it only once per generation, which evaluates the whole
+#: population: 3-4 s for the three-contrast film example, longer for larger models.
+QUIT_WAIT_S = 30.0
+
 
 def _lacks_finite_bounds(param: dict) -> bool:
     """The library's rule for minimizers that need bounds (differential evolution)."""
     return not (math.isfinite(param['min']) and math.isfinite(param['max']))
+
+
+_FLATTENED_DRAWS_STATUS = 'Unavailable: the sampler returned flattened draws without chain identities.'
+_SINGLE_CHAIN_STATUS = 'Unavailable: only one chain was sampled (increase Population).'
+
+
+def _acceptance_rate(state) -> float | None:
+    """The sampler's acceptance rate as a fraction, None when the state does not tell."""
+    acceptance_rate = getattr(state, 'acceptance_rate', None)
+    if acceptance_rate is None:
+        return None
+    try:
+        if callable(acceptance_rate):
+            # BUMPS MCMCDraw.acceptance_rate() returns (generation ids, rate in percent)
+            # for the kept portion of the run.
+            _generations, rates = acceptance_rate()
+            acceptance_rate = float(np.mean(rates)) / 100.0
+        return float(acceptance_rate)
+    except (TypeError, ValueError):
+        return None
+
+
+def _chain_draws(draws, state) -> tuple[Any, str | None]:
+    """The draws per chain that arviz R-hat needs, (n_chains, n_draws, n_params).
+
+    Returns ``(draws_3d, None)``, or ``(None, why there are none)``.
+    """
+    if getattr(draws, 'ndim', 0) == 3 and draws.shape[0] >= 2:
+        return draws, None
+    if state is None or not hasattr(state, 'chains'):
+        return None, _FLATTENED_DRAWS_STATUS
+    try:
+        # BUMPS MCMCDraw.chains() returns (n_generations, n_chains, n_params).
+        _draw_counts, chains_3d, _logp_3d = state.chains()
+        if chains_3d.shape[1] < 2:
+            return None, _SINGLE_CHAIN_STATUS
+        # Transpose to arviz convention: (n_chains, n_draws, n_params)
+        return np.moveaxis(chains_3d, 0, 1), None
+    except Exception:
+        return None, _FLATTENED_DRAWS_STATUS
 
 
 class Analysis(QObject):
@@ -106,11 +154,15 @@ class Analysis(QObject):
         self.stopFit.connect(self._onStopFit)
         # Start, stop, finish and failure change the progress as well.
         self.fittingChanged.connect(self.fitProgressChanged)
-        # A minimizer switch changes the inequality-constraint notices too.
+        # A minimizer switch changes the inequality-constraint notices.
         self.minimizerChanged.connect(self.inequalityContextChanged)
-        # The selected experiments, shared with Plotting1d (PyBackend passes the same instance).
+        # The selected experiments, shared with Plotting1d.
         self._selection = selection if selection is not None else ExperimentSelection()
         self._selection.set_indices([0], len(self._experiments_logic.available()))
+        # A running worker must stop before the app destroys it, or Qt aborts.
+        app = QCoreApplication.instance()
+        if app is not None:
+            app.aboutToQuit.connect(self._stop_workers_for_quit)
 
     ########################
     ## Fitting
@@ -138,6 +190,11 @@ class Analysis(QObject):
     @Property(bool, notify=fittingChanged)
     def fitSuccess(self) -> bool:
         return self._fitting_logic.fit_success
+
+    @Property(bool, notify=fittingChanged)
+    def fitCancelled(self) -> bool:
+        """The last run ended because the user cancelled it (until the next one starts)."""
+        return self._fitting_logic.fit_cancelled
 
     @Property(str, notify=fittingChanged)
     def fitErrorMessage(self) -> str:
@@ -616,6 +673,35 @@ class Analysis(QObject):
             self._fitter_thread.stop()
         self.fittingChanged.emit()
 
+    @Slot()
+    def _stop_workers_for_quit(self) -> None:
+        """Stop every running fit or sampling and wait for its thread before Qt tears down.
+
+        Called on ``aboutToQuit``: the event loop has stopped.
+        Besides the current, a cancelled worker can still be finishing its last
+        evaluation. Each worker is detached so its preview, finished and failed signals
+        are stale and return immediately.
+        """
+        workers = [worker for worker in self.findChildren(QThread) if worker.isRunning()]
+        if not workers:
+            return
+        self._fitter_thread = None
+        self._fitting_logic.stop_fit()
+        for worker in workers:
+            for signal in (worker.finished, worker.failed):
+                try:
+                    signal.disconnect(worker.deleteLater)
+                except (RuntimeError, TypeError):
+                    pass
+            worker.stop()
+        deadline = time.monotonic() + QUIT_WAIT_S
+        for worker in workers:
+            while not worker.wait(50):  # ms
+                QCoreApplication.processEvents()
+                if time.monotonic() > deadline:
+                    logger.warning('A fit was still running %.0f s after quitting', QUIT_WAIT_S)
+                    return
+
     # ------------------------------------------------------------------
     # Bayesian sampling dispatch and result handling
     # ------------------------------------------------------------------
@@ -808,85 +894,57 @@ class Analysis(QObject):
             self._bayesian_logic.diagnostics = {}
             return
 
+        draws = posterior['draws']
         diagnostics = {
-            'nDraws': int(posterior['draws'].shape[0]),
-            'nParams': int(posterior['draws'].shape[1]),
+            'nDraws': int(draws.shape[0]),
+            'nParams': int(draws.shape[1]),
             'burnIn': self._bayesian_logic.burn,
             'thin': self._bayesian_logic.thin,
             'population': self._bayesian_logic.population,
             'samples': self._bayesian_logic.samples,
         }
 
-        # Extract acceptance rate from BUMPS state if available.
         # The sampler result dict exposes the BUMPS MCMCDraw under
         # 'internal_bumps_object' (easyscience core); fall back to the legacy
         # 'state' key for robustness against future core renames.
         state = posterior.get('internal_bumps_object') or posterior.get('state')
-        acceptance_rate = getattr(state, 'acceptance_rate', None)
+        acceptance_rate = _acceptance_rate(state)
         if acceptance_rate is not None:
-            try:
-                if callable(acceptance_rate):
-                    # BUMPS MCMCDraw.acceptance_rate() returns (generation ids, rate in percent)
-                    # for the kept portion of the run.
-                    _generations, rates = acceptance_rate()
-                    acceptance_rate = float(np.mean(rates)) / 100.0
-                diagnostics['acceptanceRate'] = float(acceptance_rate)
-            except (TypeError, ValueError):
-                pass
+            diagnostics['acceptanceRate'] = acceptance_rate
 
-        draws = posterior['draws']
-
-        # Try to obtain 3D draws (chains × draws × params) needed by arviz R-hat.
-        # The BUMPS MCMCDraw.chains() returns (n_generations, n_chains, n_params).
-        draws_3d = None
-        if getattr(draws, 'ndim', 0) == 3 and draws.shape[0] >= 2:
-            draws_3d = draws
-        elif state is not None and hasattr(state, 'chains'):
-            try:
-                _draw_counts, chains_3d, _logp_3d = state.chains()
-                # chains_3d: (n_generations, n_chains, n_params)
-                if chains_3d.shape[1] >= 2:  # at least 2 chains
-                    # Transpose to arviz convention: (n_chains, n_draws, n_params)
-                    draws_3d = np.moveaxis(chains_3d, 0, 1)
-                else:
-                    diagnostics['rhatStatus'] = 'Unavailable: only one chain was sampled (increase Population).'
-            except Exception:
-                draws_3d = None
-
-        if draws_3d is not None:
-            try:
-                import arviz as _arviz
-
-                # Build arviz InferenceData from 3D draws (n_chains, n_draws, n_params)
-                posterior_dict = {}
-                for i, name in enumerate(posterior['param_names']):
-                    posterior_dict[name] = draws_3d[:, :, i]
-                idata = _arviz.from_dict({'posterior': posterior_dict})
-                rhat = _arviz.rhat(idata)
-                if rhat is not None:
-                    # arviz.rhat returns an xarray Dataset; extract scalar values
-                    mapping = self._bayesian_display_names()
-                    mapped_rhat = {}
-                    for name in posterior['param_names']:
-                        val = float(rhat[name].values)
-                        display = mapping.get(name, name)
-                        mapped_rhat[display] = val
-                    finite_rhat = {name: value for name, value in mapped_rhat.items() if np.isfinite(value)}
-                    if finite_rhat:
-                        diagnostics['rhat'] = finite_rhat
-                    else:
-                        diagnostics['rhatStatus'] = 'Unavailable: all R-hat values are NaN/Inf.'
-                else:
-                    diagnostics['rhatStatus'] = 'Unavailable: arviz.rhat returned None.'
-            except ImportError:
-                diagnostics['rhatStatus'] = 'Unavailable: arviz is not installed.'
-            except Exception as exc:
-                diagnostics['rhatStatus'] = f'Unavailable: R-hat computation failed ({exc}).'
+        draws_3d, rhat_status = _chain_draws(draws, state)
+        if draws_3d is None:
+            diagnostics['rhatStatus'] = rhat_status
         else:
-            if 'rhatStatus' not in diagnostics:
-                diagnostics['rhatStatus'] = 'Unavailable: the sampler returned flattened draws without chain identities.'
+            # The population is a factor per parameter: BUMPS runs population x parameters chains.
+            diagnostics['chains'] = int(draws_3d.shape[0])
+            diagnostics.update(self._rhat_diagnostics(draws_3d, posterior['param_names']))
 
         self._bayesian_logic.diagnostics = diagnostics
+
+    def _rhat_diagnostics(self, draws_3d, param_names) -> dict:
+        """``{'rhat': {display name: value}}`` of the finite R-hat values, else ``{'rhatStatus': why not}``.
+
+        :param draws_3d: arviz layout, (n_chains, n_draws, n_params).
+        """
+        try:
+            import arviz as _arviz
+
+            posterior_dict = {name: draws_3d[:, :, i] for i, name in enumerate(param_names)}
+            rhat = _arviz.rhat(_arviz.from_dict({'posterior': posterior_dict}))
+            if rhat is None:
+                return {'rhatStatus': 'Unavailable: arviz.rhat returned None.'}
+            # arviz.rhat returns an xarray Dataset; extract scalar values
+            mapping = self._bayesian_display_names()
+            mapped_rhat = {mapping.get(name, name): float(rhat[name].values) for name in param_names}
+            finite_rhat = {name: value for name, value in mapped_rhat.items() if np.isfinite(value)}
+            if not finite_rhat:
+                return {'rhatStatus': 'Unavailable: all R-hat values are NaN/Inf.'}
+            return {'rhat': finite_rhat}
+        except ImportError:
+            return {'rhatStatus': 'Unavailable: arviz is not installed.'}
+        except Exception as exc:
+            return {'rhatStatus': f'Unavailable: R-hat computation failed ({exc}).'}
 
     def _plot_file_path(self, stem: str, ext: str = 'png'):
         """Return a stable temporary file path for a rendered Bayesian plot."""
@@ -1184,7 +1242,7 @@ class Analysis(QObject):
     def modelNamesForExperiment(self) -> list:
         """Per experiment, its model's name ('' when it has none)."""
         experiments = ordered_experiments(self._project_lib)
-        return [get_original_name(experiment.model) if experiment.model is not None else '' for experiment in experiments]
+        return [experiment.model.name if experiment.model is not None else '' for experiment in experiments]
 
     @Property('QVariantList', notify=experimentsChanged)
     def modelColorsForExperiment(self) -> list:
@@ -1462,6 +1520,19 @@ class Analysis(QObject):
         if self._parameters_logic.set_current_parameter_value(new_value):
             self._clearCacheAndEmitParametersChanged()
             self.externalParametersChanged.emit()
+
+    @Slot(str, float)
+    def setParameterValue(self, alias: str, new_value: float) -> None:
+        """Set a parameter by its alias, as an edit in the table would (a tutorial's Show me)."""
+        if self._parameters_logic.set_parameter_value(alias, new_value):
+            self._clearCacheAndEmitParametersChanged()
+            self.externalParametersChanged.emit()
+
+    @Slot(str, bool)
+    def setParameterFit(self, alias: str, new_value: bool) -> None:
+        """Tick or untick Fit by alias, as the table's checkbox would (a tutorial's Show me)."""
+        if self._parameters_logic.set_parameter_fit(alias, new_value):
+            self._clearCacheAndEmitParametersChanged()
 
     @Slot(float)
     def setCurrentParameterMin(self, new_value: float) -> None:

@@ -1,3 +1,235 @@
+# Version 1.7.0 (2 Dec 2026)
+
+- Interactive tutorials: the `Home` page lists tutorials that can be followed
+  step by step in the app. A panel on the left of the pages gives each step,
+  frames the control to use, and ticks the step off when the app reaches the
+  expected state; **Show me** performs a step, **Skip step** and
+  **Restart tutorial** get out of one that cannot be completed. The first
+  tutorial is *Simple fitting*. Its steps are written in the online
+  documentation, which shows them too, and a test runs every tutorial to the
+  end in the application window. A tutorial finished without skipping is
+  marked with a tick on the `Home` page. The list is a collapsible group,
+  closed when the app starts.
+- **Show me** in a tutorial no longer repeats a step that adds or removes
+  something (a material, a layer, a contrast, a dataset) after you have
+  started that step by hand. It says so instead, and you can finish the step
+  yourself or restart the tutorial. Before, it acted on top of your changes,
+  e.g. leaving an extra unnamed material. When an action of **Show me** fails
+  or is refused, the panel now shows why, instead of appearing to do nothing.
+  **Show me** also works while a field still has the keyboard focus (a cell of
+  the parameter table you clicked). Before, it stayed greyed out, with no
+  reason given; now it finishes your edit first and then performs the step.
+- In *Fitting several contrasts*, a contrast step is ticked off only once the
+  new model has its own water. A contrast made with D2O kept shares its
+  subphase with the others, which the following steps do not expect.
+- An interactive tutorial, *Fitting several contrasts*, starts from an empty
+  project: it builds a film model from `film_contrasts.ort` (shipped with the
+  app), makes two water contrasts with **Add contrast**, loads and pairs the
+  three datasets, fits them together and detaches one parameter. The
+  tutorial's page now gives the χ² per point of the three datasets as 0.83
+  to 0.92 (it said 0.8 to 0.9).
+- An interactive tutorial, *Getting started*, first in the `Home` page's list,
+  tours the pages of a new project with their **Continue** buttons, from
+  creating a project to the summary report, the application bar and the status
+  bar. The *Getting started* page now calls the `Sample` page by its name (it
+  said `Model`).
+- An interactive tutorial, *Polarised data*, loads the four spin channels of
+  the iron film (shipped with the app) into the polarised iron example, hides
+  and shows channels, opens both **Spin asymmetry** tabs and fits the four
+  channels together.
+- An interactive tutorial, *Loading experimental data*, loads the measured
+  polymer film (shipped with the app) into a new project and goes through the
+  `Data Explorer`, the chart, the instrumental parameters, adding files to an
+  experiment and the R(q)×q⁴ plot.
+- An interactive tutorial, *Building a model*, adds a polystyrene layer to the
+  polymer film example: a new material in the `Material editor`, a new layer in
+  the `Layer editor`, and the result on the `Structure` tab.
+- A second interactive tutorial, *Magnetic layers*, works on the iron film
+  example: it shows the `ρM` profile, turns the moment with the slider, shows
+  it as an arrow on the `Structure` tab and reverses the guide field.
+- A layer of a repeating multilayer repeated more than once can no longer be
+  made magnetic, and such a stack holding a magnetic layer can no longer be
+  repeated: refl1d cannot calculate it, and the whole model then had no
+  reflectivity or SLD curve, with only "Repeated magnetic layers not
+  implemented" as an explanation. The `Magnetism` group says why the change
+  was refused. ORSO imports already warned about this case.
+- The θM curve of the SLD chart is drawn against its own axis on the right, as
+  intended. The axis used to stack on the left, next to the SLD axis.
+- The *Polarised data* tutorial has screenshots of the channel assignment
+  dialog, the channel chart, the `Polarization channels` group, the spin
+  asymmetry and a fit of the iron example. It lists the file name parts the
+  channel detection recognises, says that the spin asymmetry chart plots
+  `|SA|`, that the `Analysis` page draws the channels in shades of the
+  experiment's colour, and that the model's resolution follows the `pp`
+  channel when there is one.
+- The *Simple fitting* tutorial walks through a fit of the *Polymer film on
+  silicon* example, with new screenshots of both sidebar tabs, the
+  `Refinement Results` dialog and the residuals. It describes the `Data
+  Explorer`, the parameter table and its slider, the cancel dialog, every
+  minimiser setting (`Zero-variance points`, `Preview every (s)` and the
+  per-minimiser options) and the `SLD z range` group, and refers to the
+  `Sample` page by its current name.
+- The *Settings* tutorial has screenshots of the `Preferences` dialog and says
+  what each setting does. It notes that the update check, the language and the
+  logging level have no effect in this version and that the zoom is not kept.
+- The *Summary* tutorial has screenshots of the report, its `Experiments` and
+  `Refinement` sections and the exported figure. It says what each row of the
+  report means (the "Measured intensity range" is the reflectivity range, not
+  the `q` range), what the HTML and PDF exports contain, and how the exported
+  figure shifts several experiments and models.
+- The *Demo datasets* tutorial covers all seven simulated files, including
+  `linked_film_contrasts.ort`, the measured and polarised data and the example
+  project built from each. It has screenshots of a sample loaded from a file,
+  the warning for a file without a sample model, and the three experiments of
+  `film_contrasts.ort`. It no longer says that `ni_ti_multilayer.ort` loads as
+  flat layers (it loads as a repeating multilayer), and it corrects what the
+  `swapped_layers.ort` demo shows.
+- The *Magnetic layers* tutorial has screenshots of the `Magnetism` group, the
+  `Magnetic profile` group and the moment arrows on the `Structure` tab, and
+  names the page, groups and buttons as the app does.
+- The `Instrumental parameters` on the `Experiment` page show the scale,
+  background and resolution of the selected experiment's model. Before, they
+  showed (and edited) the model selected on the `Sample` page, so with several
+  contrasts, selecting e.g. the H2O experiment showed the D2O model's
+  background and resolution.
+- The background on the `Experiment` page is shown with four significant
+  digits (e.g. `9.27e-8`). Before, it was rounded to two decimals, so every
+  realistic background showed as `0.00`, and clicking into the field and out
+  again set the background to 0. The scale was rounded to three decimals the
+  same way. A field now changes the value only when its text was edited, and
+  text that is not a number is ignored.
+- The *Loading experimental data* tutorial has new screenshots and describes
+  the page as it is: the button names, the file formats and columns, where
+  the instrumental parameters come from, and adding files to an experiment.
+- Bayesian sampling of data without uncertainties (every point zero) is
+  refused with a message that says what to do: load the data with an
+  uncertainty column, or set **Zero-variance points** to mighell. Before, the
+  message named a Python argument. **Zero-variance points** stays in
+  `Extra controls` › `Minimization method` when BUMPS-DREAM is selected,
+  since sampling uses it too; before, it was hidden there.
+- A cancelled sampling run, or a fit cancelled before its first step, is
+  reported in a dialog titled *Cancelled* with "Sampling cancelled by user"
+  (or "Fitting cancelled by user"). Before, the dialog was titled
+  *Refinement Failed* and showed the message as an error.
+- The `Diagnostics` view of a Bayesian run shows the number of chains next to
+  the population. The population is a factor per parameter (the sampler runs
+  population × parameters chains), but the view labelled it as the number of
+  chains. Its three sections (configuration, acceptance rate, R̂) are all
+  shown at once. Before, they started collapsed and opening one closed the
+  others. The sampler's settings have tooltips that say what each one counts.
+- The sampling progress bar reaches the end when the run does. It counted
+  the population as the number of chains, so with several parameters the
+  total number of generations was far too high (e.g. "generation 229 of
+  4500" for a run of 1000), and the bar stopped at a fraction of its length.
+  The fix is in easyscience.
+- The headings of the Bayesian `Marginals`, `Corner Plot`, `Traces` and
+  `Diagnostics` views are bold, as intended. The font they asked for did not
+  exist, which also logged a QML warning per view.
+- The *Bayesian analysis* tutorial walks through a full sampling run on the
+  *Polymer film on silicon* example, with screenshots, settings that converge
+  in minutes instead of the defaults' hour, and how long a run takes. It
+  corrects what the settings mean, where the controls are, when the
+  `Bayesian Posterior` tab can be opened, and what happens to data without
+  uncertainties.
+- The **Add contrast** dialog is half as wide: the name field lines up with
+  the replacement choices, and the explanation above wraps to the same width.
+- The **Detach** button under the parameter table on the `Analysis` page looks
+  like a button, lines up with the model choice next to it, and stays inside
+  the sidebar when three or more models share the parameter. Before, it was
+  plain text set higher than the rest of its row.
+- The **Add contrast** dialog opens with every material at `keep`. Before, it
+  showed the replacements chosen the last time it was open, so a second
+  contrast could replace a material without the user picking it.
+- Hovering the **⇄** marker of a shared assembly in the `Model editor` shows
+  which other models share it. The tooltip existed but never appeared.
+- A model whose sample was loaded from an ORSO file (**Load sample from file**)
+  can be renamed in the `Models selector`. Before, it kept showing the
+  sample name from the file: every key typed in its name was undone at once.
+  A sample added to the project from a file (rather than replacing its
+  models) is now named after the file's sample too, instead of `Model`. The
+  fix is in easyreflectometry.
+- **Add contrast** works with a material made with **Add material**. Before,
+  choosing such a material as the replacement (e.g. H2O for D2O) left the new
+  contrast with a copy of the material it should have replaced, without any
+  message: the "H2O" contrast was calculated as D2O, and only a poor fit gave
+  it away. Contrasts made with a material loaded from a file, or with a
+  duplicated one, were not affected. The fix is in easyreflectometry.
+- New tutorial, *Fitting several contrasts together*, which walks through the
+  multiple-contrast workflow on the *Film in three water contrasts* and
+  *DSPC monolayer, three contrasts* examples (#396): building one model and
+  its contrasts with **Add contrast**, what is shared (⇄) and what each
+  contrast keeps, pairing experiments with models, the joint fit, detaching a
+  shared parameter, when to use **Link contrasts** instead and why shared
+  parameters are not in its table, and constraints between contrasts. The
+  `Material and model setup` page now has its screenshots of the
+  **Add contrast** dialog and the constraint groups.
+- The reflectivity plots on the `Sample`, `Experiment` and `Analysis` pages
+  show their legend from the start (#400), so with several contrasts on one
+  plot each curve can be identified without opening the plot options. The SLD
+  and spin asymmetry charts, which share the same toggle, show theirs too. The
+  legend button in each chart's toolbar still hides it.
+- The `Experiment` plot shows only the current project's data after a project
+  is reset or another project or example is loaded. With **Logarithmic
+  q-axis** on, the previous project's points used to stay on the plot next to
+  the new ones. After **Reset view** (or toggling a plot option) had been used
+  once, the axes also kept the previous data's range, so new data could be out
+  of view until **Reset view** was clicked again. The axes now follow the data
+  whenever its range changes, and a zoom is kept when nothing about the data
+  changed.
+- Plots are closer to publication-ready (#401). Every chart (reflectivity,
+  residuals, SLD and spin asymmetry) is framed on all four sides instead of
+  only along the left and bottom axes. With **Logarithmic q-axis** on, minor
+  grid lines mark 2×…9× of each decade (and fill the gaps between ticks when
+  zoomed in), so values between 0.01 and 0.1 can be read off. A new
+  **Marker size** setting next to **Marker style** in the `Experiment` page's
+  **Plot control** scales the measured-data markers (or line width) from ×0.5
+  to ×4, on the `Experiment` and `Analysis` plots alike.
+- Quitting the application while a fit or a Bayesian sampling run is in
+  progress no longer crashes it (`QThread: Destroyed while thread is still
+  running`). The run is stopped and the application waits for it to end, up
+  to 30 s, before exiting; nothing from the stopped run is recorded. Bayesian
+  sampling stops only after its current generation, which can take several
+  seconds for a multi-contrast model.
+- The parameter table on the `Analysis` page names each layer of a multilayer
+  (or a surfactant's head and tail) after the layer, e.g. `SiO2 thickness` and
+  `Film thickness`, instead of naming both after the assembly. A layer shared
+  by several models is no longer prefixed with all their names (the ⇄ marker
+  and its tooltip say which models share it), so in *Film in three water
+  contrasts* its rows are no longer shortened to an indistinguishable
+  `Film in … thickness`. Typing a model's name in the filter still finds the
+  layers it shares. Layer rows that would still read alike are numbered.
+  The rule for naming layers is in easyreflectometry.
+- With several experiments selected (or a polarized experiment's spin
+  channels shown), the reflectivity plots on the `Experiment` and `Analysis`
+  pages redraw their data when **Plot R(q)×q⁴** or **Linear R(q)-axis** is
+  toggled. Before, the axes changed but the data kept its previous values and
+  disappeared from view until the q-axis type was changed, and **Reset view**
+  could not bring it back. On the `Experiment` page, **Reset view** also fits
+  the y-axis to staggered curves.
+- The project name, description and location on the `Project` page wrap onto
+  several lines instead of being cut off at the edge of the page, so long
+  names and descriptions (such as those of the examples) can be read in full,
+  also at the minimum window size.
+- Loading an example over an example you have not changed no longer warns
+  that unsaved work will be discarded. The warning now appears only once you
+  have changed something in the example (or have unsaved work of your own).
+- Faster startup. The pages behind the `Project`, `Sample`, `Experiment`,
+  `Analysis` and `Summary` tabs are built the first time each tab is opened
+  rather than all before the main window appears, and the web engine behind
+  the Bayesian plots is loaded only when those plots are first shown, which
+  most helps the first launch after a reboot.
+- The **Data Explorer** table on the `Analysis` page marks the selected
+  experiment(s) again, as the one on the `Experiment` page does.
+- A splash screen appears within about a second of launching the application
+  and stays animated, with a line naming the current loading step and a
+  progress bar showing how much of the startup is left, until the main window
+  is drawn. Before, nothing was shown for the 10–40 s the
+  application takes to start. `--no-splash` (or the environment variable
+  `EASYREFLECTOMETRY_NO_SPLASH=1`) starts without it.
+- Linux installer: installing now adds an EasyReflectometryApp icon to the
+  desktop and an entry with the app's logo to the Applications menu.
+  Uninstalling removes both.
+
 # Version 1.6.1 (22 Nov 2026)
 
 - Example projects: a new **Examples** group on the Project page lists eight
@@ -244,7 +476,7 @@
     longer disagrees with the fit when a model has several datasets.
   - "Add file(s) to the selected experiment" on the Experiment page merges more
     measured curves of one contrast (other angles or wavelength bands) into the
-    selected experiment; every point keeps its own resolution. A file that
+    selected experiment; every point has its own resolution. A file that
     cannot be added is reported and skipped; one without a resolution column is
     added with an assumed resolution, and a message says so.
   - The model spin cross-sections on the Sample page are calculated without

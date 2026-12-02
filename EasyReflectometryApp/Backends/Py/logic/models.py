@@ -10,7 +10,7 @@ from easyreflectometry.model import ModelCollection
 from easyreflectometry.model.resolution_functions import PercentageFwhm
 from easyreflectometry.project import ModelRemoval
 
-from .helpers import get_original_name
+from .experiments import ordered_experiment_items
 from .helpers import is_independent
 from .helpers import set_value_widening_bounds
 
@@ -47,22 +47,33 @@ class Models:
 
     @property
     def name_at_current_index(self) -> str:
-        return get_original_name(self._models[self.index])
+        return self._models[self.index].name
 
     @property
-    def scaling_at_current_index(self) -> float:
-        return self._models[self.index].scale.value
+    def current_experiment_model_index(self) -> int | None:
+        """The model of the selected experiment, or None without one (or when it has no model).
 
-    @property
-    def background_at_current_index(self) -> float:
-        return self._models[self.index].background.value
+        Scale, background and resolution belong to the model, so the Experiment page shows
+        those of the model the selected experiment is fitted with: with several contrasts,
+        each experiment has its own.
+        """
+        items = ordered_experiment_items(self._project_lib)
+        position = self._project_lib.current_experiment_index
+        if not items or position is None or not 0 <= position < len(items):
+            return None
+        return self._project_lib.model_index_for_experiment(items[position][0])
 
-    @property
-    def resolution_at_current_index(self) -> str:
-        if isinstance(self._models[self.index].resolution_function, PercentageFwhm):
-            return str(self._models[self.index].resolution_function.constant)
-        else:
-            return '-'
+    def scaling_at(self, index: int) -> float:
+        return self._models[index].scale.value
+
+    def background_at(self, index: int) -> float:
+        return self._models[index].background.value
+
+    def resolution_at(self, index: int) -> str:
+        """The percentage resolution, or '-' for a measured (pointwise) one."""
+        if isinstance(self._models[index].resolution_function, PercentageFwhm):
+            return str(self._models[index].resolution_function.constant)
+        return '-'
 
     @property
     def models(self) -> list[dict[str, str]]:
@@ -72,31 +83,34 @@ class Models:
     def models_names(self) -> list[str]:
         return [element['label'] for element in self.models]
 
+    @property
+    def subphase_materials(self) -> dict[str, str]:
+        """{model name: the material of its last layer, the subphase} ('' for a model without layers)."""
+        subphases = {}
+        for model, row in zip(self._models, self.models):
+            layers = [layer for assembly in model.sample for layer in assembly.layers]
+            subphases[row['label']] = layers[-1].material.name if layers else ''
+        return subphases
+
     def set_name_at_current_index(self, new_value: str) -> bool:
-        if self._models[self.index].name != new_value:
-            self._models[self.index].name = new_value
-            return True
-        return False
+        return _rename(self._models[self.index], new_value)
 
     def set_name_at_index(self, index: int, new_value: str) -> bool:
         if not (0 <= index < len(self._models)):
             return False
-        if self._models[index].name != new_value:
-            self._models[index].name = new_value
+        return _rename(self._models[index], new_value)
+
+    def set_scaling_at(self, index: int, new_value: float) -> bool:
+        return _set_model_parameter(self._models[index].scale, new_value)
+
+    def set_background_at(self, index: int, new_value: float) -> bool:
+        return _set_model_parameter(self._models[index].background, new_value)
+
+    def set_resolution_at(self, index: int, new_value: str) -> bool:
+        resolution = self._models[index].resolution_function
+        if isinstance(resolution, PercentageFwhm) and resolution.constant != float(new_value):
+            resolution.constant = float(new_value)
             return True
-        return False
-
-    def set_scaling_at_current_index(self, new_value: float) -> bool:
-        return _set_model_parameter(self._models[self.index].scale, new_value)
-
-    def set_background_at_current_index(self, new_value: float) -> bool:
-        return _set_model_parameter(self._models[self.index].background, new_value)
-
-    def set_resolution_at_current_index(self, new_value: str) -> bool:
-        if isinstance(self._models[self.index].resolution_function, PercentageFwhm):
-            if self._models[self.index].resolution_function.constant != float(new_value):
-                self._models[self.index].resolution_function.constant = float(new_value)
-                return True
         return False
 
     def contrast_candidates(self, index: int) -> list[dict]:
@@ -221,12 +235,20 @@ class Models:
             self._project_lib.move_model(self.index, self.index + 1)
 
 
+def _rename(model, new_value: str) -> bool:
+    """Give `model` the name the user typed. Returns whether its name changed."""
+    if model.name == new_value:
+        return False
+    model.name = new_value
+    return True
+
+
 def _from_models_collection_to_list_of_dicts(models_collection: ModelCollection) -> list[dict[str, str]]:
     models_list = []
     for model in models_collection:
         models_list.append(
             {
-                'label': get_original_name(model),
+                'label': model.name,
                 'color': str(model.color),
             }
         )
