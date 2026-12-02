@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.7.0 (2 Dec 2026)
 
 - Interactive tutorials: the `Home` page lists tutorials that can be followed
   step by step in the app. A panel on the left of the pages gives each step,
