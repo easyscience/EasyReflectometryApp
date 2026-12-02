@@ -26,7 +26,6 @@ Important paths:
 - `src/easyreflectometry_app/Backends/Py/workers/`: threaded/background workers, especially fitting.
 - `src/easyreflectometry_app/Backends/Mock/`: QML mock backend for UI development without the Python backend.
 - `tests/`: pytest coverage for Python backend logic, workers, QML-facing adapters, and selected QML UI behavior.
-- `src_qt5/`: legacy Qt5 implementation. Use as a migration reference only; do not extend it for new Qt6 behavior.
 - `tools/Scripts/`: installer and CI helper scripts.
 - `.github/workflows/`: installer, docs, and snap workflows.
 
@@ -132,7 +131,6 @@ General style:
 - Avoid PySide imports in logic modules.
 - Prefer meaningful names and explicit state transitions over hidden side effects.
 - Use existing EasyApp QML components and project layout patterns rather than inventing new UI primitives.
-- Keep legacy `src_qt5` as read-only reference unless an explicit migration task says otherwise.
 
 ## QML And Backend Contracts
 
@@ -212,7 +210,6 @@ Installer pitfall:
 - Reading or mutating shared project/model state from both the UI thread and fitting worker.
 - Leaving cached analysis parameter lists stale after sample/model/experiment changes.
 - Emitting only final fit signals when status bars or charts need interim state.
-- Treating `src_qt5` as active code instead of migration reference.
 - Assuming the installed `easyreflectometry` or `easyscience` package is the local workspace version.
 - Making chart refresh depend on dynamic QML series before those series have been created and registered.
 
