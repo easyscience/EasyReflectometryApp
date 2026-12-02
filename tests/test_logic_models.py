@@ -10,36 +10,29 @@ from tests.factories import make_project
 from tests.factories import make_sample
 
 
-def test_from_models_collection_to_list_of_dicts_uses_original_name():
+def test_from_models_collection_to_list_of_dicts_uses_the_model_name():
     models = make_model_collection(
-        make_model(name='Internal 1', user_data={'original_name': 'Visible 1'}, color='#111111'),
-        make_model(name='Internal 2', color='#222222'),
+        make_model(name='Model 1', color='#111111'),
+        make_model(name='Model 2', color='#222222'),
     )
 
     result = models_module._from_models_collection_to_list_of_dicts(models)
 
     assert result == [
-        {'label': 'Visible 1', 'color': '#111111'},
-        {'label': 'Internal 2', 'color': '#222222'},
+        {'label': 'Model 1', 'color': '#111111'},
+        {'label': 'Model 2', 'color': '#222222'},
     ]
 
 
-def test_a_model_loaded_from_a_file_can_be_renamed():
-    # A sample loaded from an ORSO file shows the file's name (user_data['original_name']).
-    # Renaming once changed only model.name, so the shown name never changed and the model
-    # table, which commits every keystroke, put the file's name straight back.
-    models = make_model_collection(
-        make_model(name='Model', user_data={'original_name': 'Si / SiO2 / film / D2O'}),
-        make_model(name='Other', user_data={'original_name': 'Other file name'}),
-    )
+def test_a_model_can_be_renamed():
+    models = make_model_collection(make_model(name='Si / SiO2 / film / D2O'), make_model(name='Other'))
     logic = models_module.Models(make_project(models=models))
 
     assert logic.set_name_at_index(0, 'Film in D2O') is True
     assert logic.set_name_at_current_index('Film in D2') is True
-    assert logic.models_names == ['Film in D2', 'Other file name']
-    assert logic.set_name_at_index(1, 'Model') is True  # same as the internal name, not the shown one
-    assert logic.models_names == ['Film in D2', 'Model']
-    assert logic.set_name_at_index(1, 'Model') is False
+    assert logic.models_names == ['Film in D2', 'Other']
+    assert logic.set_name_at_index(1, 'Other') is False
+    assert logic.set_name_at_index(5, 'Out of range') is False
 
 
 def test_the_subphase_of_a_model_is_the_material_of_its_last_layer():

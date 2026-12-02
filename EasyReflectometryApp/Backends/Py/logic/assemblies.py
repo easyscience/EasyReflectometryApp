@@ -6,7 +6,6 @@ from easyreflectometry.sample import RepeatingMultilayer
 from easyreflectometry.sample import Sample
 from easyreflectometry.sample import SurfactantLayer
 
-from .helpers import get_original_name
 from .helpers import is_independent
 
 
@@ -64,7 +63,7 @@ class Assemblies:
         current = self._project_lib.current_model_index
         for row, assembly in zip(rows, self._assemblies):
             row['sharedWith'] = [
-                get_original_name(model)
+                model.name
                 for index, model in enumerate(self._project_lib._models)
                 if index != current and any(other is assembly for other in model.sample)
             ]

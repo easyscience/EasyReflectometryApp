@@ -24,7 +24,6 @@ from .logic.experiment_selection import ExperimentSelection
 from .logic.experiments import Experiments as ExperimentLogic
 from .logic.experiments import ordered_experiments
 from .logic.fitting import Fitting as FittingLogic
-from .logic.helpers import get_original_name
 from .logic.minimizers import Minimizers as MinimizersLogic
 from .logic.parameters import Parameters as ParametersLogic
 from .workers import FitterWorker
@@ -1243,7 +1242,7 @@ class Analysis(QObject):
     def modelNamesForExperiment(self) -> list:
         """Per experiment, its model's name ('' when it has none)."""
         experiments = ordered_experiments(self._project_lib)
-        return [get_original_name(experiment.model) if experiment.model is not None else '' for experiment in experiments]
+        return [experiment.model.name if experiment.model is not None else '' for experiment in experiments]
 
     @Property('QVariantList', notify=experimentsChanged)
     def modelColorsForExperiment(self) -> list:

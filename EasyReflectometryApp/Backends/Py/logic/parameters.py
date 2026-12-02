@@ -12,13 +12,13 @@ from easyreflectometry.limits import SCALE_LIMITS
 from easyreflectometry.limits import SLD_LIMITS
 from easyreflectometry.sample import Layer
 from easyreflectometry.sample import LayerMagnetism
+from easyreflectometry.sample.labels import layer_labels
 from easyreflectometry.utils import count_fixed_parameters
 from easyreflectometry.utils import count_free_parameters
 from easyscience.base_classes import ModelBase
 from easyscience.variable import Parameter
 
 from .helpers import display_expression
-from .helpers import get_original_name
 from .helpers import is_independent
 from .helpers import set_bound
 from .material import coupled_material_ids
@@ -317,7 +317,7 @@ def _from_parameters_to_list_of_dicts(parameters: List[Parameter], models) -> li
         followed_by=_count_followers(parameters, owners),
         # Materials some layer takes its rho_m from: only their moment acts.
         coupled_materials=coupled_material_ids(models),
-        layer_labels=_layer_labels(models),
+        layer_labels=layer_labels(models),
     )
 
     parameter_list = []
@@ -371,37 +371,9 @@ class _RowContext(NamedTuple):
     owners: dict[str, list[int]]
     followed_by: dict[str, int]
     coupled_materials: set[int]
-    #: ``{id(layer): what its parameters are called}``, see ``_layer_labels``.
+    #: ``{id(layer): what its parameters are called}``: the library's ``layer_labels``
+    #: (#394), so renaming an assembly in the Model Editor renames its rows.
     layer_labels: dict[int, str]
-
-
-def _layer_labels(models) -> dict[int, str]:
-    """``{id(layer): label}``: what each layer's parameters are named after in the table.
-
-    A layer alone in its assembly goes by the assembly's name, so that renaming an assembly
-    in the Model Editor renames its rows. A layer of a multilayer (or a surfactant's head and
-    tail) goes by its own name: they share the assembly's (#394). Layers of one model that
-    would still be named alike go by their position, as the Model Editor numbers them.
-    A layer shared by several models is labelled under the first.
-    """
-    labels: dict[int, str] = {}
-    for model in models:
-        entries = []
-        for assembly in getattr(model, 'sample', None) or []:
-            layers = list(getattr(assembly, 'layers', None) or [])
-            for position, layer in enumerate(layers, start=1):
-                if id(layer) in labels:
-                    continue
-                label = assembly.name if len(layers) == 1 else layer.name
-                entries.append((layer, assembly, len(layers), position, label))
-        taken: dict[str, int] = {}
-        for *_, label in entries:
-            taken[label] = taken.get(label, 0) + 1
-        for layer, assembly, layer_count, position, label in entries:
-            if taken[label] > 1 and layer_count > 1:
-                label = f'{assembly.name} layer {position}'
-            labels[id(layer)] = label
-    return labels
 
 
 def _number_repeated_names(rows: list[dict[str, Any]]) -> None:
@@ -470,7 +442,7 @@ def _build_row(parameter: Parameter, path: list, model_idx: int, context: _RowCo
     # own. A layer shared by several models has no one model to name; the table marks it
     # shared and its tooltip names them (#394: all their names drowned the layer's).
     if is_layer_param and not is_shared:
-        display_name = f'{get_original_name(model)} {display_name}'
+        display_name = f'{model.name} {display_name}'
 
     is_derived = _is_derived_parameter(parameter, model)
     physical_min, physical_max = physical_range(parameter, path, model)
@@ -515,7 +487,7 @@ def _build_row(parameter: Parameter, path: list, model_idx: int, context: _RowCo
         'enabled': getattr(parameter, 'enabled', True),
         # Models it belongs to when several (one object shared), and how many
         # parameters of other models follow it
-        'sharedBy': [get_original_name(models[index]) for index in shared_by] if is_shared else [],
+        'sharedBy': [models[index].name for index in shared_by] if is_shared else [],
         'sharedByIndices': shared_by if is_shared else [],
         # A shared layer parameter can be given to one model alone (its assembly is
         # copied); a material's cannot: materials belong to the project's palette.

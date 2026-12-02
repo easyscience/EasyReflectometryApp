@@ -145,6 +145,9 @@
 - A model whose sample was loaded from an ORSO file (**Load sample from file**)
   can be renamed in the `Models selector`. Before, it kept showing the
   sample name from the file: every key typed in its name was undone at once.
+  A sample added to the project from a file (rather than replacing its
+  models) is now named after the file's sample too, instead of `Model`. The
+  fix is in easyreflectometry.
 - **Add contrast** works with a material made with **Add material**. Before,
   choosing such a material as the replacement (e.g. H2O for D2O) left the new
   contrast with a copy of the material it should have replaced, without any
@@ -195,6 +198,7 @@
   contrasts* its rows are no longer shortened to an indistinguishable
   `Film in … thickness`. Typing a model's name in the filter still finds the
   layers it shares. Layer rows that would still read alike are numbered.
+  The rule for naming layers is in easyreflectometry.
 - With several experiments selected (or a polarized experiment's spin
   channels shown), the reflectivity plots on the `Experiment` and `Analysis`
   pages redraw their data when **Plot R(q)×q⁴** or **Linear R(q)-axis** is
