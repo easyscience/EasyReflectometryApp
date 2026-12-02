@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Loading experimental data &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Loading experimental data &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="../_static/documentation_options.js?v=0dada48b"></script>
-    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -142,8 +142,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -167,6 +167,7 @@
 <li class="toctree-l1"><a class="reference internal" href="model_def.html">Material and model setup</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Loading experimental data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
@@ -326,6 +327,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolution-of-the-data">Resolution of the data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#several-files-of-one-contrast">Several files of one contrast</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#polarised-data">Polarised data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-a-measurement-step-by-step">Loading a measurement, step by step</a></li>
 </ul>
             </nav>
         </div>
@@ -341,56 +343,137 @@ document.write(`
 <h1>Loading experimental data<a class="headerlink" href="#loading-experimental-data" title="Link to this heading">#</a></h1>
 <section id="load-data">
 <h2>Load data<a class="headerlink" href="#load-data" title="Link to this heading">#</a></h2>
-<p>Experimental data must be <strong>.dat</strong>, <strong>.txt</strong>, or <strong>.ort</strong> to be loaded into the EasyReflectometryApp.<br />
-Data is loaded in the <code class="docutils literal notranslate"><span class="pre">Experimental</span></code> page, by pressing the <code class="docutils literal notranslate"><span class="pre">Import</span> <span class="pre">experimental</span> <span class="pre">data</span></code>.</p>
-<p><img alt="Loading data" src="../_images/exp_load.png" /></p>
-<ul class="simple">
-<li><p><strong>A</strong>: Open your file manager to load data in the mentioned format.</p></li>
-</ul>
-<p>The loaded data is drawn in the main window. Move the cursor near a measured point to read
-its coordinates: the tooltip snaps to the nearest visible point, so the cursor does not
-have to be exactly on the marker. The <strong>Plot control</strong> group of the advanced controls
-chooses between a logarithmic and a linear R(q) axis, see
+<p>EasyReflectometryApp loads experimental data from <code class="docutils literal notranslate"><span class="pre">.ort</span></code> (ORSO), <code class="docutils literal notranslate"><span class="pre">.dat</span></code> and <code class="docutils literal notranslate"><span class="pre">.txt</span></code> files.
+A text file needs at least three columns, q, R and the uncertainty of R, and may have a
+fourth, the q-resolution of each point. An ORSO file can hold several datasets, for example
+one per contrast.</p>
+<p>Open the <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> page: press <strong>Continue</strong> on the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page, or select the page
+once a project or an example is loaded. In the <code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">data</span></code> group, press
+<strong>Load experiment(s) from file(s)</strong> and pick one or more files.</p>
+<p>Here <code class="docutils literal notranslate"><span class="pre">polymer_film_platypus.ort</span></code> from
+<a class="reference external" href="https://github.com/easyScience/EasyReflectometryApp/tree/master/examples/datasets/measured"><code class="docutils literal notranslate"><span class="pre">examples/datasets/measured</span></code></a>
+is loaded:</p>
+<p><img alt="The Experiment page with a measured dataset loaded" src="../_images/exp_load.png" /></p>
+<p>Each dataset is listed in the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code>, with the model it is fitted with in the
+<code class="docutils literal notranslate"><span class="pre">Model</span></code> column. The loaded data is drawn in the main window. To read the coordinates of a
+measured point, move the cursor near it. The tooltip snaps to the nearest visible point,
+so you do not have to hit the marker exactly; the speech-bubble button above the chart
+turns it off. The <code class="docutils literal notranslate"><span class="pre">Plot</span> <span class="pre">control</span></code> group of the <code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> changes the axes (a
+linear R(q) axis, a logarithmic q axis, R(q)×q⁴) and the markers, see
 <a class="reference internal" href="simple_fitting.html"><span class="std std-doc">simple fitting</span></a>.</p>
 </section>
 <section id="instrumental-parameters">
 <h2>Instrumental parameters<a class="headerlink" href="#instrumental-parameters" title="Link to this heading">#</a></h2>
-<p>When data is loaded, it is possible to change instrumental parameters that affect the data.</p>
-<p><img alt="Setting experimental parameters" src="../_images/exp_data.png" /></p>
+<p>Once data is loaded, the <code class="docutils literal notranslate"><span class="pre">Instrumental</span> <span class="pre">parameters</span></code> group shows the scale, background and
+resolution that apply to it:</p>
 <ul class="simple">
-<li><p><strong>A</strong>: Scale the data by the given value.</p></li>
-<li><p><strong>B</strong>: Set the level where data merges into the experimental background.</p></li>
-<li><p><strong>C</strong>: Instrumental resolution that percentage varies as a function of Q.</p></li>
+<li><p><strong>Scaling</strong>: scale factor applied to the calculated reflectivity.</p></li>
+<li><p><strong>Background</strong>: level at which the data meets the experimental background.</p></li>
+<li><p><strong>Resolution</strong>: instrumental resolution, as a percentage of q (FWHM). It shows <code class="docutils literal notranslate"><span class="pre">Spline</span></code>
+for data with a measured resolution, see below.</p></li>
 </ul>
+<p>These belong to the model the selected experiment is fitted with. With several contrasts,
+each experiment has its own model, so selecting another experiment in the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code>
+shows that experiment’s values. Here the H2O contrast of
+<em>Film in three water contrasts</em> is selected:</p>
+<p><img alt="The instrumental parameters of the selected experiment" src="../_images/exp_data.png" /></p>
+<p>The same scale and background are listed in the parameter table of the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page,
+where they can be fitted.</p>
 </section>
 <section id="resolution-of-the-data">
 <h2>Resolution of the data<a class="headerlink" href="#resolution-of-the-data" title="Link to this heading">#</a></h2>
-<p>A file with a fourth column (<code class="docutils literal notranslate"><span class="pre">sQz</span></code>, the q-resolution of each point) keeps that resolution:
-the fit, the calculated curve and residuals on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, the Bayesian sampling
-and band, and the report all smear each dataset with the resolution it was measured with.
-This holds for every dataset, also when several datasets share one model (other angles,
-other contrasts) and for each channel of a polarised experiment.</p>
-<p>The resolution field above (<strong>C</strong>) belongs to the model. It is taken from the first dataset
-loaded onto the model (it shows <code class="docutils literal notranslate"><span class="pre">Spline</span></code> for a measured resolution), and it is used for
-simulations on the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page and for datasets without a resolution column, which are
-smeared with the model’s percentage.</p>
+<p>If a file has a fourth column (<code class="docutils literal notranslate"><span class="pre">sQz</span></code>, the q-resolution of each point), the app keeps that
+resolution. The fit, the calculated curve and residuals on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, the Bayesian
+sampling and its band, and the report all smear each dataset with its measured resolution.
+This applies to every dataset, including several datasets sharing one model (other angles
+or contrasts) and each channel of a polarised experiment.</p>
+<p>The <strong>Resolution</strong> field belongs to the model. Its value comes from the first dataset
+loaded onto the model, and it shows <code class="docutils literal notranslate"><span class="pre">Spline</span></code>, which cannot be edited, when that dataset has
+a measured resolution. The <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page uses the model’s resolution for simulations.
+Datasets without a resolution column are smeared with the model’s percentage, 5 % unless
+you change it.</p>
 </section>
 <section id="several-files-of-one-contrast">
 <h2>Several files of one contrast<a class="headerlink" href="#several-files-of-one-contrast" title="Link to this heading">#</a></h2>
 <p>A contrast is often measured as several curves, one per incident angle or wavelength band.
 Load the first file, keep its experiment selected, and press
-<code class="docutils literal notranslate"><span class="pre">Add</span> <span class="pre">file(s)</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">selected</span> <span class="pre">experiment</span></code> to merge the others into it. The points are
-sorted by q and every point keeps its own resolution, so overlapping q ranges measured
-with different widths are fitted correctly. A file without a resolution column added to
-measured ones is given the model’s percentage resolution (5 % when the model holds a
-measured one), and the app says so. The button is disabled for a polarised experiment,
-whose channels are separate datasets.</p>
+<strong>Add file(s) to the selected experiment</strong> to merge the other files into it. The points are
+sorted by q and each has its own resolution, so overlapping q ranges measured with
+different widths fit correctly.</p>
+<p>If you add a file without a resolution column to measured data, its points get a
+percentage resolution (5 % when the model holds a measured resolution), and the app tells
+you:</p>
+<p><img alt="Adding a file without a resolution column to measured data" src="../_images/exp_append.png" /></p>
+<p>The button is disabled until an experiment is loaded, and for polarised experiments,
+because their channels are separate datasets.</p>
 </section>
 <section id="polarised-data">
 <h2>Polarised data<a class="headerlink" href="#polarised-data" title="Link to this heading">#</a></h2>
-<p>A measurement that recorded several spin channels is loaded with the second button,
-<code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">polarized</span> <span class="pre">experiment</span> <span class="pre">(file</span> <span class="pre">per</span> <span class="pre">channel)</span></code>, which takes one file per channel and asks
+<p>To load a measurement with several spin channels, use the third button,
+<strong>Load polarized experiment (file per channel)</strong>. It takes one file per channel and asks
 how to assign them. See <a class="reference internal" href="polarized_data.html"><span class="std std-doc">polarised data</span></a>.</p>
+</section>
+<section id="loading-a-measurement-step-by-step">
+<h2>Loading a measurement, step by step<a class="headerlink" href="#loading-a-measurement-step-by-step" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This tutorial, “Loading experimental data”, can be followed step by step in the app: Home › Tutorials. The steps below are the ones the app shows.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 1: The measurement</p>
+<p>A new, empty project is open. You will load <code class="docutils literal notranslate"><span class="pre">polymer_film_platypus.ort</span></code> into it: a polymer film
+on silicon measured against D₂O on Platypus. The file has four columns: q, R, the
+uncertainty of R and the q-resolution of each point.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 2: Open the Experiment page</p>
+<p>Select the <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> page in the bar at the top.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 3: Load the file</p>
+<p>Press <strong>Load experiment(s) from file(s)</strong> and pick <code class="docutils literal notranslate"><span class="pre">polymer_film_platypus.ort</span></code>. The file
+dialog opens in the folder containing the required file.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 4: The Data Explorer</p>
+<p>The dataset is listed under the title from the file, <em>Example data file from refnx
+docs</em>. The <code class="docutils literal notranslate"><span class="pre">Model</span></code> column names the model it is fitted with: <em>Model</em>, the only model of a
+new project.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 5: The chart</p>
+<p>The measured points are drawn with their uncertainties. Move the cursor near a point to
+read its coordinates: the tooltip snaps to the nearest visible point. The speech-bubble
+button above the chart turns it off.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 6: The instrumental parameters</p>
+<p>These belong to the model the dataset is fitted with. <strong>Background</strong> starts at the lowest
+measured reflectivity, <code class="docutils literal notranslate"><span class="pre">9.27e-8</span></code>. <strong>Resolution</strong> shows <code class="docutils literal notranslate"><span class="pre">Spline</span></code>: the file has a resolution
+column, so each point is smeared with its own measured resolution.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 7: More files of the same contrast</p>
+<p>Another angle or wavelength band of the same contrast is merged into the selected
+experiment with <strong>Add file(s) to the selected experiment</strong>. The points are sorted by q,
+and each has its own resolution.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 8: Plot R(q)×q⁴</p>
+<p>Open the <code class="docutils literal notranslate"><span class="pre">Plot</span> <span class="pre">control</span></code> group and tick <strong>Plot R(q)×q⁴</strong>. Multiplying by q⁴ takes out the
+steep fall of the reflectivity, so the fringes stand out over the whole q range. Where the
+curve climbs at high q, the data has reached the background.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 9: Back to R(q)</p>
+<p>The setting applies to the charts of every page. Untick <strong>Plot R(q)×q⁴</strong> to go back to
+R(q).</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 10: Open the Analysis page</p>
+<p>The scale and background are listed in the parameter table of the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, where
+they can be fitted. Select the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page to finish.</p>
+</div>
 </section>
 </section>
 
@@ -444,6 +527,7 @@ how to assign them. See <a class="reference internal" href="polarized_data.html"
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolution-of-the-data">Resolution of the data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#several-files-of-one-contrast">Several files of one contrast</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#polarised-data">Polarised data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#loading-a-measurement-step-by-step">Loading a measurement, step by step</a></li>
 </ul>
   </nav></div>
 

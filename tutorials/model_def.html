@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Material and model setup &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Material and model setup &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="../_static/documentation_options.js?v=0dada48b"></script>
-    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -142,8 +142,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -167,6 +167,7 @@
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Material and model setup</a></li>
 <li class="toctree-l1"><a class="reference internal" href="load_data.html">Loading experimental data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
@@ -321,6 +322,7 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-layer-to-an-example">Adding a layer to an example</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-controls">Basic controls</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#material-editor">Material editor</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#density-materials">Density materials</a></li>
@@ -359,6 +361,64 @@ document.write(`
 <li><p><strong>B</strong>: Graph control of ledger, visible coordinates on hower, zoom and pan control, and reset.</p></li>
 <li><p><strong>C</strong>: Basic controls, for defining material and model, and advanced controls for further setting parameters.</p></li>
 </ul>
+<section id="adding-a-layer-to-an-example">
+<h2>Adding a layer to an example<a class="headerlink" href="#adding-a-layer-to-an-example" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This tutorial, “Building a model”, can be followed step by step in the app: Home › Tutorials. The steps below are the ones the app shows.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 1: The polymer film model</p>
+<p>The example <em>Polymer film on silicon</em> is loaded. Its model is a stack of assemblies:
+silicon on top, an assembly with the silicon oxide and a polymer film, and heavy water
+(D₂O) at the bottom. You will add a second polymer layer, polystyrene (PS), on top of the
+film.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 2: Open the Sample page</p>
+<p>Open the <strong>Sample</strong> page with its tab in the application bar.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 3: Add a material</p>
+<p>In the <strong>Material editor</strong>, press <strong>Add material</strong>. A row called <em>New material</em> appears at
+the end of the table.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 4: Name the material and set its SLD</p>
+<p>In the new row, type <code class="docutils literal notranslate"><span class="pre">PS</span></code> as the name and <code class="docutils literal notranslate"><span class="pre">1.41</span></code> as the SLD, pressing Enter after each. The
+SLD is in units of 10⁻⁶ Å⁻²: polystyrene’s is below the film’s 2.0 and far below the D₂O’s
+6.36, so the new layer will stand out against both.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 5: Select the assembly to change</p>
+<p>In the <strong>Model editor</strong>, click the <em>Oxide and film</em> row. The <strong>Layer editor</strong> below it shows
+the layers of the selected assembly: the oxide and the film.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 6: Add a layer</p>
+<p>Press <strong>Add layer</strong> below the Layer editor. The new layer is added at the end of the
+assembly, which is the side of the D₂O.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 7: Make it a PS layer</p>
+<p>In the new row, pick <code class="docutils literal notranslate"><span class="pre">PS</span></code> as the material and type <code class="docutils literal notranslate"><span class="pre">50</span></code> as the thickness, in Å. The layer
+takes its name from the material: <em>PS Layer</em>. The SLD profile below the reflectivity now
+dips to 1.41 between the film and the D₂O.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 8: See the new stack</p>
+<p>Open the <strong>Structure</strong> tab. The stack now has a <em>PS Layer</em> box between the film and the
+D₂O, in the colour the legend gives the PS material. Hover a box for its material, SLD,
+thickness and roughness.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 9: The new parameters</p>
+<p>On the <strong>Analysis</strong> page, the parameter table now also lists the new parameters. The PS
+layer’s thickness and roughness are fixed. The SLD and iSLD of a new material are
+ticked for fitting and without limits: untick them, or give them <strong>Min</strong> and <strong>Max</strong>,
+before the next fit.</p>
+</div>
+</section>
 <section id="basic-controls">
 <h2>Basic controls<a class="headerlink" href="#basic-controls" title="Link to this heading">#</a></h2>
 <section id="material-editor">
@@ -377,7 +437,7 @@ The materials are added by the real and imaginary components of the scattering l
 <p>A material can also be defined by its <strong>chemical formula and mass density</strong> instead of a
 numeric SLD. Such <em>density materials</em> enter a project when a sample is loaded from an ORSO
 model that defines a material this way (<code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">a</span> <span class="pre">sample</span></code>), and they are marked with a <strong>ρ</strong>
-badge next to their row number in the Material editor table.</p>
+icon next to their row number in the Material editor table.</p>
 <p>Selecting a ρ row reveals a detail panel below the table with the material’s chemical
 formula, its mass density (in g/cm³) and the checkbox <strong>SLD computed from formula and
 density</strong>:</p>
@@ -391,7 +451,7 @@ greyed as dependent while <strong><code class="docutils literal notranslate"><sp
 updates the scattering length and molecular weight (an invalid formula is rejected and
 the field snaps back).</p></li>
 <li><p><strong>Unchecked</strong>: <code class="docutils literal notranslate"><span class="pre">sld</span></code>/<code class="docutils literal notranslate"><span class="pre">isld</span></code> become ordinary independent parameters - editable here and
-fittable on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page exactly like a plain material’s (they arrive fixed, so
+fittable on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page exactly like a plain material’s (they are fixed, so
 tick their <code class="docutils literal notranslate"><span class="pre">Fit</span></code> box). The <code class="docutils literal notranslate"><span class="pre">density</span></code> and scattering-length rows are greyed with the
 note <code class="docutils literal notranslate"><span class="pre">unused</span> <span class="pre">(SLD</span> <span class="pre">is</span> <span class="pre">fitted</span> <span class="pre">directly)</span></code>, because they no longer affect the
 reflectivity - they cannot be fitted or edited until the box is checked again.</p></li>
@@ -434,11 +494,13 @@ not flag rows that the toggle invalidated, so review it yourself after switching
 condition: the film in D2O and in H2O, or a monolayer with deuterated and with
 hydrogenated tails. Each contrast is a model of its own, with its own scale,
 background and resolution, while the structure is common to all of them. Fitted
-together, the contrasts determine what no single one of them can.</p>
+together, the contrasts determine what no single one of them can.
+<a class="reference internal" href="multi_contrast.html"><span class="std std-doc">Fitting several contrasts together</span></a> walks through the whole
+workflow on two examples; this section describes the controls.</p>
 <p>To create one, select the reference model in the <code class="docutils literal notranslate"><span class="pre">Models</span> <span class="pre">selector</span></code> and press
 <strong>Add contrast of the selected model…</strong>. The dialog asks for the new model’s name and
 lists what the contrast can change:</p>
-<!-- TODO: screenshot of the Add contrast dialog -> _images/sample_add_contrast.png -->
+<p><img alt="Add contrast dialog" src="../_images/sample_add_contrast.png" /></p>
 <ul class="simple">
 <li><p>every material the model uses, with a drop-down to <strong>replace</strong> it by another material
 from the <code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code> (<code class="docutils literal notranslate"><span class="pre">keep</span></code> leaves it as it is). Add the replacement material,
@@ -532,7 +594,7 @@ running.</p>
 one click. The list is per assembly of the current model, and only shows the recipes that
 make sense for that assembly type; a recipe that cannot be applied right now is marked
 <code class="docutils literal notranslate"><span class="pre">n/a</span></code> with the reason, and one that is always in force is marked <code class="docutils literal notranslate"><span class="pre">always</span> <span class="pre">on</span></code>.</p>
-<!-- TODO: screenshot of the Physics constraints group -> _images/sample_physics_constraints.png -->
+<p><img alt="Physics constraints group" src="../_images/sample_physics_constraints.png" /></p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Recipe</p></th>
@@ -571,7 +633,7 @@ make sense for that assembly type; a recipe that cannot be applied right now is 
 <h3>Single constraints<a class="headerlink" href="#single-constraints" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">Single</span> <span class="pre">constraints</span></code> group creates numeric or symbolic relationships between individual
 parameters.</p>
-<!-- TODO: screenshot of the Single constraints group -> _images/sample_constraints.png -->
+<p><img alt="Single constraints group" src="../_images/sample_constraints.png" /></p>
 <ol class="arabic simple">
 <li><p>Pick the <strong>dependent parameter</strong> from the drop-down.</p></li>
 <li><p>Pick the relation: <code class="docutils literal notranslate"><span class="pre">=</span></code>, <code class="docutils literal notranslate"><span class="pre">≤</span></code> or <code class="docutils literal notranslate"><span class="pre">≥</span></code>.</p></li>
@@ -628,7 +690,7 @@ is for contrasts that already exist as separate models: built by hand, loaded fr
 separate files, or kept from a project saved before <strong>Add contrast</strong> existed. For a new
 contrast, <strong>Add contrast of the selected model…</strong> (see <em>Contrasts</em> above) is simpler:
 it shares the structure from the start.</p>
-<!-- TODO: screenshot of the Link contrasts group -> _images/sample_link_contrasts.png -->
+<p><img alt="Link contrasts group" src="../_images/sample_link_contrasts.png" /></p>
 <ol class="arabic simple">
 <li><p>Tick two or more models in the table. One of them is the <strong>reference</strong>, marked
 <code class="docutils literal notranslate"><span class="pre">(reference)</span></code> in the table; the others follow it. By default it is the ticked model
@@ -660,7 +722,7 @@ and nothing is tied. When several models are ticked, either all of them are link
 if one cannot be, none.</p>
 <p>What linking ties by default, and what it leaves alone:</p>
 <ul class="simple">
-<li><p>each model keeps its own <strong>scale</strong> and <strong>background</strong> (<code class="docutils literal notranslate"><span class="pre">per</span> <span class="pre">contrast</span></code>);</p></li>
+<li><p>each model has its own <strong>scale</strong> and <strong>background</strong> (<code class="docutils literal notranslate"><span class="pre">per</span> <span class="pre">contrast</span></code>);</p></li>
 <li><p>thicknesses, roughnesses and the other structural parameters of corresponding layers
 are tied, unless unticked in the preview;</p></li>
 <li><p>the superphase thickness and roughness and the subphase thickness play no part in the
@@ -670,7 +732,7 @@ material is shared only when both models’ layers use the same entry of the
 <code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code>. A model made with the duplicate button has its own copies of the
 materials, under the same names: to share the film SLD with the reference, pick its
 layers’ materials again in the <code class="docutils literal notranslate"><span class="pre">Layer</span> <span class="pre">editor</span></code>;</p></li>
-<li><p>a material that differs between the models (the water) keeps its own SLD
+<li><p>a material that differs between the models (the water) has its own SLD
 (<code class="docutils literal notranslate"><span class="pre">material</span> <span class="pre">chemistry</span></code>), unless its row is ticked;</p></li>
 <li><p>a parameter that already follows the reference’s is left as it is; one that follows
 any other parameter is not re-tied, and is listed.</p></li>
@@ -689,8 +751,8 @@ the first time, adds a second link row.</p>
 </section>
 <section id="trying-the-constraints-out">
 <h3>Trying the constraints out<a class="headerlink" href="#trying-the-constraints-out" title="Link to this heading">#</a></h3>
-<p>Four simulated datasets with a known ground truth are provided for exercising these
-features - see <a class="reference internal" href="datasets.html"><span class="std std-doc">demo datasets</span></a>.</p>
+<p>Simulated datasets with a known ground truth are provided for trying these features out;
+see <a class="reference internal" href="datasets.html"><span class="std std-doc">demo datasets</span></a>.</p>
 </section>
 </section>
 </section>
@@ -740,6 +802,7 @@ features - see <a class="reference internal" href="datasets.html"><span class="s
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-layer-to-an-example">Adding a layer to an example</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-controls">Basic controls</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#material-editor">Material editor</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#density-materials">Density materials</a></li>

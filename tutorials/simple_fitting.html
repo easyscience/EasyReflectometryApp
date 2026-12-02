@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Simple fitting with a slab model &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Simple fitting with a slab model &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="../_static/documentation_options.js?v=0dada48b"></script>
-    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -49,7 +49,7 @@
     <link rel="icon" href="../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Magnetic layers" href="magnetism.html" />
+    <link rel="next" title="Fitting several contrasts together" href="multi_contrast.html" />
     <link rel="prev" title="Loading experimental data" href="load_data.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -142,8 +142,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -167,6 +167,7 @@
 <li class="toctree-l1"><a class="reference internal" href="model_def.html">Material and model setup</a></li>
 <li class="toctree-l1"><a class="reference internal" href="load_data.html">Loading experimental data</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
@@ -321,14 +322,24 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-analysis-page">The Analysis page</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-controls">Basic controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-explorer">Data Explorer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-parameter-table">The parameter table</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#filtering-the-parameter-table">Filtering the parameter table</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">Limits</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-the-polymer-film">Fitting the polymer film</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-fit-results">The fit results</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#starting-following-and-cancelling-a-fit">Starting, following and cancelling a fit</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#advanced-controls">Advanced controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extra-controls">Extra controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calculation-engine">Calculation engine</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#minimization-method">Minimization method</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-control">Plot control</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sld-z-range">SLD z range</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#residuals">Residuals</a></li>
@@ -345,35 +356,70 @@ document.write(`
                   
   <section id="simple-fitting-with-a-slab-model">
 <h1>Simple fitting with a slab model<a class="headerlink" href="#simple-fitting-with-a-slab-model" title="Link to this heading">#</a></h1>
-<p>For this purpose, we have created a simple slab model which is discussed in detail in the <a class="reference external" href="https://www.reflectometry.org/isis_school/2_model_dependent_analysis/what_is_model_dependent_analysis.html">model-dependent analysis</a> and <a class="reference external" href="https://www.reflectometry.org/isis_school/3_reflectometry_slab_models/the_slab_model.html">reflectometry slab models</a> sections of the ISIS Virtual Reflectometry Training Course on <a class="reference external" href="https://www.reflectometry.org/isis_school/intro.html">neutron reflectometry fitting</a>.</p>
-<p>The system that we are investigating consists of four layers (with the top and bottom as semi-finite super- and sub-phases).
-The super-phase (where the neutrons are incident first) is a silicon (Si) wafer and as a process of the sample preparation, there is anticipated to be a layer of silicon dioxide (SiO<sub>2</sub>) on this material.
-Then a polymer film is attached to the silicon dioxide by some chemical method and this polymer film is solvated in heavy water (D<sub>2</sub>O) which also makes up the sub-phase of the system.
-This is shown pictorially below, as a slab model.</p>
+<p>This tutorial fits a simple slab model on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page. The ISIS Virtual
+Reflectometry Training Course on <a class="reference external" href="https://www.reflectometry.org/isis_school/intro.html">neutron reflectometry fitting</a>
+explains the model in its <a class="reference external" href="https://www.reflectometry.org/isis_school/2_model_dependent_analysis/what_is_model_dependent_analysis.html">model-dependent analysis</a>
+and <a class="reference external" href="https://www.reflectometry.org/isis_school/3_reflectometry_slab_models/the_slab_model.html">reflectometry slab models</a>
+sections.</p>
+<p>The sample is a polymer film on a silicon block, measured against heavy water
+(D<sub>2</sub>O). The neutrons come in through the silicon, so silicon (Si) is the
+super-phase. Silicon carries a thin native layer of silicon dioxide (SiO<sub>2</sub>), the
+polymer film sits on that oxide, and the D<sub>2</sub>O below the film is the sub-phase.
+As a slab model:</p>
 <p><img alt="A slab model description of the polymer film system." src="../_images/polymer_film.png" /></p>
-<p>Now for explaining the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> tab let’s look at how the EasyReflectometryApp can fit. The tab is like the previous tabs split into two windows, a graph- and a data-window.<br>
-The graph window has the same functionality as the previous tabs, so it will not be explained further. The data window has two categories: <code class="docutils literal notranslate"><span class="pre">Basic</span></code> and <code class="docutils literal notranslate"><span class="pre">Advanced</span></code> controls.</p>
+<p>The example <em>Polymer film on silicon</em> on the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page loads this model with data
+measured on Platypus (ANSTO). The screenshots on this page use that example.</p>
+<section id="the-analysis-page">
+<h2>The Analysis page<a class="headerlink" href="#the-analysis-page" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page shows the measured data and the model’s reflectivity in the
+<strong>Reflectivity</strong> chart. The lower panel has an <strong>SLD</strong> tab with the model’s scattering
+length density profile and a <strong>Residuals</strong> tab (see <a class="reference internal" href="#residuals"><span class="std std-ref">Residuals</span></a> below). The
+<strong>Bayesian Posterior</strong> tab next to <strong>Reflectivity</strong> becomes available after a Bayesian
+sampling run; see <a class="reference internal" href="bayesian.html"><span class="std std-doc">Bayesian analysis</span></a>.</p>
+<p>The charts have the same toolbar as those on the other pages: legend, coordinates on hover,
+pan, box zoom and reset.</p>
+<p>The sidebar has two tabs, <code class="docutils literal notranslate"><span class="pre">Basic</span> <span class="pre">controls</span></code> and <code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code>. Below both tabs are
+<strong>Start fitting</strong> and <strong>Continue</strong>, which goes on to the <code class="docutils literal notranslate"><span class="pre">Summary</span></code> page.</p>
+</section>
 <section id="basic-controls">
 <h2>Basic controls<a class="headerlink" href="#basic-controls" title="Link to this heading">#</a></h2>
-<p>The basic controls is for fitting the variables.</p>
-<p><img alt="Basic analytics" src="../_images/anal_bsc.png" /></p>
+<p><img alt="The Basic controls of the Analysis page with the polymer film example" src="../_images/anal_bsc.png" /></p>
+<section id="data-explorer">
+<h3>Data Explorer<a class="headerlink" href="#data-explorer" title="Link to this heading">#</a></h3>
+<p>The <strong>Data Explorer</strong> lists the experiments. Each row shows the experiment’s name (click
+it to rename the experiment), the model it is fitted with, that model’s colour, and a
+<strong>Fit</strong> box that includes the experiment in the next fit. Click a row to select an
+experiment. With several experiments, Ctrl+Click selects more than one; see
+<a class="reference internal" href="multi_contrast.html"><span class="std std-doc">fitting several contrasts together</span></a>.</p>
+</section>
+<section id="the-parameter-table">
+<h3>The parameter table<a class="headerlink" href="#the-parameter-table" title="Link to this heading">#</a></h3>
+<p>The table below lists the parameters of the models and experiments. For each it shows the
+<strong>Value</strong> with its unit, the <strong>Error</strong> (uncertainty) from the last fit, the <strong>Min</strong> and
+<strong>Max</strong> limits, and a <strong>Fit</strong> box that makes the parameter free in the next fit.
+<strong>Select All</strong>, under the last row, ticks or unticks <strong>Fit</strong> for every parameter in the
+table. <strong>Error</strong> reads <code class="docutils literal notranslate"><span class="pre">n/a</span></code> until a fit has given the parameter an uncertainty.</p>
 <ul class="simple">
-<li><p><strong>A</strong>: Picking the desired variable to use the slider for fine-tuning it.</p></li>
-<li><p><strong>B</strong>: Able to change the specific variable.</p></li>
-<li><p><strong>C</strong>: Setting the minimum variable for fitting.</p></li>
-<li><p><strong>D</strong>: Setting the maximum variable for fitting.</p></li>
-<li><p><strong>E</strong>: Choose the variable for fitting.</p></li>
-<li><p><strong>F</strong>: Fit the chosen variable (<strong>E</strong>) between the min. (<strong>C</strong>) and max. (<strong>D</strong>).</p></li>
+<li><p>Click a row to select its parameter. The slider below the table then covers ±10 % of the
+current value, inside the limits, and sets the value when you release it. The two fields
+next to the slider show its range.</p></li>
+<li><p>Type a new value, min or max straight into the table. The rules are described under
+<a class="reference internal" href="#limits"><span class="std std-ref">Limits</span></a>.</p></li>
+<li><p>A name starting with <code class="docutils literal notranslate"><span class="pre">ƒ</span></code> is a derived parameter, calculated from others; one starting
+with <code class="docutils literal notranslate"><span class="pre">⇄</span></code> is shared by several models. A shared parameter can be detached from the others
+for one model; see <a class="reference internal" href="multi_contrast.html"><span class="std std-doc">fitting several contrasts together</span></a>.</p></li>
+<li><p>While a fit runs, the table cannot be edited.</p></li>
 </ul>
+</section>
 <section id="filtering-the-parameter-table">
 <h3>Filtering the parameter table<a class="headerlink" href="#filtering-the-parameter-table" title="Link to this heading">#</a></h3>
-<p>Two drop-downs above the table choose which parameters it lists. Each entry shows the
-number of parameters it matches.</p>
+<p>The field and the two drop-downs above the table choose which parameters it lists.</p>
 <ul class="simple">
 <li><p><strong>Filter by name</strong>: <code class="docutils literal notranslate"><span class="pre">All</span> <span class="pre">names</span></code>, <code class="docutils literal notranslate"><span class="pre">Model</span></code>, <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> or <code class="docutils literal notranslate"><span class="pre">Background</span></code>, or type part of a
-name in the field next to it. <code class="docutils literal notranslate"><span class="pre">Model</span></code> and <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> go by what owns the parameter: only
-a model’s scale and background are experiment parameters, whatever the others are called.</p></li>
-<li><p><strong>Filter by variability</strong>:</p></li>
+name in the field to its left. <code class="docutils literal notranslate"><span class="pre">All</span> <span class="pre">names</span></code>, <code class="docutils literal notranslate"><span class="pre">Model</span></code> and <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> show how many
+parameters they match. <code class="docutils literal notranslate"><span class="pre">Model</span></code> and <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> go by what owns the parameter: only a
+model’s scale and background are experiment parameters, whatever the others are called.</p></li>
+<li><p><strong>Filter by variability</strong>, each with the number of parameters it matches:</p></li>
 </ul>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -404,61 +450,231 @@ a model’s scale and background are experiment parameters, whatever the others 
 <h3>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h3>
 <p>The app gives a new parameter default limits: -1 to 10 for an SLD (in
 10<sup>-6</sup>Å<sup>-2</sup>), 0 to 10 for the scale, and 50 % to 200 % of the starting
-value for a thickness or a roughness. These are starting points, not rules:</p>
+value for a thickness or a roughness. You can change any of them. The example comes with
+narrower limits of its own, such as 200 Å to 300 Å for the film thickness.</p>
 <ul class="simple">
-<li><p>A min (<strong>C</strong>) or max (<strong>D</strong>) you type is kept as typed. If the current value lies outside
-the new limit, the value is moved onto it. A min at or above the max (or a max at or below
-the min) is not accepted.</p></li>
-<li><p>A value typed in the table (<strong>B</strong>) stays within the limits next to it. Widen the limit
-first to go further.</p></li>
-<li><p>A value typed on the <code class="docutils literal notranslate"><span class="pre">Model</span></code> page - a thickness, a roughness, an SLD, a <code class="docutils literal notranslate"><span class="pre">ρM</span></code> - has no
-limits beside it, so there the value wins: a limit it passes is moved out to the new
+<li><p>The app keeps a min or max exactly as you typed it. If the current value lies outside the
+new limit, the value moves onto it. The app refuses a min at or above the max, or a max
+at or below the min.</p></li>
+<li><p>A value typed in the table stays within the limits next to it. Widen the limit first to
+go further.</p></li>
+<li><p>A value typed on the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page (a thickness, a roughness, an SLD, a <code class="docutils literal notranslate"><span class="pre">ρM</span></code>) has no
+limits beside it, so there the value wins and pushes any limit it passes out to the new
 value.</p></li>
 </ul>
-<p>A limit outside what is physically possible - a negative thickness or roughness, an SLD
-outside -1 to 10, a scale outside 0 to 10 - is shown in red, and hovering it gives the
+<p>A limit outside what is physically possible (a negative thickness or roughness, an SLD
+outside -1 to 10, a scale outside 0 to 10) turns red, and hovering it gives the
 reason. The limit is still the one the fit uses; the colour only marks it as unusual.</p>
 <p>A limit is also red when it is <code class="docutils literal notranslate"><span class="pre">inf</span></code> for a fitted parameter while the selected minimiser
 needs finite limits for every fitted parameter.</p>
 </section>
+</section>
+<section id="fitting-the-polymer-film">
+<h2>Fitting the polymer film<a class="headerlink" href="#fitting-the-polymer-film" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This tutorial, “Simple fitting”, can be followed step by step in the app: Home › Tutorials. The steps below are the ones the app shows.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 1: The sample</p>
+<p>The example <em>Polymer film on silicon</em> is loaded: a polymer film on a silicon block with its
+native oxide, measured against heavy water (D₂O) on Platypus. The model has the film on the
+oxide, with silicon as the super-phase and D₂O as the sub-phase.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 2: Open the Analysis page</p>
+<p>Open the <strong>Analysis</strong> page with its tab in the application bar.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 3: Compare the data and the model</p>
+<p>The <strong>Reflectivity</strong> chart shows the measured data and the model’s reflectivity. At the
+starting values the calculated fringes are spaced too far apart: the film is thicker than
+the 250 Å the model starts from.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 4: The parameters to fit</p>
+<p>Eight parameters are ticked <strong>Fit</strong>: the thickness and roughness of the oxide and of the
+film, the film’s SLD, the roughness towards the D₂O, the scale and the background. The SLDs
+of Si, SiO₂ and D₂O are known and stay fixed.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 5: Start the fit</p>
+<p>Press <strong>Start fitting</strong>, below the sidebar. With the default minimiser, <code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code>, the fit
+takes about a second.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 6: Read the results</p>
+<p>The <strong>Refinement Results</strong> dialog reports the outcome: a reduced χ² of about 2.4, where 1
+would mean the model describes the data within their uncertainties. Press <strong>OK</strong>. The table
+now shows the fitted values with their uncertainties.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 7: Look at the residuals</p>
+<p>Open the <strong>Residuals</strong> tab below the chart. After the fit, the residuals scatter around zero,
+a little more widely at low q.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 8: Change a parameter</p>
+<p>Type <code class="docutils literal notranslate"><span class="pre">230</span></code> as the <strong>Value</strong> of <em>Polymer film Film thickness</em> in the table and press Enter.
+The curve follows at once: the fringes move apart again.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 9: Fit with another minimiser</p>
+<p>Open <strong>Extra controls</strong>, pick <code class="docutils literal notranslate"><span class="pre">LMFit_leastsq</span></code> as the <strong>Minimizer</strong>, and press
+<strong>Start fitting</strong>. It finds the film thickness again, about 259 Å. Not every minimiser does:
+<code class="docutils literal notranslate"><span class="pre">Bumps_newton</span></code> stays at 230 Å. Start much further away, at 200 Å, and even <code class="docutils literal notranslate"><span class="pre">LMFit_leastsq</span></code>
+can end in another minimum of χ², with fringes that do not match the data.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 10: Continue to the Summary</p>
+<p>Press <strong>Continue</strong> at the bottom of the sidebar. The <code class="docutils literal notranslate"><span class="pre">Summary</span></code> page reports the model, the
+data and the fit, and exports them.</p>
+</div>
+<section id="the-fit-results">
+<h3>The fit results<a class="headerlink" href="#the-fit-results" title="Link to this heading">#</a></h3>
+<p>The <strong>Refinement Results</strong> dialog reports the outcome of a fit:</p>
+<p><img alt="The Refinement Results dialog of the polymer film fit" src="../_images/anal_fit_results.png" /></p>
+<ul class="simple">
+<li><p><strong>Num. refined parameters</strong>: the number of parameters ticked <strong>Fit</strong>.</p></li>
+<li><p><strong>Reduced Chi2</strong>: χ² divided by the degrees of freedom (number of points minus number of
+refined parameters). Around 1 means the model describes the data within their
+uncertainties.</p></li>
+<li><p><strong>Function evaluations</strong>: how many times the fit calculated the model.</p></li>
+</ul>
+<p>With several datasets in the fit, the dialog also has a table with each dataset’s points,
+χ² per point and share of the total χ². <strong>Classical reduced Chi2</strong> appears when the
+handling of zero-variance points (see <a class="reference internal" href="#minimization-method"><span class="std std-ref">Minimization method</span></a>) makes it
+differ from the reduced χ² above.</p>
+<p>After <strong>OK</strong>, the table shows the fitted values with their uncertainties, and the
+<strong>Reduced Chi²</strong> item in the status bar shows the result of the last fit:</p>
+<p><img alt="The Analysis page after the fit, with the Residuals tab" src="../_images/anal_residuals.png" /></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Start</p></th>
+<th class="head"><p>Fitted</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Film thickness</p></td>
+<td><p>250 Å</p></td>
+<td><p>258.9 ± 0.2 Å</p></td>
+</tr>
+<tr class="row-odd"><td><p>Film SLD</p></td>
+<td><p>2.0</p></td>
+<td><p>2.42 ± 0.01 (10<sup>-6</sup>Å<sup>-2</sup>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Film roughness</p></td>
+<td><p>3 Å</p></td>
+<td><p>8.4 ± 0.4 Å</p></td>
+</tr>
+<tr class="row-odd"><td><p>SiO2 thickness</p></td>
+<td><p>30 Å</p></td>
+<td><p>39.0 ± 0.4 Å</p></td>
+</tr>
+<tr class="row-even"><td><p>SiO2 roughness</p></td>
+<td><p>3 Å</p></td>
+<td><p>5.6 ± 0.3 Å</p></td>
+</tr>
+<tr class="row-odd"><td><p>Subphase roughness</p></td>
+<td><p>3 Å</p></td>
+<td><p>3.7 ± 0.1 Å</p></td>
+</tr>
+<tr class="row-even"><td><p>scale</p></td>
+<td><p>1</p></td>
+<td><p>0.875 ± 0.003</p></td>
+</tr>
+<tr class="row-odd"><td><p>background</p></td>
+<td><p>9.3 × 10<sup>-8</sup></p></td>
+<td><p>(4.1 ± 0.2) × 10<sup>-7</sup></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The fit ends at a reduced χ² of 2.43 after 83 evaluations. The calculated curve now
+follows the fringes over the whole q range, and the residuals scatter around zero, a little
+more widely at low q.</p>
+</section>
 <section id="starting-following-and-cancelling-a-fit">
 <h3>Starting, following and cancelling a fit<a class="headerlink" href="#starting-following-and-cancelling-a-fit" title="Link to this heading">#</a></h3>
 <p>The <strong>Start fitting</strong> button sits below the sidebar on both the <code class="docutils literal notranslate"><span class="pre">Basic</span> <span class="pre">controls</span></code> and the
-<code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code> (advanced) tabs. While a fit runs it reads <strong>Cancel fitting</strong>, and a progress bar
+<code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code> tabs. While a fit runs it reads <strong>Cancel fitting</strong>, and a progress bar
 with a line of text appears under it: the number of evaluations so far (optimiser steps for
 a BUMPS minimiser), the reduced χ² and the time elapsed. A fit has no knowable end, so the
 bar only shows that it is running.</p>
 <p>The same is shown in short form on every page except <code class="docutils literal notranslate"><span class="pre">Home</span></code>: a thin bar along the top of
 the status bar, and a <strong>Fit</strong> item (e.g. <code class="docutils literal notranslate"><span class="pre">132</span> <span class="pre">evaluations</span> <span class="pre">·</span> <span class="pre">reduced</span> <span class="pre">χ²</span> <span class="pre">1.2345</span></code>) that takes
 the place of the <strong>Calculator</strong> and <strong>Minimizer</strong> items for the duration of the run.</p>
-<p><strong>Cancel fitting</strong> stops any minimiser within one evaluation or step. A cancelled LMFit or
-DFO fit puts the parameters back to the values they had before the fit.</p>
-</section>
-</section>
-<section id="advanced-controls">
-<h2>Advanced controls<a class="headerlink" href="#advanced-controls" title="Link to this heading">#</a></h2>
-<p>The advanced control is then for changing the calculation engine and setting the minimisation method.</p>
-<p><img alt="Advanced analytics" src="../_images/anal_adv.png" /></p>
+<p>While the fit runs, the app redraws the reflectivity, residual and SLD curves with the best
+values found so far, at most once per second and only when the fit has improved.
+<strong>Preview every (s)</strong> in the <code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code> sets how often.</p>
+<p><strong>Cancel fitting</strong> stops any minimiser within one evaluation or step. The
+<strong>Refinement Cancelled</strong> dialog then gives the reduced χ² and the number of evaluations
+reached, with the parameters already at the best values found, and asks:</p>
 <ul class="simple">
-<li><p><strong>A</strong>: Changing the calculation engine between <code class="docutils literal notranslate"><span class="pre">refnx</span></code> and <code class="docutils literal notranslate"><span class="pre">refl1d</span></code>.<br></br></p></li>
-<li><p><strong>B</strong>: Setting the minimisation method for minimising variables.</p></li>
-<li><p><strong>C</strong>: Specifying the tolerance of the set minimiser.</p></li>
-<li><p><strong>D</strong>: Setting the maximum number of iterations(evaluations) for the minimiser to run.</p></li>
+<li><p><strong>Keep current values</strong>: the values stay but lose their uncertainties, and the
+status bar shows the reduced χ² marked as cancelled.</p></li>
+<li><p><strong>Revert to starting values</strong>: the values and uncertainties go back to what they were
+when the fit started.</p></li>
 </ul>
-<p>The calculation engine (<strong>A</strong>) is also available on the <code class="docutils literal notranslate"><span class="pre">Model</span></code> page, in its advanced
-controls; both selectors change the same project setting. Note that only <code class="docutils literal notranslate"><span class="pre">refl1d</span></code> can model
-magnetic layers, so a sample with magnetism cannot be calculated with <code class="docutils literal notranslate"><span class="pre">refnx</span></code> - see
-<a class="reference internal" href="magnetism.html"><span class="std std-doc">magnetic layers</span></a>.</p>
-<p>A new project fits with <code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code> (Levenberg-Marquardt) unless another minimiser is
-chosen. A loaded project keeps the minimiser it was saved with.</p>
-<p>The first entry of the minimiser list (<strong>B</strong>), <code class="docutils literal notranslate"><span class="pre">BUMPS-DREAM</span> <span class="pre">(Bayesian)</span></code>, does not minimise
-but samples the posterior distribution of the fitted parameters; it replaces <strong>C</strong> and <strong>D</strong>
-with its own sampling settings. See <a class="reference internal" href="bayesian.html"><span class="std std-doc">Bayesian analysis</span></a>.</p>
+<p>A fit cancelled before its first progress report goes back to the starting values without
+asking.</p>
+<p>If a fitted parameter has limits the fit cannot use, for example <code class="docutils literal notranslate"><span class="pre">inf</span></code> with a minimiser
+that needs finite limits, the fit does not start. A dialog lists the parameters, and
+<strong>Show free parameters</strong> filters the table down to them.</p>
+</section>
+</section>
+<section id="extra-controls">
+<h2>Extra controls<a class="headerlink" href="#extra-controls" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code> tab holds the calculation engine, the minimiser and the chart
+settings:</p>
+<p><img alt="The Extra controls of the Analysis page" src="../_images/anal_adv.png" /></p>
+<section id="calculation-engine">
+<h3>Calculation engine<a class="headerlink" href="#calculation-engine" title="Link to this heading">#</a></h3>
+<p><strong>Calculation engine</strong> switches between <code class="docutils literal notranslate"><span class="pre">refnx</span></code> and <code class="docutils literal notranslate"><span class="pre">refl1d</span></code>. The same selector is in the
+<code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> of the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page; both change the same project setting. Only
+<code class="docutils literal notranslate"><span class="pre">refl1d</span></code> can model magnetic layers, so a sample with magnetism cannot be calculated with
+<code class="docutils literal notranslate"><span class="pre">refnx</span></code>; see <a class="reference internal" href="magnetism.html"><span class="std std-doc">magnetic layers</span></a>.</p>
+</section>
+<section id="minimization-method">
+<h3>Minimization method<a class="headerlink" href="#minimization-method" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Minimizer</strong>: the minimiser the fit uses. The choices are the LMFit methods
+(<code class="docutils literal notranslate"><span class="pre">LMFit_leastsq</span></code>, <code class="docutils literal notranslate"><span class="pre">LMFit_powell</span></code>, <code class="docutils literal notranslate"><span class="pre">LMFit_cobyla</span></code>, <code class="docutils literal notranslate"><span class="pre">LMFit_differential_evolution</span></code>,
+<code class="docutils literal notranslate"><span class="pre">LMFit_scipy_least_squares</span></code>), the BUMPS methods (<code class="docutils literal notranslate"><span class="pre">Bumps_simplex</span></code>, <code class="docutils literal notranslate"><span class="pre">Bumps_newton</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code>) and <code class="docutils literal notranslate"><span class="pre">DFO_leastsq</span></code>. A new project fits with <code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code> (Levenberg-Marquardt);
+a loaded project keeps the minimiser it was saved with.</p></li>
+<li><p><strong>Tolerance</strong> and <strong>Max evaluations</strong>: when to stop. Empty fields, which show
+<code class="docutils literal notranslate"><span class="pre">Engine</span> <span class="pre">default</span></code>, leave the choice to the minimiser. A BUMPS minimiser counts
+<strong>Max evaluations</strong> in optimiser steps, the others in function evaluations.</p></li>
+<li><p><strong>Zero-variance points</strong>: what happens to points with zero uncertainty. The default,
+<code class="docutils literal notranslate"><span class="pre">hybrid</span></code>, applies the Mighell correction to those points and weighted least squares to
+the others; <code class="docutils literal notranslate"><span class="pre">mighell</span></code> applies the Mighell correction to all points; <code class="docutils literal notranslate"><span class="pre">legacy_mask</span></code> leaves
+the zero-variance points out.</p></li>
+<li><p><strong>Preview every (s)</strong>: how often, in whole seconds, the app redraws the curves while a fit
+runs. 0 turns the preview off, and an empty field goes back to 1 s. It applies from the
+next fit.</p></li>
+</ul>
+<p>Some minimisers have settings of their own, which appear below these as extra fields:
+<code class="docutils literal notranslate"><span class="pre">epsfcn</span></code> for <code class="docutils literal notranslate"><span class="pre">LMFit_leastsq</span></code>, <code class="docutils literal notranslate"><span class="pre">diff_step</span></code> for <code class="docutils literal notranslate"><span class="pre">LMFit_scipy_least_squares</span></code>, <code class="docutils literal notranslate"><span class="pre">rhobeg</span></code> for
+<code class="docutils literal notranslate"><span class="pre">DFO_leastsq</span></code>, and <code class="docutils literal notranslate"><span class="pre">strategy</span></code>, <code class="docutils literal notranslate"><span class="pre">popsize</span></code>, <code class="docutils literal notranslate"><span class="pre">mutation</span></code>, <code class="docutils literal notranslate"><span class="pre">recombination</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code> for
+<code class="docutils literal notranslate"><span class="pre">LMFit_differential_evolution</span></code>. Hover a field for its meaning, and leave it empty for the
+minimiser’s default. The app refuses a value the minimiser cannot use and says why.</p>
+<p><code class="docutils literal notranslate"><span class="pre">LMFit_differential_evolution</span></code> needs finite limits for every fitted parameter. When some
+are missing, a warning above the minimiser says how many.</p>
+<p>Inequality constraints (see <a class="reference internal" href="model_def.html"><span class="std std-doc">model definition</span></a>) need a BUMPS minimiser.
+With an LMFit or DFO minimiser selected, a warning here says so and the fit does not start.
+<code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code> enforces them only weakly, and the warning then suggests <code class="docutils literal notranslate"><span class="pre">Bumps_simplex</span></code> or
+<code class="docutils literal notranslate"><span class="pre">Bumps_newton</span></code>.</p>
+<p>The first entry of the <strong>Minimizer</strong> list, <code class="docutils literal notranslate"><span class="pre">BUMPS-DREAM</span> <span class="pre">(Bayesian)</span></code>, does not minimise
+but samples the posterior distribution of the fitted parameters. It replaces the fields
+above with its own sampling settings; see <a class="reference internal" href="bayesian.html"><span class="std std-doc">Bayesian analysis</span></a>.</p>
+</section>
 <section id="plot-control">
 <h3>Plot control<a class="headerlink" href="#plot-control" title="Link to this heading">#</a></h3>
-<p>The <strong>Plot control</strong> group of the advanced controls sets how the reflectivity chart is
-drawn. The same group is in the advanced controls of the <code class="docutils literal notranslate"><span class="pre">Model</span></code> and <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> pages,
-and the choice applies to all three.</p>
+<p>The <strong>Plot control</strong> group sets how the reflectivity chart is drawn. The same group is in
+the advanced controls of the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> and <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> pages, and the choice applies to all
+three.</p>
 <ul class="simple">
 <li><p><strong>Plot R(q)×q⁴</strong>: plots the reflectivity multiplied by q⁴, which flattens the Fresnel
 decay and brings out the fringes.</p></li>
@@ -466,18 +682,26 @@ decay and brings out the fringes.</p></li>
 <strong>Plot R(q)×q⁴</strong> exclude each other: ticking one unticks the other.</p></li>
 <li><p><strong>Logarithmic q-axis</strong>: makes the q-axis logarithmic.</p></li>
 <li><p><strong>Show scale line</strong> and <strong>Show background line</strong>: draw the model’s scale and background
-as reference lines. They are not offered on the <code class="docutils literal notranslate"><span class="pre">Model</span></code> page, which shows no measured
+as reference lines. They are not offered on the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page, which shows no measured
 data.</p></li>
 </ul>
 <p>The axis title says what is plotted: R(q) or R(q)×q⁴ on a linear axis, log₁₀(R(q)) or
-log₁₀(R(q)×q⁴) on a logarithmic one.</p>
+log₁₀(R(q)×q⁴) on a logarithmic one. When a model is magnetic, the group also has the
+switches for the magnetic curves of the SLD chart; see <a class="reference internal" href="magnetism.html"><span class="std std-doc">magnetic layers</span></a>.</p>
+</section>
+<section id="sld-z-range">
+<h3>SLD z range<a class="headerlink" href="#sld-z-range" title="Link to this heading">#</a></h3>
+<p><strong>SLD z range</strong> sets the z axis of the <strong>SLD</strong> chart. With <strong>Auto</strong>, the default, the axis
+fits the calculated profiles. Untick it to type <strong>z-min</strong> and <strong>z-max</strong>, the range that
+<strong>Reset axes</strong> returns to. The setting is shared with the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page and is not saved
+in the project.</p>
 </section>
 </section>
 <section id="residuals">
 <h2>Residuals<a class="headerlink" href="#residuals" title="Link to this heading">#</a></h2>
 <p>The lower panel of the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page has three tabs: <code class="docutils literal notranslate"><span class="pre">SLD</span></code>, <code class="docutils literal notranslate"><span class="pre">Residuals</span></code> and, for a
 polarised experiment that measured both non-spin-flip channels, <code class="docutils literal notranslate"><span class="pre">Spin</span> <span class="pre">asymmetry</span></code>.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">Residuals</span></code> tab plots the weighted residual <code class="docutils literal notranslate"><span class="pre">(M-E)/σ</span></code> against <code class="docutils literal notranslate"><span class="pre">q</span></code> - the difference
+<p>The <code class="docutils literal notranslate"><span class="pre">Residuals</span></code> tab plots the weighted residual <code class="docutils literal notranslate"><span class="pre">(M-E)/σ</span></code> against <code class="docutils literal notranslate"><span class="pre">q</span></code>: the difference
 between the model and the experiment, in units of the measured uncertainty. A good fit
 scatters evenly around zero with no structure left in it; a systematic wave or a drift means
 the model is missing something. The tab has the same legend, hover, zoom, pan and reset
@@ -510,11 +734,11 @@ residuals.</p>
       </div>
     </a>
     <a class="right-next"
-       href="magnetism.html"
+       href="multi_contrast.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Magnetic layers</p>
+        <p class="prev-next-title">Fitting several contrasts together</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -534,14 +758,24 @@ residuals.</p>
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-analysis-page">The Analysis page</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-controls">Basic controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-explorer">Data Explorer</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-parameter-table">The parameter table</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#filtering-the-parameter-table">Filtering the parameter table</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">Limits</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-the-polymer-film">Fitting the polymer film</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-fit-results">The fit results</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#starting-following-and-cancelling-a-fit">Starting, following and cancelling a fit</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#advanced-controls">Advanced controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extra-controls">Extra controls</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calculation-engine">Calculation engine</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#minimization-method">Minimization method</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plot-control">Plot control</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sld-z-range">SLD z range</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#residuals">Residuals</a></li>

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Getting started &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Getting started &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="_static/documentation_options.js?v=0dada48b"></script>
-    <script src="_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/documentation_options.js?v=99d52a65"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=f281be69"></script>
     <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -142,8 +142,8 @@
       
     
     
-    <img src="_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -167,6 +167,7 @@
 <li class="toctree-l1"><a class="reference internal" href="tutorials/model_def.html">Material and model setup</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/load_data.html">Loading experimental data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/bayesian.html">Bayesian analysis</a></li>
@@ -322,7 +323,7 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#home-page">Home page</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#intialise-project">Intialise project</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#initialise-project">Initialise project</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-a-new-project">Creating a new project</a></li>
 </ul>
 </li>
@@ -331,6 +332,7 @@ document.write(`
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sample-structure-view">Sample structure view</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-tour-of-the-app-step-by-step">A tour of the app, step by step</a></li>
 </ul>
             </nav>
         </div>
@@ -344,101 +346,199 @@ document.write(`
                   
   <section id="getting-started">
 <h1>Getting started<a class="headerlink" href="#getting-started" title="Link to this heading">#</a></h1>
-<p>This is the tutorial for EasyReflectometryApp and how to use it.<br />
-Version: 1.6.1</p>
+<p>This tutorial explains how to use EasyReflectometryApp.
+Version: 1.7.0</p>
 <section id="home-page">
 <h2>Home page<a class="headerlink" href="#home-page" title="Link to this heading">#</a></h2>
-<p>When opening up the EasyRecletometryApp you are presented with the <strong>Home</strong> page.</p>
+<p>EasyReflectometryApp opens on the <strong>Home</strong> page.</p>
 <p><img alt="Home page" src="_images/home.png" /></p>
 <ul class="simple">
 <li><p><strong>A</strong>: Starts your project.</p></li>
 <li><p><strong>B</strong>: Pop-up window with source information.</p></li>
 <li><p><strong>C</strong>: Link to developer documentation.</p></li>
 </ul>
+<p>Below them, <strong>Tutorials</strong> lists the tutorials that can be followed step by step in the app.
+The list is folded away when the app starts; click its title to open it. Clicking a tutorial
+loads its example project, or starts a new project for those that need none
+(asking first if that would discard unsaved work), and opens a panel on the left of the pages.
+<em>Getting started</em>, the first in the list, is a tour of the pages; its steps are at the end of
+this page. For each step the panel gives the instructions, frames
+the control to use, and ticks the step off once it is done. <strong>Show me</strong> performs the step,
+<strong>Skip step</strong> moves on without it, and <strong>Stop</strong> closes the panel and leaves the project as it
+is. A tutorial finished without skipping a step is marked with a tick in the list. The
+<a class="reference internal" href="tutorials/model_def.html"><span class="std std-doc">model setup</span></a>, <a class="reference internal" href="tutorials/load_data.html"><span class="std std-doc">loading data</span></a>,
+<a class="reference internal" href="tutorials/simple_fitting.html"><span class="std std-doc">simple fitting</span></a>, <a class="reference internal" href="tutorials/multi_contrast.html"><span class="std std-doc">several contrasts</span></a>,
+<a class="reference internal" href="tutorials/magnetism.html"><span class="std std-doc">magnetic layers</span></a> and <a class="reference internal" href="tutorials/polarized_data.html"><span class="std std-doc">polarised data</span></a>
+tutorials show their steps on their pages as well.</p>
 </section>
-<section id="intialise-project">
-<h2>Intialise project<a class="headerlink" href="#intialise-project" title="Link to this heading">#</a></h2>
-<p>Pressing <strong>A</strong> will direct you to the <strong>Project</strong> page.</p>
+<section id="initialise-project">
+<h2>Initialise project<a class="headerlink" href="#initialise-project" title="Link to this heading">#</a></h2>
+<p>Pressing <strong>A</strong> takes you to the <strong>Project</strong> page.</p>
 <p><img alt="Project overview" src="_images/project.png" /></p>
 <ul class="simple">
-<li><p><strong>1</strong>: Create a new project as a folder containing experiments and a JSON file for settings.</p>
+<li><p><strong>1</strong>: Creates a new project: a folder containing experiments and a JSON settings file.</p>
 <ul>
-<li><p>New projects need a name, description and set the save location.</p></li>
+<li><p>A new project needs a name, a description and a save location.</p></li>
 </ul>
 </li>
-<li><p><strong>2</strong>: Opens a previous project from the JSON file.</p></li>
-<li><p><strong>3</strong>: Continues to the next page, here it is <strong>Model</strong>.</p>
+<li><p><strong>2</strong>: Opens an existing project from its JSON file.</p></li>
+<li><p><strong>3</strong>: Continues to the next page, which here is <strong>Sample</strong>.</p>
 <ul>
-<li><p>This button is universal throughout the app and will always forward you to the next page.</p></li>
+<li><p>This button appears throughout the app and always takes you to the next page.</p></li>
 </ul>
 </li>
 </ul>
-<p>If no project is selected/created a default project is initialised.<br />
-This project is used going forward to explain the app.</p>
+<p>If you do not create or select a project, the app starts a default project.
+The rest of this tutorial uses that default project.</p>
 <section id="creating-a-new-project">
 <h3>Creating a new project<a class="headerlink" href="#creating-a-new-project" title="Link to this heading">#</a></h3>
-<p><strong>Create a new project</strong> opens a dialog for the name, description and location of the
-project. <strong>OK</strong> creates it; <strong>Cancel</strong> closes the dialog and creates nothing.</p>
-<p>When the session already holds a sample, data or fit settings of your own - built before
-any project existed, or belonging to the project that is open - the app first asks what the
-new project should start with:</p>
+<p><strong>Create a new project</strong> opens a dialog for the project’s name, description and location.
+<strong>OK</strong> creates the project; <strong>Cancel</strong> closes the dialog without creating anything.</p>
+<p>If the session already contains your own sample, data or fit settings, either built before
+any project existed or belonging to the open project, the app first asks what the new
+project should start with:</p>
 <ul class="simple">
 <li><p><strong>Keep sample and data</strong>: the new project starts with what is on screen.</p></li>
 <li><p><strong>Start from scratch</strong>: the new project starts with the default sample and no data.</p></li>
-<li><p><strong>Cancel</strong>: no new project.</p></li>
+<li><p><strong>Cancel</strong>: no new project is created.</p></li>
 </ul>
-<p>The dialog also says whether the current work has been saved. Starting from scratch
-discards work that was never saved to a project. Nothing is reset until the new project’s
-details are confirmed with <strong>OK</strong>, so cancelling there keeps everything as it was.</p>
+<p>The dialog also tells you whether the current work has been saved. Starting from scratch
+discards any work that was never saved to a project. Nothing is reset until you confirm the
+new project’s details with <strong>OK</strong>, so cancelling at that point keeps everything as it was.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Projects saved by EasyReflectometry 1.5 or earlier cannot be opened by later versions.
+<p>Later versions cannot open projects saved by EasyReflectometry 1.5 or earlier.
 Re-create them, or open them with EasyReflectometry 1.5.</p>
 </div>
 </section>
 </section>
 <section id="save-and-settings">
 <h2>Save and settings<a class="headerlink" href="#save-and-settings" title="Link to this heading">#</a></h2>
-<p>When a project is started two further buttons is visualised, and settings is the opposite corner of those.</p>
+<p>Once a project is started, two more buttons appear, with the settings button in the
+opposite corner.</p>
 <p><img alt="Save Settings" src="_images/save_setting.png" /></p>
 <ul class="simple">
 <li><p><strong>A</strong>: Save project.</p></li>
 <li><p><strong>B</strong>: Reset to start.</p></li>
-<li><p><strong>C</strong>: Setting, is further explained in settings.</p></li>
+<li><p><strong>C</strong>: Settings, explained in the settings section.</p></li>
 </ul>
 <section id="automatic-saving">
 <h3>Automatic saving<a class="headerlink" href="#automatic-saving" title="Link to this heading">#</a></h3>
-<p>Once a project has been created, the app also saves it without being asked, whenever it has
-unsaved changes at one of these moments:</p>
+<p>Once you have created a project, the app also saves it automatically if it has unsaved
+changes at any of these moments:</p>
 <ul class="simple">
 <li><p>when you leave a page;</p></li>
 <li><p>after a successful fit, and after a Bayesian sampling run;</p></li>
 <li><p>just before a fit starts, before the calculation engine is switched, and before the
 sample is replaced by one loaded from an ORSO file.</p></li>
 </ul>
-<p>Nothing is saved automatically while a fit is running.</p>
-<p>Each automatic save first copies the project file it replaces to <code class="docutils literal notranslate"><span class="pre">project.json.bak</span></code> in the
-project folder, so one unwanted automatic save can be undone by hand. Saving with the save
-button (<strong>A</strong>) does not write a backup.</p>
-<p>The <strong>Saved</strong> item of the status bar gives the time of the last save, followed by <code class="docutils literal notranslate"><span class="pre">(auto)</span></code>
-when that save was automatic; its tooltip then gives the path of the backup. If an
-automatic save fails, a dialog says so once and the status bar shows <strong>Autosave failed</strong>
-until a save succeeds. Your work is still in memory: use the save button to retry.</p>
-<p>To switch automatic saving off, untick <strong>Save automatically</strong> in the <strong>Saving</strong> group of
-the <code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> of the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page. The choice is an application preference: it
-is remembered between sessions and applies to every project.</p>
+<p>The app never saves automatically while a fit is running.</p>
+<p>Before each automatic save, the app copies the project file it is about to replace to
+<code class="docutils literal notranslate"><span class="pre">project.json.bak</span></code> in the project folder, so you can undo one unwanted automatic save by
+hand. Saving with the save button (<strong>A</strong>) does not create a backup.</p>
+<p>The <strong>Saved</strong> item in the status bar shows the time of the last save, followed by <code class="docutils literal notranslate"><span class="pre">(auto)</span></code>
+if that save was automatic. In that case its tooltip shows the path of the backup. If an
+automatic save fails, a dialog tells you once, and the status bar shows <strong>Autosave failed</strong>
+until a save succeeds. Your work is still in memory, so use the save button to try again.</p>
+<p>To turn off automatic saving, untick <strong>Save automatically</strong> in the <strong>Saving</strong> group of the
+<code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> on the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page. This is an application preference: it is
+remembered between sessions and applies to every project.</p>
 </section>
 </section>
 <section id="sample-structure-view">
 <h2>Sample structure view<a class="headerlink" href="#sample-structure-view" title="Link to this heading">#</a></h2>
-<p>The <strong>Model</strong> page has a <strong>Structure</strong> tab next to <strong>Reflectivity</strong> showing a schematic of
-the current model’s layer stack: one colored box per layer, ambient medium on top, substrate
-at the bottom. Boxes share a color per material (see the legend), box heights follow layer
-thickness, and repeated multilayers with many repetitions are drawn once with a “× N” badge.</p>
-<p>Hover a box for its material, SLD, thickness and roughness; click it to select that layer in
-the sidebar editor. The view updates immediately when the model changes, including after a fit.</p>
-<p>Note the view is a schematic, not a to-scale cross-section: heights are clamped so very thin
-layers stay visible and very thick ones do not crowd out the rest.</p>
+<p>The <strong>Sample</strong> page has a <strong>Structure</strong> tab next to <strong>Reflectivity</strong>. It shows a diagram of
+the current model’s layer stack, with one coloured box per layer, the ambient medium at the
+top and the substrate at the bottom. Layers of the same material share a colour (see the
+legend), box heights follow layer thickness, and multilayers with many repetitions are
+drawn once with a “× N” badge.</p>
+<p>Hover over a box to see its material, SLD, thickness and roughness, and click it to select
+that layer in the sidebar editor. The view updates as soon as the model changes, including
+after a fit.</p>
+<p>The view is a diagram and not drawn to scale. Box heights are limited so that very thin
+layers stay visible and very thick ones do not push the others out of view.</p>
+</section>
+<section id="a-tour-of-the-app-step-by-step">
+<h2>A tour of the app, step by step<a class="headerlink" href="#a-tour-of-the-app-step-by-step" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This tutorial, “Getting started”, can be followed step by step in the app: Home › Tutorials. The steps below are the ones the app shows.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 1: Welcome</p>
+<p>EasyReflectometryApp fits models of layered samples to reflectivity data. The pages in the
+bar at the top follow the work: <code class="docutils literal notranslate"><span class="pre">Project</span></code>, <code class="docutils literal notranslate"><span class="pre">Sample</span></code>, <code class="docutils literal notranslate"><span class="pre">Experiment</span></code>, <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Summary</span></code>. This panel guides you through them. Controls currently described are framed in red, and
+<strong>Show me</strong> does a step for you. <strong>Read more</strong> opens the documentation, the double arrow
+folds the panel away, and <strong>Stop</strong> closes it.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 2: Projects</p>
+<p><strong>Create a new project</strong> asks for a name, a description and a folder. The project is then
+saved there, and saves itself as you work. <strong>Open an existing project</strong> opens one saved
+before. Until you create one, as now, the app works in a default project that is not saved.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 3: Examples</p>
+<p>Each example is a complete project, with a model and measured data, ready to fit. Most of
+the other tutorials load one of these projects.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 4: Continue to the Sample page</p>
+<p>Press <strong>Continue</strong> at the bottom of the sidebar. Every page has one, and it takes you to the
+next page.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 5: The sample</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page describes the sample as a model. A new project has a default sample, <em>Model</em>: air, a
+100 Å layer of D₂O and a silicon substrate. The chart shows the reflectivity of that model. The sidebar’s groups open and close with a click on their title: open <code class="docutils literal notranslate"><span class="pre">Models</span> <span class="pre">selector</span></code> to see the model.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 6: The structure</p>
+<p>Open the <strong>Structure</strong> tab above the chart. It draws the model’s layers as a stack, from
+the air at the top to the substrate at the bottom.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 7: Continue to the Experiment page</p>
+<p>Press <strong>Continue</strong>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 8: The data</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> page holds the measured data. It is loaded here, from <code class="docutils literal notranslate"><span class="pre">.ort</span></code>, <code class="docutils literal notranslate"><span class="pre">.dat</span></code> or
+<code class="docutils literal notranslate"><span class="pre">.txt</span></code> files. The <em>Loading experimental data</em> tutorial shows it.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 9: Continue to the Analysis page</p>
+<p>Press <strong>Continue</strong>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 10: The parameters</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page fits the model to the data. The table lists the parameters of the
+model and of the instrument; ticking <strong>Fit</strong> frees the selected parameter for the fit. <strong>Start fitting</strong>
+below needs data, so the <em>Simple fitting</em> tutorial uses an example.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 11: Continue to the Summary page</p>
+<p>Press <strong>Continue</strong>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 12: The report</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Summary</span></code> page reports the project: the model, the data and the fit. The sidebar
+exports it, as HTML or PDF, and its plots.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 13: Around the pages</p>
+<p>The cog opens the application preferences. Next to it are the online help and the bug
+report. On the left of the bar, the first button saves the project and the second starts
+again from nothing. The status bar at the bottom shows the project, the number of models
+and experiments, the calculation engine, the minimiser and the parameters.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 14: Where next</p>
+<p>Open the <code class="docutils literal notranslate"><span class="pre">Home</span></code> page. Its <strong>Tutorials</strong> list, opened with a click on its title, goes on from
+here: <em>Building a model</em>, then
+<em>Loading experimental data</em> and <em>Simple fitting</em>.</p>
+</div>
 </section>
 </section>
 
@@ -488,7 +588,7 @@ layers stay visible and very thick ones do not crowd out the rest.</p>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#home-page">Home page</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#intialise-project">Intialise project</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#initialise-project">Initialise project</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#creating-a-new-project">Creating a new project</a></li>
 </ul>
 </li>
@@ -497,6 +597,7 @@ layers stay visible and very thick ones do not crowd out the rest.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sample-structure-view">Sample structure view</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-tour-of-the-app-step-by-step">A tour of the app, step by step</a></li>
 </ul>
   </nav></div>
 

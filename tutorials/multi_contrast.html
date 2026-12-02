@@ -1,0 +1,926 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Fitting several contrasts together &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/multi_contrast';</script>
+    <link rel="canonical" href="https://docs.easyreflectometry.org/tutorials/multi_contrast.html" />
+    <link rel="icon" href="../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Magnetic layers" href="magnetism.html" />
+    <link rel="prev" title="Simple fitting with a slab model" href="simple_fitting.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorial.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model_def.html">Material and model setup</a></li>
+<li class="toctree-l1"><a class="reference internal" href="load_data.html">Loading experimental data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Fitting several contrasts together</a></li>
+<li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="summary.html">Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="datasets.html">Demo datasets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="settings.html">Settings</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/tutorials/multi_contrast.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Fitting several contrasts together</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-film-in-three-waters">The film in three waters</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-one-model">1. Build one model</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#make-the-other-contrasts-with-add-contrast">2. Make the other contrasts with Add contrast</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#load-the-data-and-pair-it-with-the-models">3. Load the data and pair it with the models</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fit-the-three-contrasts-together">4. Fit the three contrasts together</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#let-one-parameter-differ-in-one-contrast">5. Let one parameter differ in one contrast</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-same-in-the-app-step-by-step">The same in the app, step by step</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#linking-models-that-were-made-separately">Linking models that were made separately</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-preview-lists">What the preview lists</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-worked-example">A worked example</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#constraints-between-contrasts">Constraints between contrasts</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#expressions">Expressions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inequalities">Inequalities</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-dspc-monolayer-in-three-contrasts">The DSPC monolayer in three contrasts</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-is-built">How it is built</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-it">Fitting it</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saving">Saving</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="fitting-several-contrasts-together">
+<h1>Fitting several contrasts together<a class="headerlink" href="#fitting-several-contrasts-together" title="Link to this heading">#</a></h1>
+<p>A single reflectivity curve often cannot tell apart two structures that differ in more than
+one way: a thicker layer with less solvent can give much the same curve as a thinner one
+with more. Measuring the same sample in several <em>contrasts</em> (other waters, or deuterated
+and hydrogenated molecules) and fitting all of them with one structure removes much of
+that ambiguity.</p>
+<p>This tutorial works through three projects:</p>
+<ul class="simple">
+<li><p><em>Film in three water contrasts</em>: a film on silicon under D2O, H2O and silicon-matched
+water. You build it from scratch, from the data file to the fit, and use it to see what
+linking does to models that already share their structure.</p></li>
+<li><p><em>Polymer film, linked contrasts</em>: the same kind of film, built as separate models. You
+load it as an example to see links between models and constraints between contrasts.</p></li>
+<li><p><em>DSPC monolayer, three contrasts</em>: a lipid monolayer on water where the contrasts change
+the deuteration of the molecule as well as the water. You load it as an example and look
+at how it is put together.</p></li>
+</ul>
+<p><a class="reference internal" href="model_def.html"><span class="std std-doc">Material and model setup</span></a> describes each control in more detail.</p>
+<section id="the-film-in-three-waters">
+<h2>The film in three waters<a class="headerlink" href="#the-film-in-three-waters" title="Link to this heading">#</a></h2>
+<p>The data file is <code class="docutils literal notranslate"><span class="pre">film_contrasts.ort</span></code> in
+<a class="reference external" href="https://github.com/easyScience/EasyReflectometryApp/tree/master/examples/datasets"><code class="docutils literal notranslate"><span class="pre">examples/datasets</span></code></a>.
+It holds three simulated datasets of the same film:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Layer</p></th>
+<th class="head"><p>Material (SLD / 10⁻⁶ Å⁻²)</p></th>
+<th class="head"><p>True value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>substrate (beam side)</p></td>
+<td><p>Si (2.07)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>oxide</p></td>
+<td><p>SiO2 (3.47)</p></td>
+<td><p>15 Å, roughness 3 Å</p></td>
+</tr>
+<tr class="row-even"><td><p>film</p></td>
+<td><p>Film (2.0)</p></td>
+<td><p>80 Å, roughness 5 Å</p></td>
+</tr>
+<tr class="row-odd"><td><p>subphase</p></td>
+<td><p>D2O (6.36), H2O (−0.56) or CMSi (2.07)</p></td>
+<td><p>roughness 4 Å</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>CMSi is water mixed to match the SLD of silicon, so the substrate disappears in that
+contrast. The three datasets were simulated with scales 1.00, 0.95 and 1.00 and backgrounds
+2·10⁻⁷, 5·10⁻⁶ and 1·10⁻⁶ (D2O, H2O, CMSi).</p>
+<section id="build-one-model">
+<h3>1. Build one model<a class="headerlink" href="#build-one-model" title="Link to this heading">#</a></h3>
+<p>First, build the model for one contrast. It will be the <em>reference</em> for the other contrasts.</p>
+<ol class="arabic simple">
+<li><p>Open the <code class="docutils literal notranslate"><span class="pre">Sample</span></code> page. In <strong>Load a sample</strong>, untick <strong>Append to existing models</strong> and
+press <strong>Load sample from file</strong>. Pick <code class="docutils literal notranslate"><span class="pre">film_contrasts.ort</span></code>. The app builds the D2O
+contrast from the file header: Si | SiO2 | Film | D2O, with the oxide and the film in
+one assembly called <code class="docutils literal notranslate"><span class="pre">Loaded</span> <span class="pre">layer</span></code>.</p></li>
+<li><p>In the <code class="docutils literal notranslate"><span class="pre">Models</span> <span class="pre">selector</span></code>, rename the model to <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>.</p></li>
+<li><p>In the <code class="docutils literal notranslate"><span class="pre">Model</span> <span class="pre">editor</span></code>, rename the assembly <code class="docutils literal notranslate"><span class="pre">Loaded</span> <span class="pre">layer</span></code> to <code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code>. This is
+optional, but it is the name used in the rest of this tutorial, in its screenshots and
+in the finished example.</p></li>
+<li><p>In the <code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code>, press <strong>Add material</strong> twice and make the two other waters:
+<code class="docutils literal notranslate"><span class="pre">H2O</span></code> with SLD −0.56 and <code class="docutils literal notranslate"><span class="pre">CMSi</span></code> with SLD 2.07.</p></li>
+</ol>
+<p>A hand-built model works too. The steps below only need a model whose water is a separate
+material in the <code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code>.</p>
+</section>
+<section id="make-the-other-contrasts-with-add-contrast">
+<h3>2. Make the other contrasts with Add contrast<a class="headerlink" href="#make-the-other-contrasts-with-add-contrast" title="Link to this heading">#</a></h3>
+<ol class="arabic">
+<li><p>Select <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> in the <code class="docutils literal notranslate"><span class="pre">Models</span> <span class="pre">selector</span></code> and press
+<strong>Add contrast of the selected model…</strong>.</p></li>
+<li><p>Name the new model <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code>. Leave every material at <code class="docutils literal notranslate"><span class="pre">keep</span></code> except D2O, which you
+replace with <code class="docutils literal notranslate"><span class="pre">H2O</span></code>. Press <strong>OK</strong>.</p>
+<p><img alt="Add contrast dialog" src="../_images/sample_add_contrast.png" /></p>
+</li>
+<li><p>The new model is now selected. Click on <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> again and repeat for
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>, replacing D2O with <code class="docutils literal notranslate"><span class="pre">CMSi</span></code>.</p></li>
+</ol>
+<p>The reflectivity chart now shows three curves.</p>
+<p>An assembly that does not contain the replaced material is the same in all three models.
+Its number in the <code class="docutils literal notranslate"><span class="pre">Model</span> <span class="pre">editor</span></code> is marked <strong>⇄</strong>, and its tooltip names the other
+models:</p>
+<p><img alt="Shared assemblies in the Model editor" src="../_images/sample_contrast_models.png" /></p>
+<p>Here the substrate and <code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code> are shared. They are one set of
+parameters, so <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> and <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> have a single film thickness between them,
+and editing it in any model changes all three. The materials Si, SiO2 and Film are
+shared the same way.</p>
+<p>The subphase holds the replaced water, so each contrast gets its own copy of it. The copy’s
+other parameters still follow the reference: the subphase roughness of <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> is
+tied to that of <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>. These ties are listed in the <code class="docutils literal notranslate"><span class="pre">Active</span> <span class="pre">Constraints</span></code> table
+(<code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> › <code class="docutils literal notranslate"><span class="pre">Single</span> <span class="pre">constraints</span></code>) as rows of type <code class="docutils literal notranslate"><span class="pre">expr</span></code>, such as
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span> <span class="pre">Subphase</span> <span class="pre">roughness</span> <span class="pre">=</span> <span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span> <span class="pre">Subphase</span> <span class="pre">roughness</span></code>. Edit them in the
+reference model.</p>
+<p>Scale, background and resolution are never shared. Each contrast has its own.</p>
+</section>
+<section id="load-the-data-and-pair-it-with-the-models">
+<h3>3. Load the data and pair it with the models<a class="headerlink" href="#load-the-data-and-pair-it-with-the-models" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>On the <code class="docutils literal notranslate"><span class="pre">Experiment</span></code> page, press <strong>Load experiment(s) from file(s)</strong> and pick
+<code class="docutils literal notranslate"><span class="pre">film_contrasts.ort</span></code> again. The file holds three datasets, so you get three experiments:
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">on</span> <span class="pre">silicon</span> <span class="pre">in</span> <span class="pre">D2O</span></code>, <code class="docutils literal notranslate"><span class="pre">…</span> <span class="pre">in</span> <span class="pre">H2O</span></code> and <code class="docutils literal notranslate"><span class="pre">…</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>.</p></li>
+<li><p>All three start paired with the model that was selected when you loaded them. In the
+<code class="docutils literal notranslate"><span class="pre">Model</span></code> column of the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code>, give each experiment its own model: D2O with
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>, H2O with <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code>, CMSi with <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>.</p></li>
+</ol>
+<p>A wrong pairing gives a bad fit with no error message, so check this column whenever a
+multi-contrast fit looks wrong.</p>
+</section>
+<section id="fit-the-three-contrasts-together">
+<h3>4. Fit the three contrasts together<a class="headerlink" href="#fit-the-three-contrasts-together" title="Link to this heading">#</a></h3>
+<p>On the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, a shared parameter is one row, however many models use it. It is
+marked <strong>⇄</strong> and has no model name in front of it. Scale, background and the subphase
+are listed once per model.</p>
+<p><img alt="Shared parameters on the Analysis page" src="../_images/anal_contrast_parameters.png" /></p>
+<ol class="arabic">
+<li><p>Tick <strong>Fit</strong> for exactly these parameters: <code class="docutils literal notranslate"><span class="pre">SiO2</span> <span class="pre">thickness</span></code>, <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">thickness</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">sld</span></code>, <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">roughness</span></code>, and the scale of each of the three models. Untick
+everything else.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A material made with <strong>Add material</strong> starts with its <code class="docutils literal notranslate"><span class="pre">sld</span></code> and <code class="docutils literal notranslate"><span class="pre">isld</span></code> ticked for
+fitting. Untick them for <code class="docutils literal notranslate"><span class="pre">H2O</span></code> and <code class="docutils literal notranslate"><span class="pre">CMSi</span></code>: the water SLDs are known, and fitting
+them too lets the scales drift.</p>
+</div>
+</li>
+<li><p>Set the backgrounds to 2e-7 (<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>), 5e-6 (<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code>) and 1e-6
+(<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>) and keep them fixed. They are known here because the data are
+simulated. With measured data you would fit them; with the default minimizer, freeing
+all three gives the same result for this dataset.</p></li>
+<li><p>Move the structure away from the answer, so the fit has something to find: oxide
+25 Å, film 70 Å, film SLD 1.0, film roughness 3 Å.</p></li>
+<li><p>Leave <strong>Fit</strong> ticked for all three experiments in the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code> and press
+<strong>Start fitting</strong>.</p></li>
+</ol>
+<p>The fit should return an oxide of 15.2 Å, a film of 80.0 Å with SLD 2.00 and roughness
+5.0 Å, and scales of about 0.99, 0.95 and 0.98. The reduced χ² of the joint fit is
+about 0.89, and each dataset’s χ² per point is between 0.83 and 0.92.</p>
+<p>The <strong>Fit</strong> checkboxes in the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code> choose which contrasts the next fit uses.
+Untick two of them to fit one contrast alone and compare the uncertainties in the <code class="docutils literal notranslate"><span class="pre">Error</span></code>
+column. The CMSi contrast alone, in which the substrate is invisible, gives a film
+roughness of 4.2 ± 1.1 Å and a thickness of 79.7 ± 1.3 Å. The three together give
+5.04 ± 0.09 Å and 79.99 ± 0.07 Å.</p>
+<p>The example <em>Film in three water contrasts</em> on the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page is this project,
+ready to fit from the same starting guess.</p>
+</section>
+<section id="let-one-parameter-differ-in-one-contrast">
+<h3>5. Let one parameter differ in one contrast<a class="headerlink" href="#let-one-parameter-differ-in-one-contrast" title="Link to this heading">#</a></h3>
+<p>Sometimes a shared parameter should not be shared everywhere. For example, the film
+roughness could differ in one water. To free one parameter in one model:</p>
+<ol class="arabic simple">
+<li><p>On the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, select the parameter in the table, e.g. <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">roughness</span></code>.</p></li>
+<li><p>Below the table, the line <strong>Shared by Film in D2O, Film in H2O, Film in CMSi. Detach in</strong>
+offers the models. Pick <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> and press <strong>Detach</strong>.</p></li>
+</ol>
+<p><code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> now has its own copy of <code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code>. Its film roughness is
+a parameter of its own, listed as <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span> <span class="pre">Film</span> <span class="pre">roughness</span></code>. Every other parameter of
+the copy (film thickness, oxide thickness and roughness) still follows the shared one, as
+<code class="docutils literal notranslate"><span class="pre">expr</span></code> rows in the <code class="docutils literal notranslate"><span class="pre">Active</span> <span class="pre">Constraints</span></code> table. <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> and <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> still
+share the original assembly.</p>
+<p>Detaching works for layer parameters (thickness, roughness, and the like). A material SLD
+belongs to the material in the <code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code>, so it cannot be detached. To give one
+contrast a different SLD, give that contrast a different material, for example with the
+replacement in <strong>Add contrast</strong>.</p>
+</section>
+<section id="the-same-in-the-app-step-by-step">
+<h3>The same in the app, step by step<a class="headerlink" href="#the-same-in-the-app-step-by-step" title="Link to this heading">#</a></h3>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This tutorial, “Fitting several contrasts”, can be followed step by step in the app: Home › Tutorials. The steps below are the ones the app shows.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 1: Three waters, one film</p>
+<p>This tutorial starts from an empty project. You will build the model of a film on silicon in
+D₂O from a data file, make two more contrasts of it in H₂O and in silicon-matched water
+(CMSi), load the three measurements and fit them together with one structure.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 2: Open the Sample page</p>
+<p>Open the <strong>Sample</strong> page with its tab in the application bar.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 3: Load the model from the data file</p>
+<p>In <strong>Load a sample</strong>, untick <strong>Append to existing models</strong>, press <strong>Load sample from file</strong>
+and pick <code class="docutils literal notranslate"><span class="pre">film_contrasts.ort</span></code>; the file dialog opens in the folder of the tutorial’s data.
+The model is Si | SiO2 | Film | D2O, built from the file header. With <strong>Append</strong> left
+ticked, the default project’s model is here as well: restart the tutorial then.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 4: Name the model</p>
+<p>In the <strong>Models selector</strong>, rename the model to <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>. It will be the reference
+name for the other contrasts.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 5: Name the assembly</p>
+<p>In the <strong>Model editor</strong>, rename the assembly <code class="docutils literal notranslate"><span class="pre">Loaded</span> <span class="pre">layer</span></code>, which holds the oxide and the
+film, to <code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 6: Make the other two waters</p>
+<p>In the <strong>Material editor</strong>, press <strong>Add material</strong> twice. Name the new rows <code class="docutils literal notranslate"><span class="pre">H2O</span></code> with SLD
+<code class="docutils literal notranslate"><span class="pre">-0.56</span></code> and <code class="docutils literal notranslate"><span class="pre">CMSi</span></code> with SLD <code class="docutils literal notranslate"><span class="pre">2.07</span></code>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 7: Add the H2O contrast</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> selected in the <strong>Models selector</strong>, press
+<strong>Add contrast of the selected model…</strong>. Name the new model <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code>, replace <code class="docutils literal notranslate"><span class="pre">D2O</span></code>
+with <code class="docutils literal notranslate"><span class="pre">H2O</span></code>, leave the other materials at <code class="docutils literal notranslate"><span class="pre">keep</span></code>, and press <strong>OK</strong>. A model made with <code class="docutils literal notranslate"><span class="pre">D2O</span></code>
+kept would share its subphase too: remove it and add it again.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 8: Add the CMSi contrast</p>
+<p>The new model is now the selected one, so select <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> again first. Then add a
+contrast named <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> that replaces <code class="docutils literal notranslate"><span class="pre">D2O</span></code> with <code class="docutils literal notranslate"><span class="pre">CMSi</span></code>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 9: What the contrasts share</p>
+<p>In the <strong>Model editor</strong>, the superphase and <code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code> are marked <strong>⇄</strong>: the three
+models share them, so they have one film thickness between them. Each model has its own
+subphase, with its own water, and its own scale and background.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 10: Load the three measurements</p>
+<p>On the <strong>Experiment</strong> page, press <strong>Load experiment(s) from file(s)</strong> and pick
+<code class="docutils literal notranslate"><span class="pre">film_contrasts.ort</span></code> again. The file holds three datasets, so you get three experiments.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 11: Pair each measurement with its contrast</p>
+<p>All three experiments start with the same model. In the <strong>Model</strong> column of the
+<strong>Data Explorer</strong>, give the D2O data <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>, the H2O data <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> and the CMSi
+data <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>. A wrong pairing gives a bad fit without an error message.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 12: Choose the parameters to fit</p>
+<p>On the <strong>Analysis</strong> page, tick <strong>Fit</strong> for exactly these: <code class="docutils literal notranslate"><span class="pre">SiO2</span> <span class="pre">thickness</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">thickness</span></code>, <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">sld</span></code>, <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">roughness</span></code> and the three scales, and untick the rest.
+The shared parameters are marked <strong>⇄</strong>. The new waters have their
+<code class="docutils literal notranslate"><span class="pre">sld</span></code> and <code class="docutils literal notranslate"><span class="pre">isld</span></code> ticked: untick them, as the water SLDs are known.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 13: Set the backgrounds</p>
+<p>Set the backgrounds to <code class="docutils literal notranslate"><span class="pre">2e-7</span></code> (<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>), <code class="docutils literal notranslate"><span class="pre">5e-6</span></code> (<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code>) and <code class="docutils literal notranslate"><span class="pre">1e-6</span></code>
+(<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>), and keep them fixed. The data are simulated, so these are known.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 14: Start from the wrong structure</p>
+<p>The model still has the values the file was simulated with. Move them away, so the fit has
+something to find: oxide thickness <code class="docutils literal notranslate"><span class="pre">25</span></code>, film thickness <code class="docutils literal notranslate"><span class="pre">70</span></code>, film SLD <code class="docutils literal notranslate"><span class="pre">1</span></code> and film
+roughness <code class="docutils literal notranslate"><span class="pre">3</span></code>. Type them in the <strong>Value</strong> column: the slider below the table moves a value by
+at most 10 % at a time.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 15: Fit the three contrasts together</p>
+<p>Leave <strong>Fit</strong> ticked for all three experiments in the <strong>Data Explorer</strong> and press
+<strong>Start fitting</strong>. The joint fit finds the oxide at about 15.2 Å and the film at 80.0 Å,
+with SLD 2.00 and roughness 5.0 Å, at a reduced χ² of about 0.89.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 16: Read the results</p>
+<p>The <strong>Refinement Results</strong> dialog lists each dataset with its χ² per point and its share
+of the total, all three close to 1. Press <strong>OK</strong>.</p>
+</div>
+<div class="tutorial-step admonition">
+<p class="admonition-title">Step 17: Let one parameter differ in one contrast</p>
+<p>Select the <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">roughness</span></code> row. Below the table, pick <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> after
+<strong>Detach in</strong> and press <strong>Detach</strong>. <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> now has its own copy of
+<code class="docutils literal notranslate"><span class="pre">Oxide</span> <span class="pre">and</span> <span class="pre">film</span></code>, and its film roughness is a row of its own, <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span> <span class="pre">Film</span> <span class="pre">roughness</span></code>.
+Every other parameter of the copy still follows the shared one.</p>
+</div>
+</section>
+</section>
+<section id="linking-models-that-were-made-separately">
+<h2>Linking models that were made separately<a class="headerlink" href="#linking-models-that-were-made-separately" title="Link to this heading">#</a></h2>
+<p><strong>Add contrast</strong> is the simplest way to make a contrast, because the structure is shared
+from the start. <strong>Link contrasts</strong> (<code class="docutils literal notranslate"><span class="pre">Sample</span></code> › <code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code>) is for models that
+already exist as separate models: built by hand, loaded from separate files, or kept from
+an older project. It ties the parameters of one or more <em>following</em> models to those of a
+<em>reference</em> model, one parameter at a time.</p>
+<section id="what-the-preview-lists">
+<h3>What the preview lists<a class="headerlink" href="#what-the-preview-lists" title="Link to this heading">#</a></h3>
+<p>Tick two models and see the preview of what linking would tie. For contrasts made with
+<strong>Add contrast</strong> there is almost nothing left to tie. Ticking <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> of the film project, with <strong>Show the parameters that cannot be tied</strong>
+ticked, gives:</p>
+<p><img alt="Link preview for two contrasts that already share their structure" src="../_images/sample_link_shared.png" /></p>
+<ul class="simple">
+<li><p>the oxide, film and substrate parameters are <code class="docutils literal notranslate"><span class="pre">shared</span> <span class="pre">object</span></code>: they are already one
+parameter in both models, so there is nothing to tie;</p></li>
+<li><p>the subphase roughness <code class="docutils literal notranslate"><span class="pre">already</span> <span class="pre">follows</span> <span class="pre">the</span> <span class="pre">reference</span></code>;</p></li>
+<li><p>scale and background are <code class="docutils literal notranslate"><span class="pre">per</span> <span class="pre">contrast</span></code> and are never tied;</p></li>
+<li><p>the H2O SLD is offered unticked (<code class="docutils literal notranslate"><span class="pre">material</span> <span class="pre">chemistry</span></code>), since the waters are meant to
+differ.</p></li>
+</ul>
+<p>Parameters that are already shared never appear as rows you can tick. If the preview of
+your own models lists everything as <code class="docutils literal notranslate"><span class="pre">shared</span> <span class="pre">object</span></code>, the models are already contrasts of
+each other and need no link.</p>
+</section>
+<section id="a-worked-example">
+<h3>A worked example<a class="headerlink" href="#a-worked-example" title="Link to this heading">#</a></h3>
+<p>For this part, reset the project and load <em>Polymer film, linked contrasts</em> from the
+examples on the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page. It has one separate model per water, built from the same
+materials. Two links tie <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span></code> and <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code> to <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">D2O</span></code>, and each one has five parameters: the oxide and polymer thickness and roughness, and the subphase roughness.</p>
+<p><img alt="Model links and their tied parameters" src="../_images/sample_link_contrasts.png" /></p>
+<p>To make those links yourself:</p>
+<ol class="arabic simple">
+<li><p>Tick the models. Keep the one to follow as <strong>Reference model</strong>.</p></li>
+<li><p>Leave <strong>Also tie material SLDs and densities</strong> unticked for contrasts.</p></li>
+<li><p>In <strong>Parameters to tie</strong>, untick every parameter that should stay free in the following
+model.</p></li>
+<li><p>Press <strong>Link selected models</strong>.</p></li>
+</ol>
+<p>To free a parameter after linking, select the link in <code class="docutils literal notranslate"><span class="pre">Model</span> <span class="pre">links</span></code> and remove that
+parameter from <strong>Tied parameters of link n</strong>. It gets back the value and bounds it had
+before the link, and the rest of the link stays.</p>
+<p>Linking matches the models layer by layer, so they need the same layout and materials of
+the same kind. A material made with <strong>Add material</strong> is a density material, while one
+loaded from a file is a plain SLD material, so the two do not match. Make the waters of
+models you want to link the same way, e.g. by duplicating one water in the
+<code class="docutils literal notranslate"><span class="pre">Material</span> <span class="pre">editor</span></code>. The <em>Link contrasts</em> section of
+<a class="reference internal" href="model_def.html"><span class="std std-doc">material and model setup</span></a> lists the rules in full.</p>
+</section>
+</section>
+<section id="constraints-between-contrasts">
+<h2>Constraints between contrasts<a class="headerlink" href="#constraints-between-contrasts" title="Link to this heading">#</a></h2>
+<p>Sharing and linking make parameters equal. For other relationships between contrasts, use
+<code class="docutils literal notranslate"><span class="pre">Single</span> <span class="pre">constraints</span></code> (<code class="docutils literal notranslate"><span class="pre">Sample</span></code> › <code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code>). Parameters of any model can appear
+on either side.</p>
+<section id="expressions">
+<h3>Expressions<a class="headerlink" href="#expressions" title="Link to this heading">#</a></h3>
+<p>The <em>Polymer film, linked contrasts</em> project you just loaded has three:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span> <span class="pre">scale</span></code> = <code class="docutils literal notranslate"><span class="pre">film_in_d2o_scale</span></code>, and the same for <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">CMSi</span></code>. The sample and
+its alignment did not change between the measurements, so one scale serves all three.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CMSi</span> <span class="pre">sld</span></code> = <code class="docutils literal notranslate"><span class="pre">0.38</span> <span class="pre">*</span> <span class="pre">d2o_sld</span> <span class="pre">+</span> <span class="pre">0.62</span> <span class="pre">*</span> <span class="pre">h2o_sld</span></code>. The silicon-matched water was mixed
+from the D2O and H2O used in the other contrasts, so its SLD follows the fitted D2O SLD.</p></li>
+</ul>
+</section>
+<section id="inequalities">
+<h3>Inequalities<a class="headerlink" href="#inequalities" title="Link to this heading">#</a></h3>
+<p>Hydrogen scatters far more incoherently than deuterium, so the H2O contrast has the higher
+background. To build that into the fit:</p>
+<ol class="arabic simple">
+<li><p>Pick <code class="docutils literal notranslate"><span class="pre">Film</span> <span class="pre">in</span> <span class="pre">H2O</span> <span class="pre">background</span></code> as the dependent parameter and <code class="docutils literal notranslate"><span class="pre">≥</span></code> as the relation.</p></li>
+<li><p>Type <code class="docutils literal notranslate"><span class="pre">film_in_d2o_background</span></code> as the expression, or pick it from the parameter list
+below the expression field to insert its alias.</p></li>
+<li><p>Check the preview, then press <strong>Add constraint</strong>.</p></li>
+</ol>
+<p><img alt="An inequality between two contrasts" src="../_images/sample_constraints.png" /></p>
+<p>Inequality constraints are enforced only by the BUMPS minimizers. <code class="docutils literal notranslate"><span class="pre">Bumps_lm</span></code>, the default,
+enforces them only weakly and the group says so. Select <code class="docutils literal notranslate"><span class="pre">Bumps_simplex</span></code> in
+<code class="docutils literal notranslate"><span class="pre">Analysis</span></code> › <code class="docutils literal notranslate"><span class="pre">Extra</span> <span class="pre">controls</span></code> › <code class="docutils literal notranslate"><span class="pre">Minimization</span> <span class="pre">method</span></code> for a fit that keeps them. The
+<em>Single constraints</em> section of <a class="reference internal" href="model_def.html"><span class="std std-doc">material and model setup</span></a> covers the
+expression syntax.</p>
+</section>
+</section>
+<section id="the-dspc-monolayer-in-three-contrasts">
+<h2>The DSPC monolayer in three contrasts<a class="headerlink" href="#the-dspc-monolayer-in-three-contrasts" title="Link to this heading">#</a></h2>
+<p>Load <em>DSPC monolayer, three contrasts</em> from the examples on the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page. It holds
+three measurements of a DSPC monolayer on water from SURF (ISIS):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Model</p></th>
+<th class="head"><p>Tails</p></th>
+<th class="head"><p>Head group</p></th>
+<th class="head"><p>Water</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">d13-DSPC</span> <span class="pre">in</span> <span class="pre">D2O</span></code> (reference)</p></td>
+<td><p>C34H70</p></td>
+<td><p>C10D18NO8P</p></td>
+<td><p>D2O</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">d70-DSPC</span> <span class="pre">in</span> <span class="pre">D2O</span></code></p></td>
+<td><p>C34D70</p></td>
+<td><p>C10H18NO8P</p></td>
+<td><p>D2O</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">d83-DSPC</span> <span class="pre">in</span> <span class="pre">ACMW</span></code></p></td>
+<td><p>C34D70</p></td>
+<td><p>C10D18NO8P</p></td>
+<td><p>ACMW (air-contrast-matched water, SLD 0)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Here the contrasts change the molecule, not just the water, and the water is used twice:
+as the subphase and as the solvent in the head group.</p>
+<section id="how-it-is-built">
+<h3>How it is built<a class="headerlink" href="#how-it-is-built" title="Link to this heading">#</a></h3>
+<p>The reference is air | surfactant layer | D2O. The surfactant layer’s head group uses the
+same D2O material as the subphase. The other two models were made with
+<strong>Add contrast of the selected model…</strong>, each from the reference:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">d70-DSPC</span> <span class="pre">in</span> <span class="pre">D2O</span></code>: the dialog lists each surfactant layer with its chemical formula. The
+tail formula is changed to <code class="docutils literal notranslate"><span class="pre">C34D70</span></code> and the head formula to <code class="docutils literal notranslate"><span class="pre">C10H18NO8P</span></code>. A formula
+change is the way to swap hydrogen and deuterium in a layer that builds its SLD from its
+formula.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d83-DSPC</span> <span class="pre">in</span> <span class="pre">ACMW</span></code>: the tail formula is changed to <code class="docutils literal notranslate"><span class="pre">C34D70</span></code>, and D2O is replaced by
+<code class="docutils literal notranslate"><span class="pre">ACMW</span></code>. That one replacement changes both the subphase and the head-group solvent,
+because they are the same material.</p></li>
+</ul>
+<p>Unlike the film, every contrast changes something inside the surfactant layer, so each
+contrast has its own copy of that layer. Every parameter of the copy is tied to the
+reference’s: tail and head thickness, area per molecule, head solvent fraction and
+roughness. The ties are the <code class="docutils literal notranslate"><span class="pre">expr</span></code> rows in the <code class="docutils literal notranslate"><span class="pre">Active</span> <span class="pre">Constraints</span></code> table. Edit these
+parameters in <code class="docutils literal notranslate"><span class="pre">d13-DSPC</span> <span class="pre">in</span> <span class="pre">D2O</span></code> and the other two follow. The copies keep the reference
+layer’s name, <code class="docutils literal notranslate"><span class="pre">d13-DSPC</span></code>, in the <code class="docutils literal notranslate"><span class="pre">Model</span> <span class="pre">editor</span></code> of every model.</p>
+<p>What no contrast changes is still shared: the air superphase is the same in all three models, and the D2O subphase is the same in the two D2O models (marked <strong>⇄</strong>).</p>
+<p>The reference layer also has three physics constraints (<code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> ›
+<code class="docutils literal notranslate"><span class="pre">Physics</span> <span class="pre">constraints</span></code>): <strong>Conformal roughness</strong>, <strong>Equal head/tail area per molecule</strong> and
+<strong>Solvent roughness follows the surfactant</strong>.</p>
+<p><img alt="Physics constraints of the DSPC reference" src="../_images/sample_physics_constraints.png" /></p>
+</section>
+<section id="fitting-it">
+<h3>Fitting it<a class="headerlink" href="#fitting-it" title="Link to this heading">#</a></h3>
+<p>The example already ticks the parameters to fit: the tail and head thickness, the tail
+area per molecule, the head solvent fraction, and each model’s scale and background. Press
+<strong>Start fitting</strong>. The joint fit gives a tail of about 21.2 Å, a head of 9.4 Å, an area per
+molecule of 44.5 Å² and a head solvent fraction of 0.38. The reduced χ² is about 1.2.</p>
+<p>One contrast on its own cannot separate the thickness of the head group from the amount of
+water it holds, but the three together can. To see this, untick <strong>Fit</strong> for the two other experiments in
+the <code class="docutils literal notranslate"><span class="pre">Data</span> <span class="pre">Explorer</span></code> and fit <code class="docutils literal notranslate"><span class="pre">Head-deuterated</span> <span class="pre">DSPC</span> <span class="pre">on</span> <span class="pre">D2O</span></code> alone. The head solvent fraction
+then runs to its upper bound of 0.6, the tail thickness to its lower bound, and the head
+thickness comes back with an uncertainty far larger than the head itself. Fitted jointly,
+the solvent fraction is 0.38 ± 0.03 and the head thickness 9.4 ± 0.3 Å.</p>
+</section>
+</section>
+<section id="saving">
+<h2>Saving<a class="headerlink" href="#saving" title="Link to this heading">#</a></h2>
+<p>Save the project as usual. Shared assemblies, the ties of copied layers, model links,
+constraints and the pairing of experiments with models are all saved with it and come back
+when you open it.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="simple_fitting.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Simple fitting with a slab model</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="magnetism.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Magnetic layers</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-film-in-three-waters">The film in three waters</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-one-model">1. Build one model</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#make-the-other-contrasts-with-add-contrast">2. Make the other contrasts with Add contrast</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#load-the-data-and-pair-it-with-the-models">3. Load the data and pair it with the models</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fit-the-three-contrasts-together">4. Fit the three contrasts together</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#let-one-parameter-differ-in-one-contrast">5. Let one parameter differ in one contrast</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-same-in-the-app-step-by-step">The same in the app, step by step</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#linking-models-that-were-made-separately">Linking models that were made separately</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-preview-lists">What the preview lists</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-worked-example">A worked example</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#constraints-between-contrasts">Constraints between contrasts</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#expressions">Expressions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inequalities">Inequalities</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-dspc-monolayer-in-three-contrasts">The DSPC monolayer in three contrasts</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-is-built">How it is built</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-it">Fitting it</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saving">Saving</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By EasyReflectometryApp
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, EasyReflectometryApp.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

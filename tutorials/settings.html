@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Settings &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Settings &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="../_static/documentation_options.js?v=0dada48b"></script>
-    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -141,8 +141,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -166,6 +166,7 @@
 <li class="toctree-l1"><a class="reference internal" href="model_def.html">Material and model setup</a></li>
 <li class="toctree-l1"><a class="reference internal" href="load_data.html">Loading experimental data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
@@ -338,28 +339,52 @@ document.write(`
                   
   <section id="settings">
 <h1>Settings<a class="headerlink" href="#settings" title="Link to this heading">#</a></h1>
-<p>The settings can be reached from all tabs by pressing the cogs icon the the top right corner.</p>
-<p><img alt="Settings overview" src="../_images/setting_overview.png" /></p>
-<p>In the settings menu, there are five tabs:</p>
+<p>The cog button in the top right corner opens the <strong>Preferences</strong> dialog from any page. Its
+settings apply to the whole application rather than to one project. A change takes effect
+as soon as you make it, and <strong>OK</strong> closes the dialog.</p>
+<p><img alt="The Prompts tab of the Preferences dialog" src="../_images/setting_overview.png" /></p>
+<p>The dialog has five tabs.</p>
 <section id="prompts">
 <h2>Prompts<a class="headerlink" href="#prompts" title="Link to this heading">#</a></h2>
-<p>Used for enabling/disabling tooltips.</p>
+<p><strong>Enable tool tips</strong> shows the short explanations that appear when you hover over a
+button, a field or a table cell. Untick it to turn most of them off; a few fields, such as
+the minimiser settings on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, keep theirs. <strong>Enable user guides</strong> is
+greyed out: the app has no user guides yet.</p>
 </section>
 <section id="updates">
 <h2>Updates<a class="headerlink" href="#updates" title="Link to this heading">#</a></h2>
-<p>Allowing the app to check for updates when starting and force-checking for updates.</p>
+<p><strong>Check on application start</strong> and <strong>Check now</strong> are placeholders: this version of the app
+does not look for updates. New versions are listed on the
+<a class="reference internal" href="../installation.html"><span class="std std-doc">installation</span></a> page and on the
+<a class="reference external" href="https://github.com/EasyScience/EasyReflectometryApp/releases">releases page</a>.</p>
 </section>
 <section id="appearance">
 <h2>Appearance<a class="headerlink" href="#appearance" title="Link to this heading">#</a></h2>
-<p>Change the theme of the app between: Light, Dark and system mode.</p>
+<p><img alt="The Appearance tab of the Preferences dialog" src="../_images/setting_appearance.png" /></p>
+<ul class="simple">
+<li><p><strong>Theme</strong>: <code class="docutils literal notranslate"><span class="pre">Light</span></code>, <code class="docutils literal notranslate"><span class="pre">Dark</span></code>, or <code class="docutils literal notranslate"><span class="pre">System</span></code> to follow the operating system.</p></li>
+<li><p><strong>1D plotting</strong> is greyed out. The charts are always drawn with <code class="docutils literal notranslate"><span class="pre">QtCharts</span></code>.</p></li>
+<li><p><strong>Auto collapse</strong>: when you expand a group in a sidebar, the other groups on that page
+collapse, so only one is open at a time. Untick it to keep several groups open.</p></li>
+</ul>
 </section>
 <section id="experimental">
 <h2>Experimental<a class="headerlink" href="#experimental" title="Link to this heading">#</a></h2>
-<p>Setting the overall zoom level of icons and buttons, and changing the language of the app (to be implemented).</p>
+<ul class="simple">
+<li><p><strong>Zoom</strong> scales the whole interface from 100 % to 150 %. The app starts at 100 % again
+the next time you open it.</p></li>
+<li><p><strong>Language</strong> is empty: the app is available in English only.</p></li>
+</ul>
 </section>
 <section id="develop">
 <h2>Develop<a class="headerlink" href="#develop" title="Link to this heading">#</a></h2>
-<p>Is for setting how the app will log errors.</p>
+<p><strong>Logging level</strong> chooses how much the app reports in the terminal it was started from:
+<code class="docutils literal notranslate"><span class="pre">Debug</span></code>, <code class="docutils literal notranslate"><span class="pre">Info</span></code>, <code class="docutils literal notranslate"><span class="pre">Error</span></code> or <code class="docutils literal notranslate"><span class="pre">Disabled</span></code>. It is meant for developers. In this version the
+choice is saved but does not change what the terminal shows.
+<strong>Logging to</strong> is greyed out.</p>
+<p>The app remembers the tool tips, update, theme, auto collapse and logging choices for the
+next session. The <strong>Save automatically</strong> preference is not in this dialog; it is in the
+<code class="docutils literal notranslate"><span class="pre">Advanced</span> <span class="pre">controls</span></code> of the <code class="docutils literal notranslate"><span class="pre">Project</span></code> page (see <a class="reference internal" href="../tutorial.html"><span class="std std-doc">getting started</span></a>).</p>
 </section>
 </section>
 

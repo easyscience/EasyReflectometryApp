@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Summary &#8212; EasyReflectometry Dev Docs 1.6.1 documentation</title>
+    <title>Summary &#8212; EasyReflectometry Dev Docs 1.7.0 documentation</title>
   
   
   
@@ -37,9 +37,9 @@
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
   <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
 
-    <script src="../_static/documentation_options.js?v=0dada48b"></script>
-    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
-    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/documentation_options.js?v=99d52a65"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
@@ -142,8 +142,8 @@
       
     
     
-    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>
-    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.6.1 documentation - Home"/>`);</script>
+    <img src="../_static/logo.png" class="logo__image only-light" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>
+    <script>document.write(`<img src="../_static/logo.png" class="logo__image only-dark" alt="EasyReflectometry Dev Docs 1.7.0 documentation - Home"/>`);</script>
   
   
 </a></div>
@@ -167,6 +167,7 @@
 <li class="toctree-l1"><a class="reference internal" href="model_def.html">Material and model setup</a></li>
 <li class="toctree-l1"><a class="reference internal" href="load_data.html">Loading experimental data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="simple_fitting.html">Simple fitting with a slab model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_contrast.html">Fitting several contrasts together</a></li>
 <li class="toctree-l1"><a class="reference internal" href="magnetism.html">Magnetic layers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="polarized_data.html">Polarised data</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bayesian.html">Bayesian analysis</a></li>
@@ -340,61 +341,126 @@ document.write(`
                   
   <section id="summary">
 <h1>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">Summary</span></code> tab collects everything the project knows after a fit into a single report:
-the project information, the sample parameters, the loaded experiments and the refinement
-result. The report is shown in the main window, and the sidebar exports it - as a document,
-or as figures.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Summary</span></code> page puts the project, the sample parameters, the loaded experiments and the
+result of the last fit into one report, and saves the report or the charts to disk. The tab
+becomes available when you press <strong>Continue</strong> on the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page, load an example or
+open a project. The report is there before any fit, and it updates as you change the
+project, so after a fit it shows the fitted values.</p>
+<p>The screenshots on this page show the <em>Polymer film on silicon</em> example after a fit with the
+default settings, as in <a class="reference internal" href="simple_fitting.html"><span class="std std-doc">simple fitting</span></a>:</p>
+<p><img alt="The Summary page after fitting the polymer film" src="../_images/sum_report.png" /></p>
 <section id="the-report">
 <h2>The report<a class="headerlink" href="#the-report" title="Link to this heading">#</a></h2>
-<p>The main window renders the report with four sections:</p>
+<p>The report has four sections.</p>
+<p><strong>Project information</strong> gives the title and description of the project and the number of
+loaded experiments.</p>
+<p><strong>Sample</strong> lists every parameter of every model, as <code class="docutils literal notranslate"><span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Value</span></code>, <code class="docutils literal notranslate"><span class="pre">Unit</span></code> and <code class="docutils literal notranslate"><span class="pre">Error</span></code>.
+The name is made of the model, the layer or material the parameter belongs to, and the
+parameter itself, as in <code class="docutils literal notranslate"><span class="pre">Polymer</span> <span class="pre">film</span> <span class="pre">Film</span> <span class="pre">thickness</span></code>. A parameter that several models
+share, such as an assembly that a <a class="reference internal" href="multi_contrast.html"><span class="std std-doc">contrast</span></a> shares with its reference
+model, is listed once, with the model names joined by <code class="docutils literal notranslate"><span class="pre">+</span></code>. The table also holds parameters
+that the <code class="docutils literal notranslate"><span class="pre">Analysis</span></code> page does not show, such as the imaginary SLD (<code class="docutils literal notranslate"><span class="pre">isld</span></code>) of each material
+and the magnetic field settings <code class="docutils literal notranslate"><span class="pre">applied_field</span></code> and <code class="docutils literal notranslate"><span class="pre">guide_field_angle</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Error</span></code> column shows the uncertainty from the last fit. A parameter that was not fitted,
+or any parameter before the first fit, has no uncertainty, and its <code class="docutils literal notranslate"><span class="pre">Error</span></code> cell is empty.
+Derived values such as <code class="docutils literal notranslate"><span class="pre">total_thickness</span></code> get an uncertainty from the parameters they are
+calculated from.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The report does not wrap its lines. In a narrow window, or with a long project description,
+the <code class="docutils literal notranslate"><span class="pre">Unit</span></code> and <code class="docutils literal notranslate"><span class="pre">Error</span></code> columns are pushed out of view on the right, and the page cannot be
+scrolled sideways. Make the window wider to see them, or export the report.</p>
+</div>
+<p><strong>Experiments</strong> has one block per measured dataset:</p>
+<p><img alt="The Experiments and Refinement sections" src="../_images/sum_refinement.png" /></p>
 <ul class="simple">
-<li><p><strong>Project information</strong>: title, description and the number of loaded experiments.</p></li>
-<li><p><strong>Sample</strong>: every parameter of the current model, as <code class="docutils literal notranslate"><span class="pre">Name</span></code>, <code class="docutils literal notranslate"><span class="pre">Value</span></code>, <code class="docutils literal notranslate"><span class="pre">Unit</span></code> and <code class="docutils literal notranslate"><span class="pre">Error</span></code>.
-The <code class="docutils literal notranslate"><span class="pre">Error</span></code> column shows the uncertainty determined by the fit. Parameters that were not
-fitted (fixed parameters, and everything before the first fit) have no uncertainty, so
-their <code class="docutils literal notranslate"><span class="pre">Error</span></code> cell is left <strong>empty</strong>.</p></li>
-<li><p><strong>Experiments</strong>: one row per measured dataset, with its q-range, number of points and
-resolution function. A polarized experiment contributes one row per measured spin
-channel, named after the channel (<code class="docutils literal notranslate"><span class="pre">pp</span></code>, <code class="docutils literal notranslate"><span class="pre">pm</span></code>, <code class="docutils literal notranslate"><span class="pre">mp</span></code>, <code class="docutils literal notranslate"><span class="pre">mm</span></code>).</p></li>
-<li><p><strong>Refinement</strong>: calculation engine, minimizer, goodness of fit, and the number of total,
-free, fixed and constrained parameters.</p></li>
+<li><p><strong>Experiment datablock</strong>: the name of the experiment. A name longer than 20 characters is
+cut short; hover over it to see all of it.</p></li>
+<li><p><strong>Measured intensity range</strong>: the smallest and largest measured reflectivity, not the
+<code class="docutils literal notranslate"><span class="pre">q</span></code> range.</p></li>
+<li><p><strong>No. of data points</strong>.</p></li>
+<li><p><strong>Resolution function</strong>: <code class="docutils literal notranslate"><span class="pre">Pointwise</span></code> when the file has a resolution column,
+<code class="docutils literal notranslate"><span class="pre">PercentageFwhm</span></code> with its percentage for a constant resolution, or <code class="docutils literal notranslate"><span class="pre">LinearSpline</span></code>.</p></li>
 </ul>
-<p>Long experiment names are truncated in the table; hover over one to see the full name.</p>
+<p>A polarised experiment has one block per measured spin channel, named like
+<code class="docutils literal notranslate"><span class="pre">Polarized</span> <span class="pre">experiment</span> <span class="pre">0</span> <span class="pre">(pp)</span></code>; see <a class="reference internal" href="polarized_data.html"><span class="std std-doc">polarised data</span></a>.</p>
+<p><strong>Refinement</strong> describes the last fit:</p>
+<ul class="simple">
+<li><p><strong>Calculation engine</strong> and <strong>Minimization engine</strong>, each a link to its documentation.
+The minimiser is the one the last fit used, with the version of its package.</p></li>
+<li><p><strong>Goodness-of-fit: reduced χ²</strong> of that fit, over all fitted datasets. It is <code class="docutils literal notranslate"><span class="pre">N/A</span></code> before
+the first fit.</p></li>
+<li><p><strong>No. of free parameters in the fit</strong>: the parameters that fit varied. <code class="docutils literal notranslate"><span class="pre">N/A</span></code> before the
+first fit, or when the last fit did not finish.</p></li>
+<li><p><strong>No. of parameters</strong>, and how many of them are <strong>free</strong>, <strong>fixed</strong> and
+<strong>constraints</strong>, counted over all models as the project stands now. A constraint is a
+parameter calculated from others, either by a constraint you set or by the app, such as
+<code class="docutils literal notranslate"><span class="pre">total_thickness</span></code>. It is neither free nor fixed.</p></li>
+</ul>
+<p>With more than one model, the report ends with an <strong>All Samples</strong> table: the index, name,
+number of assemblies and layers of each model, and the model it is a contrast of.</p>
 </section>
 <section id="export-summary">
 <h2>Export summary<a class="headerlink" href="#export-summary" title="Link to this heading">#</a></h2>
-<p>The <strong>Export summary</strong> group in the sidebar writes the report to disk.</p>
+<p>The <strong>Export summary</strong> group saves the report.</p>
 <ul class="simple">
-<li><p><strong>Name</strong>: the file name, without extension.</p></li>
-<li><p><strong>Format</strong>: <code class="docutils literal notranslate"><span class="pre">HTML</span></code> or <code class="docutils literal notranslate"><span class="pre">PDF</span></code>. The HTML export embeds interactive plotly charts; the PDF
-export embeds static images of the same charts, because the PDF converter cannot run the
-JavaScript behind the interactive ones.</p></li>
-<li><p><strong>Location</strong>: the full output path. Use the folder icon to pick a different directory. The default location is the project home directory.</p></li>
-<li><p><strong>Save</strong>: writes the file and confirms the result in a dialog.</p></li>
+<li><p><strong>Name</strong>: the file name, without extension. The default is <code class="docutils literal notranslate"><span class="pre">summary</span></code>.</p></li>
+<li><p><strong>Format</strong>: <code class="docutils literal notranslate"><span class="pre">HTML</span></code> or <code class="docutils literal notranslate"><span class="pre">PDF</span></code>.</p></li>
+<li><p><strong>Location</strong>: the full path of the file, without the extension, which the app adds. The
+default is the project folder, for the example <code class="docutils literal notranslate"><span class="pre">C:\Users\&lt;you&gt;\Polymer</span> <span class="pre">film</span> <span class="pre">on</span> <span class="pre">silicon</span></code>.
+The folder icon picks another folder and keeps the name. The folder is created if it does
+not exist.</p></li>
+<li><p><strong>Save</strong> writes the file. The <strong>Save confirmation</strong> dialog then shows the path as a link
+you can click to open the file.</p></li>
 </ul>
+<p>Both formats contain the report and two figures, the SLD profile of every model and the
+measured and calculated reflectivity:</p>
+<ul class="simple">
+<li><p><strong>HTML</strong>: the figures are interactive plotly charts. You can zoom, pan, read values by
+hovering, and hide a dataset by clicking its legend entry. The plotly library is stored in
+the file itself, so the report opens without an internet connection; this makes the file
+about 5 MB.</p></li>
+<li><p><strong>PDF</strong>: the figures are static images, because the PDF converter cannot run the
+interactive charts. They follow the report. The app also leaves the two images,
+<code class="docutils literal notranslate"><span class="pre">sld_plot.jpg</span></code> and <code class="docutils literal notranslate"><span class="pre">fit_experiment_plot.jpg</span></code>, in the project folder, even when the PDF is
+saved somewhere else. The PDF has no <strong>All Samples</strong> table.</p></li>
+</ul>
+<p>The reflectivity figure draws each dataset of the last fit with the curve it was fitted to,
+or every loaded dataset when there has been no fit. A polarised experiment is drawn with one
+colour per spin channel. With more than one experiment, each is shifted up by a factor of
+10 from the one before, and its legend entry says by how much, e.g. <code class="docutils literal notranslate"><span class="pre">(×10)</span></code>.</p>
 </section>
 <section id="export-plots">
 <h2>Export plots<a class="headerlink" href="#export-plots" title="Link to this heading">#</a></h2>
-<p>The <strong>Export plots</strong> group saves the reflectivity and SLD charts as a two-panel matplotlib
-figure. Both panels are drawn from the current project: the measured data with its error
-bars, the calculated curve for each spin channel, and the SLD profile of every model.</p>
+<p>The <strong>Export plots</strong> group draws the reflectivity and the SLD profile with matplotlib, as
+one figure with two panels:</p>
+<p><img alt="The figure saved by Export plots" src="../_images/sum_plots.png" /></p>
 <ul class="simple">
-<li><p><strong>Open in matplotlib</strong>: opens the figure in an interactive matplotlib window without
-writing anything to disk. Useful for a quick look, and for matplotlib’s own zoom, pan and
-save-image tools.</p></li>
-<li><p><strong>Name</strong>: the figure file name, without extension.</p></li>
+<li><p>The left panel shows the measured data with error bars and the calculated curve of each
+experiment, or of each spin channel of a polarised experiment. With more than one
+experiment, each is shifted up by a factor of 10 from the one before. Without experiments,
+it shows the calculated curve of each model.</p></li>
+<li><p>The right panel shows the SLD profile of each model. With several models, each profile is
+shifted up by 10 × 10⁻⁶ Å⁻² from the one before.</p></li>
+<li><p>The shifts are not marked in the legend, and only the reflectivity panel has a legend.</p></li>
+</ul>
+<p>The controls:</p>
+<ul class="simple">
+<li><p><strong>Open in matplotlib</strong> opens the figure in a matplotlib window without saving it. Use it
+for a quick look, or for matplotlib’s own zoom, pan and save tools.</p></li>
+<li><p><strong>Name</strong>: the file name, without extension. The default is <code class="docutils literal notranslate"><span class="pre">plots</span></code>.</p></li>
 <li><p><strong>Format</strong>: <code class="docutils literal notranslate"><span class="pre">PDF</span></code>, <code class="docutils literal notranslate"><span class="pre">PNG</span></code>, <code class="docutils literal notranslate"><span class="pre">SVG</span></code> or <code class="docutils literal notranslate"><span class="pre">PICKLE</span></code> (see below).</p></li>
-<li><p><strong>Location</strong>: the full output path, extension included. Use the folder icon to pick a
-different directory.</p></li>
-<li><p><strong>Width (cm)</strong> / <strong>Height (cm)</strong>: the size of the saved figure. Images are written at
-600 dpi.</p></li>
-<li><p><strong>Save plot</strong>: writes the figure and confirms the result in a dialog.</p></li>
+<li><p><strong>Location</strong>: the full path of the file, with the extension of the chosen format. The
+default is the project folder. The folder icon picks another folder.</p></li>
+<li><p><strong>Width (cm)</strong> and <strong>Height (cm)</strong>: the size of the figure, 16 × 12 cm by default. Images
+are saved at 600 dpi.</p></li>
+<li><p><strong>Save plot</strong> writes the file and shows the <strong>Save confirmation</strong> dialog.</p></li>
 </ul>
 <section id="saving-charts-as-matplotlib-objects">
 <h3>Saving charts as matplotlib objects<a class="headerlink" href="#saving-charts-as-matplotlib-objects" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">PDF</span></code>, <code class="docutils literal notranslate"><span class="pre">PNG</span></code> and <code class="docutils literal notranslate"><span class="pre">SVG</span></code> are rendered images: what you see is all you get. Choosing <strong>PICKLE</strong>
-instead writes the live matplotlib <code class="docutils literal notranslate"><span class="pre">Figure</span></code> object itself, as a <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> file, so the chart
-can be reopened and reworked in any Python session:</p>
+<p><code class="docutils literal notranslate"><span class="pre">PDF</span></code>, <code class="docutils literal notranslate"><span class="pre">PNG</span></code> and <code class="docutils literal notranslate"><span class="pre">SVG</span></code> are finished images, so the chart can no longer be edited. <strong>PICKLE</strong>
+saves the matplotlib <code class="docutils literal notranslate"><span class="pre">Figure</span></code> object itself, as a <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> file, which you can open and
+change in any Python session:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
@@ -404,18 +470,18 @@ can be reopened and reworked in any Python session:</p>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>The figure comes back attached to <code class="docutils literal notranslate"><span class="pre">pyplot</span></code>, with its axes, artists, scales and data intact.
-That makes it the format to pick when the chart is a starting point rather than a final
-result - for example to</p>
+<p>The loaded figure belongs to <code class="docutils literal notranslate"><span class="pre">pyplot</span></code> again, with its axes, curves, scales and data intact.
+Choose this format when you want to keep working on the chart, for example to:</p>
 <ul class="simple">
-<li><p>restyle it for a paper or a talk (colors, fonts, legend, axis limits),</p></li>
+<li><p>restyle it for a paper or a talk (colours, fonts, legend, axis limits),</p></li>
 <li><p>add curves from another source to the same axes,</p></li>
-<li><p>read the plotted values back out of the artists, e.g.
-<code class="docutils literal notranslate"><span class="pre">figure.axes[0].lines[0].get_xydata()</span></code>,</p></li>
-<li><p>and re-export it to any image format afterwards with <code class="docutils literal notranslate"><span class="pre">figure.savefig(...)</span></code>.</p></li>
+<li><p>read the plotted values back; with one experiment,
+<code class="docutils literal notranslate"><span class="pre">figure.axes[0].lines[0].get_xydata()</span></code> gives the measured points and <code class="docutils literal notranslate"><span class="pre">lines[1]</span></code> the
+calculated curve,</p></li>
+<li><p>save it in any image format later with <code class="docutils literal notranslate"><span class="pre">figure.savefig(...)</span></code>.</p></li>
 </ul>
-<p>The file is written with the standard library <code class="docutils literal notranslate"><span class="pre">pickle</span></code> module, so reading it back requires
-matplotlib to be installed - and, as with any pickle, only load files you trust.</p>
+<p>The file is written with Python’s standard <code class="docutils literal notranslate"><span class="pre">pickle</span></code> module; reading it needs matplotlib
+installed. As with any pickle file, only open files you trust.</p>
 </section>
 </section>
 </section>
