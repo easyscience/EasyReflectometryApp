@@ -749,67 +749,71 @@ class Plotting1d(QObject):
         if self._residual_range_cache is not None:
             return self._residual_range_cache
 
-        min_x, max_x = float('inf'), float('-inf')
+        min_x, max_x = self._residual_analysis_x_range()
         min_y, max_y = float('inf'), float('-inf')
-
-        try:
-            analysis_min_x, analysis_max_x = self._get_all_models_sample_range()[0:2]
-            if analysis_min_x != float('inf') and analysis_max_x != float('-inf'):
-                min_x = analysis_min_x
-                max_x = analysis_max_x
-        except Exception as e:
-            console.debug(f'Error getting analysis x range for residuals: {e}')
-
-        try:
-            if self.is_multi_experiment_mode:
-                indices = self._selection.indices
-            else:
-                indices = [self._project_lib.current_experiment_index]
-
-            for exp_idx in indices:
-                try:
-                    # A polarized experiment draws one residual curve per visible
-                    # spin channel (see ResidualsView.qml); the range must cover
-                    # every one of them, not just the flattened first channel.
-                    experiment = self._project_lib.experimental_data_for_model_at_index(exp_idx)
-                    channels = [
-                        channel for channel in experiment_channel_values(experiment)
-                        if channel in self._visible_channels
-                    ]
-                    for channel in channels or ['']:
-                        aligned = self._get_aligned_analysis_values(exp_idx, channel)
-                        for item in aligned:
-                            if not item['has_calculated']:
-                                # No cross-section to compare against: ResidualsView
-                                # does not draw a point here either.
-                                continue
-                            q = item['q']
-                            residual = self._compute_residual(
-                                item['calculated'], item['measured'], item['sigma'])
-                            if min_x == float('inf'):
-                                min_x = q
-                            else:
-                                min_x = min(min_x, q)
-                            if max_x == float('-inf'):
-                                max_x = q
-                            else:
-                                max_x = max(max_x, q)
-                            min_y = min(min_y, residual)
-                            max_y = max(max_y, residual)
-                except Exception as e:
-                    console.debug(f'Residual range error for experiment {exp_idx}: {e}')
-                    continue
-        except Exception as e:
-            console.debug(f'Error computing residual range: {e}')
+        for q, residual in self._residual_points():
+            min_x, max_x = min(min_x, q), max(max_x, q)
+            min_y, max_y = min(min_y, residual), max(max_y, residual)
 
         if min_x == float('inf'):
-            result = (0.0, 1.0, -1.0, 1.0)
+            min_x, max_x = 0.0, 1.0
+        if min_y == float('inf'):
+            # No residual to draw (no experiment, or none with a calculated curve). The x-range
+            # can still come from the models; a margin around ±inf would make the y-range NaN.
+            result = (min_x, max_x, -1.0, 1.0)
         else:
             y_margin = max(abs(min_y), abs(max_y)) * 0.10 or 0.1
             result = (min_x, max_x, min_y - y_margin, max_y + y_margin)
 
         self._residual_range_cache = result
         return result
+
+    def _residual_analysis_x_range(self) -> tuple:
+        """``(min_x, max_x)`` of the analysis chart, or ``(inf, -inf)`` when it has none."""
+        no_range = float('inf'), float('-inf')
+        try:
+            min_x, max_x = self._get_all_models_sample_range()[0:2]
+        except Exception as e:
+            console.debug(f'Error getting analysis x range for residuals: {e}')
+            return no_range
+        return no_range if no_range[0] == min_x or no_range[1] == max_x else (min_x, max_x)
+
+    def _residual_experiment_indices(self) -> list:
+        """The experiments the residual chart shows: the selection, or the current one."""
+        if self.is_multi_experiment_mode:
+            return self._selection.indices
+        return [self._project_lib.current_experiment_index]
+
+    def _residual_points(self):
+        """``(q, residual)`` of every point the residual chart draws, over all its experiments.
+
+        An experiment that fails is logged and left out; the others still count.
+        """
+        try:
+            indices = self._residual_experiment_indices()
+        except Exception as e:
+            console.debug(f'Error computing residual range: {e}')
+            return
+        for exp_idx in indices:
+            try:
+                yield from self._experiment_residual_points(exp_idx)
+            except Exception as e:
+                console.debug(f'Residual range error for experiment {exp_idx}: {e}')
+
+    def _experiment_residual_points(self, exp_idx: int):
+        """``(q, residual)`` of one experiment's points, for every visible spin channel.
+
+        A polarized experiment draws one residual curve per visible spin channel (see
+        ResidualsView.qml); the range must cover every one of them, not just the flattened
+        first channel. Points without a calculated value are left out: ResidualsView does
+        not draw them either.
+        """
+        experiment = self._project_lib.experimental_data_for_model_at_index(exp_idx)
+        channels = [channel for channel in experiment_channel_values(experiment) if channel in self._visible_channels]
+        for channel in channels or ['']:
+            for item in self._get_aligned_analysis_values(exp_idx, channel):
+                if item['has_calculated']:
+                    yield item['q'], self._compute_residual(item['calculated'], item['measured'], item['sigma'])
 
     @Property(float, notify=sampleChartRangesChanged)
     def residualMinX(self) -> float:

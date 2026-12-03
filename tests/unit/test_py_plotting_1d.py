@@ -602,6 +602,15 @@ class TestGetResidualRange:
         rng = p._get_residual_range()
         assert rng == (0.0, 1.0, -1.0, 1.0)
 
+    def test_models_without_experiment_keep_x_range_and_default_y_range(self):
+        # The models give the x-range, but no experiment gives a residual: the y-range
+        # must fall back to [-1, 1], not become NaN from a margin around ±inf.
+        proj = MagicMock()
+        proj.experimental_data_for_model_at_index.side_effect = RuntimeError('no data')
+        p = _make_plotting_stub(proj)
+        p._get_all_models_sample_range = lambda: (0.0, 0.3, 1e-6, 1.0)
+        assert p._get_residual_range() == (0.0, 0.3, -1.0, 1.0)
+
     def test_x_range_matches_q_domain(self):
         q = np.array([0.05, 0.10, 0.20])
         r_exp = np.array([1e-1, 1e-2, 1e-3])

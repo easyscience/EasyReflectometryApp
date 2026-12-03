@@ -72,6 +72,10 @@ _GLOBAL_SYMBOLS: Dict[str, Any] = {
 # bound rows ("≥ 10"), the pre-constraint state used by Remove, and display texts.
 APP_CONSTRAINTS_INFO_KEY = 'app_constraints'
 
+# The actions of a ``Project.plan_link`` row the user may tie or skip; any other action
+# ('skip', 'conflict', ...) is decided by the library and only shown.
+LINKABLE_ACTIONS = ('tie', 'undecided')
+
 
 class Sample(QObject):
     materialsTableChanged = Signal()
@@ -1159,21 +1163,67 @@ class Sample(QObject):
         relation_operator: str,
         expression: str,
     ) -> dict[str, Any]:
+        """The instruction for constraining parameter `dependent_index` to ``<relation> <expression>``.
+
+        One of four kinds, by relation and by whether the expression references parameters:
+
+        ========  ==========================  ======================================
+        relation  references parameters       instruction
+        ========  ==========================  ======================================
+        ``=``     yes                         ``dynamic``: the parameter follows it
+        ``=``     no                          ``static``: the parameter is pinned
+        ``>/<``   yes                         an inequality (a fit penalty)
+        ``>/<``   no                          ``lower_bound`` / ``upper_bound``
+        ========  ==========================  ======================================
+
+        :raises: ``ValueError``, ``NameError``, ``SyntaxError``, ``TypeError`` or
+            ``RuntimeError``, with a message for the user, when it cannot be applied.
+        """
         independent_entries = self._constrainable_parameter_entries()
-        if dependent_index < 0 or dependent_index >= len(independent_entries):
+        if not 0 <= dependent_index < len(independent_entries):
             raise ValueError('Select a dependent parameter before defining a constraint.')
+        dependent_entry = independent_entries[dependent_index]
 
         relation = self._sanitize_relation(relation_operator)
         expression_text = expression.strip()
         if not expression_text:
             raise ValueError('Expression cannot be empty.')
 
-        context, alias_lookup, display_lookup = self._build_constraint_context()
+        _context, alias_lookup, display_lookup = self._build_constraint_context()
         dependency_map = self._extract_dependency_map(expression_text, alias_lookup)
+        evaluation_result = self._evaluate_for_instruction(expression_text, relation, dependency_map, alias_lookup)
+        pretty_expression = display_expression(expression_text, display_lookup)
 
+        if relation == '=' and dependency_map:
+            return self._dynamic_instruction(
+                dependent_entry['object'], evaluation_result, expression_text, dependency_map, pretty_expression
+            )
+        if relation == '=':
+            return self._static_instruction(dependent_entry['object'], evaluation_result)
+        if dependency_map:
+            # Cross-parameter inequality: a fit penalty (BUMPS engines only),
+            # not a bound on the parameter itself.
+            return self._prepare_inequality_instruction(
+                dependent_entry=dependent_entry,
+                relation=relation,
+                expression_text=expression_text,
+                dependency_map=dependency_map,
+                pretty_expression=pretty_expression,
+            )
+        mode = 'lower_bound' if relation == '>' else 'upper_bound'
+        return self._value_instruction(mode, self._to_float(evaluation_result), relation)
+
+    def _evaluate_for_instruction(
+        self,
+        expression_text: str,
+        relation: str,
+        dependency_map: Dict[str, Any],
+        alias_lookup: Dict[str, DescriptorNumber],
+    ) -> DescriptorNumber | numbers.Number:
+        """The value of `expression_text`, raising errors whose message is fit to show the user."""
         try:
             # Pass all available aliases so validation can check any parameter reference
-            evaluation_result = self._evaluate_constraint_expression(expression_text, dependency_map, all_aliases=alias_lookup)
+            return self._evaluate_constraint_expression(expression_text, dependency_map, all_aliases=alias_lookup)
         except NameError as error:
             raise NameError(str(error).split('\n')[-1]) from None
         except SyntaxError as error:
@@ -1191,67 +1241,56 @@ class Sample(QObject):
             if relation == '=' or not dependency_map:
                 raise RuntimeError(str(error)) from None
             try:
-                evaluation_result = self._evaluate_constraint_expression_numeric(
-                    expression_text, all_aliases=alias_lookup
-                )
+                return self._evaluate_constraint_expression_numeric(expression_text, all_aliases=alias_lookup)
             except Exception:
                 # Report the original, unit-aware error: it names the actual
                 # conflict instead of the fallback's symptom.
                 raise RuntimeError(str(error)) from None
 
-        pretty_expression = display_expression(expression_text, display_lookup)
-
-        if relation == '=':
-            if dependency_map:
-                if not isinstance(evaluation_result, DescriptorNumber):
-                    raise TypeError('Expressions referencing parameters must evaluate to a parameter quantity.')
-                # The dependent would take the expression's unit (e.g. a thickness in 1/Å^2),
-                # which breaks every calculation using it and the project's next load.
-                dependent_unit = str(independent_entries[dependent_index]['object'].unit)
-                result_unit = str(evaluation_result.unit)
-                if result_unit != dependent_unit:
-                    raise ValueError(
-                        f"Incompatible units: the parameter is in '{dependent_unit}', the expression in '{result_unit}'."
-                    )
-                return {
-                    'mode': 'dynamic',
-                    'expression': expression_text,
-                    'dependency_map': dependency_map,
-                    'pretty_expression': pretty_expression,
-                    'relation': relation,
-                }
-            numeric_value = self._to_float(evaluation_result)
-            # The value setter clamps to the bounds: "= 100" on a parameter with max 50 would
-            # report success and pin the parameter at 50, with a row that does not describe it.
-            dependent_obj = independent_entries[dependent_index]['object']
-            lower = getattr(dependent_obj, 'min', None)
-            upper = getattr(dependent_obj, 'max', None)
-            if lower is not None and upper is not None and not float(lower) <= numeric_value <= float(upper):
-                raise ValueError(
-                    f'The value {self._format_numeric(numeric_value)} is outside the parameter bounds '
-                    f'[{self._format_numeric(float(lower))}, {self._format_numeric(float(upper))}]. '
-                    'Widen the bounds first, or choose a value within them.'
-                )
-            return {
-                'mode': 'static',
-                'value': numeric_value,
-                'pretty_expression': self._format_numeric(numeric_value),
-                'relation': relation,
-            }
-
-        if dependency_map:
-            # Cross-parameter inequality: a fit penalty (BUMPS engines only),
-            # not a bound on the parameter itself.
-            return self._prepare_inequality_instruction(
-                dependent_entry=independent_entries[dependent_index],
-                relation=relation,
-                expression_text=expression_text,
-                dependency_map=dependency_map,
-                pretty_expression=pretty_expression,
+    def _dynamic_instruction(
+        self,
+        dependent: Any,
+        evaluation_result: Any,
+        expression_text: str,
+        dependency_map: Dict[str, Any],
+        pretty_expression: str,
+    ) -> dict[str, Any]:
+        """``= <expression over parameters>``: the dependent follows the expression."""
+        if not isinstance(evaluation_result, DescriptorNumber):
+            raise TypeError('Expressions referencing parameters must evaluate to a parameter quantity.')
+        # The dependent would take the expression's unit (e.g. a thickness in 1/Å^2),
+        # which breaks every calculation using it and the project's next load.
+        dependent_unit = str(dependent.unit)
+        result_unit = str(evaluation_result.unit)
+        if result_unit != dependent_unit:
+            raise ValueError(
+                f"Incompatible units: the parameter is in '{dependent_unit}', the expression in '{result_unit}'."
             )
+        return {
+            'mode': 'dynamic',
+            'expression': expression_text,
+            'dependency_map': dependency_map,
+            'pretty_expression': pretty_expression,
+            'relation': '=',
+        }
 
+    def _static_instruction(self, dependent: Any, evaluation_result: Any) -> dict[str, Any]:
+        """``= <number>``: the dependent is pinned to the value, which must be within its bounds."""
         numeric_value = self._to_float(evaluation_result)
-        mode = 'lower_bound' if relation == '>' else 'upper_bound'
+        # The value setter clamps to the bounds: "= 100" on a parameter with max 50 would
+        # report success and pin the parameter at 50, with a row that does not describe it.
+        lower = getattr(dependent, 'min', None)
+        upper = getattr(dependent, 'max', None)
+        if lower is not None and upper is not None and not float(lower) <= numeric_value <= float(upper):
+            raise ValueError(
+                f'The value {self._format_numeric(numeric_value)} is outside the parameter bounds '
+                f'[{self._format_numeric(float(lower))}, {self._format_numeric(float(upper))}]. '
+                'Widen the bounds first, or choose a value within them.'
+            )
+        return self._value_instruction('static', numeric_value, '=')
+
+    def _value_instruction(self, mode: str, numeric_value: float, relation: str) -> dict[str, Any]:
+        """An instruction holding a plain number: a pinned value or a bound."""
         return {
             'mode': mode,
             'value': numeric_value,
@@ -2123,7 +2162,7 @@ class Sample(QObject):
                 # The library sees a pinned parameter as independent and would tie it, leaving
                 # it dependent and still marked as pinned. Before pins were app-side it skipped
                 # them as derived; keep that.
-                if row.action in ('tie', 'undecided') and getattr(row.follower, PINNED_FLAG, False):
+                if row.action in LINKABLE_ACTIONS and getattr(row.follower, PINNED_FLAG, False):
                     row.action, row.reason = 'skip', self.tr('pinned to a value')
             plans.append((follower, plan))
         return reference, plans, messages
@@ -2147,7 +2186,7 @@ class Sample(QObject):
         rows = []
         for follower, plan in plans:
             for row in plan.rows:
-                selectable = row.action in ('tie', 'undecided')
+                selectable = row.action in LINKABLE_ACTIONS
                 rows.append(
                     {
                         'key': self._link_row_key(follower, row.path),
@@ -2174,32 +2213,65 @@ class Sample(QObject):
         """
         reference, plans, messages = self._plan_model_links(model_indices, reference_index)
         if messages:
-            return {'tied': 0, 'messages': messages + ([self.tr('No model was linked.')] if reference >= 0 else [])}
+            # With a valid reference, a follower could not be planned; nothing is linked then.
+            if reference >= 0:
+                messages.append(self.tr('No model was linked.'))
+            return {'tied': 0, 'messages': messages}
+        plans = self._select_link_rows(plans, selected_keys)
+        if not plans:
+            return {'tied': 0, 'messages': [self.tr('No parameter is selected to tie.')]}
+        try:
+            records = self._apply_link_plans(plans)
+        except ValueError as error:
+            return {'tied': 0, 'messages': [str(error), self.tr('No model was linked.')]}
+        tied = sum(len(record.pairs) for record in records)
+        if tied:
+            self._emit_constraints_changed()
+        return {'tied': tied, 'messages': self._link_conflict_messages(plans)}
+
+    def _select_link_rows(self, plans: list, selected_keys: list) -> list:
+        """Tie exactly the linkable rows whose key is in `selected_keys` and skip the others.
+
+        :return: the ``(follower, plan)`` pairs that still tie at least one row.
+        """
         selected = {str(key) for key in selected_keys}
         for follower, plan in plans:
             for row in plan.rows:
-                if row.action in ('tie', 'undecided'):
-                    row.action = 'tie' if self._link_row_key(follower, row.path) in selected else 'skip'
-        plans = [(follower, plan) for follower, plan in plans if any(row.action == 'tie' for row in plan.rows)]
-        if not plans:
-            return {'tied': 0, 'messages': [self.tr('No parameter is selected to tie.')]}
-        # One action: every follower was planned first, and is linked only if all of them can be.
+                self._decide_link_row(row, self._link_row_key(follower, row.path) in selected)
+        return [(follower, plan) for follower, plan in plans if any(row.action == 'tie' for row in plan.rows)]
+
+    @staticmethod
+    def _decide_link_row(row, selected: bool) -> None:
+        """A linkable row becomes ``'tie'`` if selected, ``'skip'`` if not; other rows keep their action."""
+        if row.action in LINKABLE_ACTIONS:
+            row.action = 'tie' if selected else 'skip'
+
+    def _apply_link_plans(self, plans: list) -> list:
+        """Apply every plan as one action: all followers are linked, or none.
+
+        If a plan fails, the links already applied are undone and the ``ValueError`` is raised again.
+
+        :return: the link records, one per plan.
+        """
         records = []
         try:
             for _, plan in plans:
                 records.append(self._project_lib.apply_link(plan))
-        except ValueError as error:
+        except ValueError:
             for record in records:
                 self._project_lib.unlink(record)
-            return {'tied': 0, 'messages': [str(error), self.tr('No model was linked.')]}
+            raise
+        return records
+
+    def _link_conflict_messages(self, plans: list) -> list[str]:
+        """One message per row the library left as a conflict, naming its model and path."""
         models = self._project_lib.models
-        for follower, plan in plans:
-            conflicts = [row for row in plan.rows if row.action == 'conflict']
-            messages.extend(f"'{models[follower].name}' {row.path}: {row.reason}" for row in conflicts)
-        tied = sum(len(record.pairs) for record in records)
-        if tied:
-            self._emit_constraints_changed()
-        return {'tied': tied, 'messages': messages}
+        return [
+            f"'{models[follower].name}' {row.path}: {row.reason}"
+            for follower, plan in plans
+            for row in plan.rows
+            if row.action == 'conflict'
+        ]
 
     @Property(float, notify=qRangeChanged)
     def q_min(self) -> float:
