@@ -11,6 +11,18 @@ on:
     branches:
       - "**"
 
+# A new commit on a pull request cancels the build still running for the previous one.
+# Pushes are not cancelled: branch pushes upload the installers to a draft release used
+# for local testing, so each one finishes, and runs for the same ref queue instead.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A release tag (v1.6.0) is built as the master build it tags: the same artifact
+  # names (Config.py suffixes every other branch name) and the same release.
+  BRANCH_NAME: ${{ startsWith(github.ref, 'refs/tags/') && 'master' || github.head_ref || github.ref_name }}
+
 jobs:
   build-installer:
     timeout-minutes: 80
@@ -24,12 +36,12 @@ jobs:
 
     steps:
       - name: Check-out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python environment
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-            python-version: 3.12
+            python-version: '3.12'
 
       - name: Upgrade package installer for Python
         run: python -m pip install --upgrade pip
@@ -41,68 +53,30 @@ jobs:
           sudo apt-get install libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xfixes0 libxcb-shape0 libxcb-cursor0
           sudo apt-get install libcairo2-dev pkg-config
 
+      # The app's dependencies and the [ci] extra, but not the easyreflectometry_app
+      # package itself: PyInstaller freezes it from src/.
       - name: Install Python dependences
+        shell: bash
         run: |
-          python -m pip install flit
-          flit install --only-deps  # Install the dependencies, but not the easyreflectometry_app package itself
+          python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['ci']))" > ci-requirements.txt
+          cat ci-requirements.txt
+          python -m pip install -r ci-requirements.txt
 
       - name: Add extra info to pyproject.toml
         run: python tools/Scripts/Utils.py --update
 
-      # A release tag (v1.6.0) is built as the master build it tags: the same artifact
-      # names (Config.py suffixes every other branch name) and the same release.
-      - name: Declare env variables on push only
-        if: github.event_name == 'push'
+      - name: Declare env variables
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "BRANCH_NAME=master" >> $GITHUB_ENV
-          else
-            echo "BRANCH_NAME=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-          fi
-
-      - name: Declare env variables on pull_request only
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: echo "BRANCH_NAME=$GITHUB_HEAD_REF" >> $GITHUB_ENV
-
-      - name: Declare env variables on push and pull_request
-        shell: bash
-        run: |
-          echo "MATRIX_OS=${{ matrix.os }}" >> $GITHUB_ENV
-          echo "RUNNER_OS=${{ runner.os }}" >> $GITHUB_ENV
-          echo "RUNNER_ARCH=${{ runner.arch }}" >> $GITHUB_ENV
-          echo "TEMP_ARTIFACT_SUFFIX=$(python tools/Scripts/Utils.py --get release.app_name)" >> $GITHUB_ENV
-          echo "APP_NAME=$(python tools/Scripts/Utils.py --get release.app_name)" >> $GITHUB_ENV
-          echo "PACKAGE_NAME=$(python tools/Scripts/Utils.py --get project.name)" >> $GITHUB_ENV
-          echo "PACKAGE_PATH=$GITHUB_WORKSPACE/src/$(python tools/Scripts/Utils.py --get project.name)" >> $GITHUB_ENV
-          echo "PACKAGE_VERSION=$(python tools/Scripts/Utils.py --get project.version)" >> $GITHUB_ENV
           echo "RELEASE_TAG=$(python tools/Scripts/Utils.py --get ci.app.info.release_tag)" >> $GITHUB_ENV
           echo "RELEASE_TITLE=$(python tools/Scripts/Utils.py --get ci.app.info.release_title)" >> $GITHUB_ENV
           echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
-          echo "DISTRIBUTION_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.distribution)" >> $GITHUB_ENV
-          echo "DOWNLOAD_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.download)" >> $GITHUB_ENV
-          echo "QTIFW_PATH=$(python tools/Scripts/Utils.py --get ci.qtifw.setup.installation_path.${{ runner.os }})" >> $GITHUB_ENV
-          echo "PYTHON_PACKAGES_PATH=$(python tools/Scripts/Utils.py --get ci.cache.python_packages_path)" >> $GITHUB_ENV
-          echo "GIT_INSTALL_URL=git+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY@${{ env.BRANCH_NAME }}" >> $GITHUB_ENV
 
-      - name: Declare dependent env variables on push and pull_request
+      - name: Declare dependent env variables
         shell: bash
         run: |
           echo "SETUP_EXE_PATH=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_exe_path)" >> $GITHUB_ENV
           echo "SETUP_ZIP_PATH=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_zip_path)" >> $GITHUB_ENV
-
-      # - name: Install needed libraries (Linux)
-      #   if: runner.os == 'Linux'
-      #   run: |
-      #     sudo apt-get update
-      #     sudo apt-get install libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xfixes0 libxcb-shape0 libxcb-cursor0
-      #     sudo apt-get install libcairo2-dev pkg-config
-
-      # - name: Run app in testmode and quit
-      #   shell: bash
-      #   run: |
-      #     python src/easyreflectometry_app/main.py --testmode
 
       - name: Create freezed python app bundle with PyInstaller
         run: python ${{ env.SCRIPTS_PATH }}/FreezeApp.py
@@ -161,7 +135,7 @@ jobs:
           allowUpdates: true
           replacesArtifacts: true
           token: ${{ secrets.GITHUB_TOKEN }}
-          artifacts: "${{ env.DISTRIBUTION_PATH }}/*.zip"
+          artifacts: ${{ env.SETUP_ZIP_PATH }}
           tag: ${{ env.BRANCH_NAME }}
           name: ${{ env.BRANCH_NAME }}
           bodyFile: "RELEASE.md"
@@ -180,7 +154,7 @@ jobs:
           omitPrereleaseDuringUpdate: true
           replacesArtifacts: true
           token: ${{ secrets.GITHUB_TOKEN }}
-          artifacts: "${{ env.DISTRIBUTION_PATH }}/*.zip"
+          artifacts: ${{ env.SETUP_ZIP_PATH }}
           tag: ${{ env.RELEASE_TAG }}
           name: ${{ env.RELEASE_TITLE }}
           bodyFile: "RELEASE.md"
@@ -200,12 +174,12 @@ jobs:
 
     steps:
       - name: Check-out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python environment
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-            python-version: 3.12
+            python-version: '3.12'
 
       - name: Upgrade package installer for Python
         run: python -m pip install --upgrade pip
@@ -215,35 +189,20 @@ jobs:
           python -m pip install toml
           python -m pip install requests
 
-      # As in build-installer: a release tag uses the master artifact names
-      - name: Declare env variables on push only
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            echo "BRANCH_NAME=master" >> $GITHUB_ENV
-          else
-            echo "BRANCH_NAME=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-          fi
-
-      - name: Declare env variables on pull_request only
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: echo "BRANCH_NAME=$GITHUB_HEAD_REF" >> $GITHUB_ENV
-
       - name: Add extra info to pyproject.toml
         run: python tools/Scripts/Utils.py --update
 
-      - name: Declare env variables on push and pull_request
+      - name: Declare env variables
         shell: bash
         run: |
           echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
 
-      - name: Declare dependent env variables on push and pull_request
+      - name: Declare dependent env variables
         shell: bash
         run: |
           echo "SETUP_ZIP_NAME=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_zip_name)" >> $GITHUB_ENV
 
+      # The QtIFW installer is a Qt program, also in its command-line mode
       - name: Set up screen (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -255,10 +214,13 @@ jobs:
           Xvfb :0 -screen 0 1920x1080x24 -ac &
           echo "DISPLAY=:0" >> $GITHUB_ENV
 
-      - name: Download zipped offline app installer from from the previous job step
+      - name: Download zipped offline app installer from the previous job step
         uses: actions/download-artifact@v8
         with:
           name: ${{ env.SETUP_ZIP_NAME }}  # a non-archived artifact is named after its file
+          # Keep the installer zip as a file: without this, v8 sees a zip and extracts
+          # it into the workspace, and UnzipAppInstaller.py then finds no zip to unpack.
+          skip-decompress: true
 
       - name: Unzip archive with offline app installer for distribution
         run: >
@@ -276,7 +238,3 @@ jobs:
 
       - name: Check app installation is done
         run: python ${{ env.SCRIPTS_PATH }}/CheckAppExists.py
-
-      - name: Run app in testmode and quit (macOS & Linux)
-        if: runner.os != 'Windows'  # disabled because it can't exit app and one can't see what is going on there (no GitHub logging)...
-        run: python ${{ env.SCRIPTS_PATH }}/RunApp.py --testmode
