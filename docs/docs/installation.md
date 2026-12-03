@@ -1,6 +1,7 @@
 # Installation
 
 To make the installation of EasyReflectometry as easy as possible, we prepare packaged releases for three major operating systems:
+
 - [Windows](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_windows-2022.zip)
 - [MacOS (Silicon)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_macos-15-AppleSilicon.zip)
 - [Linux (built on Ubuntu-22.04)](https://github.com/EasyScience/EasyReflectometryApp/releases/download/v1.7.0/EasyReflectometryApp_v1.7.0_ubuntu-22.04.zip)
@@ -9,6 +10,7 @@ To make the installation of EasyReflectometry as easy as possible, we prepare pa
 ## Upgrading from an earlier version
 
 Installers newer than version 1.5.0 can install over an earlier version. When the chosen folder already holds one, the installer asks whether to remove it first:
+
 - _Yes_ replaces the earlier version with the new one in the same folder.
 - _No_ keeps the earlier version; the new one is installed into a separate folder named after its version, such as `EasyReflectometryApp-1.7.0`.
 
@@ -21,11 +23,27 @@ If the relevant EasyReflectometry installation does not work on your system, the
 ## Installation from source
 
 1. Clone EasyReflectometryApp repo from GitHub
-    > git clone https://github.com/easyScience/EasyReflectometryApp
+
+    ```bash
+    git clone https://github.com/easyScience/EasyReflectometryApp
+    ```
+
 2. Go to EasyReflectometryApp directory
 3. Create miniforge conda environment with the name era_312 for EasyReflectometryApp
-    > conda create --name era_312 python=3.12
+
+    ```bash
+    conda create --name era_312 python=3.12
+    ```
+
 4. Create environment for EasyReflectometryApp and install it and its dependences using pip
-    > pip install -e .
+
+    ```bash
+    pip install -e .
+    ```
+
 5. Launch EasyReflectometry application in the created environment
-    > python src/easyreflectometry_app/main.py
+
+    ```bash
+    python src/easyreflectometry_app/main.py
+    ```
+

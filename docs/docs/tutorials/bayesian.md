@@ -9,7 +9,7 @@ This tutorial samples the *Polymer film on silicon* example, the system of
 [simple fitting](./simple_fitting.md): a polymer film on oxidised silicon, in D2O. Load it
 from the examples on the `Project` page.
 
-## 1. Fit first
+## 1. Fit first {#fit-first}
 
 On the `Analysis` page, press **Start fitting** with the default minimiser, `Bumps_lm`.
 The fit takes a few seconds.
@@ -17,7 +17,7 @@ The fit takes a few seconds.
 The sampler's chains start close to the current parameter values (see **Initializer**
 below). Starting them at the best fit means less burn-in is spent walking towards it.
 
-## 2. Choose the sampler and its settings
+## 2. Choose the sampler and its settings {#choose-the-sampler-and-its-settings}
 
 Open `Extra controls` › `Minimization method` and choose **BUMPS-DREAM (Bayesian)**, the
 first entry of the **Minimizer** drop-down. **Tolerance** and **Max evaluations** are
@@ -54,7 +54,7 @@ laptop. For this tutorial, set
 That is 40 chains and about 40000 evaluations, which took 20 minutes on a laptop. Fewer
 chains with a longer burn-in converge better for the same cost than the reverse.
 
-## 3. Run the sampler
+## 3. Run the sampler {#run-the-sampler}
 
 With the Bayesian minimiser selected, the button below the sidebar (on both the
 `Basic controls` and the `Extra controls` tabs) reads **Start sampling** instead of
@@ -76,7 +76,7 @@ sampler has stopped, so an old run cannot write into the parameters of the next 
 Nothing from a cancelled run is kept: a dialog titled *Cancelled* says so, and the
 parameters keep their previous values.
 
-## 4. Read the results
+## 4. Read the results {#read-the-results}
 
 When the run finishes, a dialog lists the number of posterior draws and the sampled
 parameters. Close it to see the results.
@@ -120,11 +120,11 @@ data fix a combination of the two better than either alone.
 
 Each view except **Diagnostics** has a **Save** button that saves the plot to disk.
 
-```{note}
-The **Marginals**, **Corner Plot** and **Traces** views are interactive `plotly` plots.
-`plotly` is installed with the app; if it is missing, these views say so and show the
-install command. The rest of the app works as usual.
-```
+!!! note
+
+    The **Marginals**, **Corner Plot** and **Traces** views are interactive `plotly` plots.
+    `plotly` is installed with the app; if it is missing, these views say so and show the
+    install command. The rest of the app works as usual.
 
 ### Diagnostics
 

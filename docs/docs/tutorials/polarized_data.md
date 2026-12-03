@@ -55,14 +55,14 @@ project, the dialog also warns you: the channels will load and be drawn, but the
 modelled until the sample has magnetic layers and the engine is `refl1d`. See
 [magnetic layers](./magnetism.md).
 
-```{note}
-Each channel keeps the resolution of its own file. The fit, the per-channel curves on the
-`Analysis` page and the report all smear a channel with its measured resolution. When the
-model has no other experiment yet, the first loaded channel, in the order `pp`, `pm`, `mp`,
-`mm`, sets the **Background** and **Resolution** in the **Instrumental parameters** group.
-The resolution field shows `Spline` when that file has a resolution column; see
-*Resolution of the data* in [loading experimental data](./load_data.md).
-```
+!!! note
+
+    Each channel keeps the resolution of its own file. The fit, the per-channel curves on the
+    `Analysis` page and the report all smear a channel with its measured resolution. When the
+    model has no other experiment yet, the first loaded channel, in the order `pp`, `pm`, `mp`,
+    `mm`, sets the **Background** and **Resolution** in the **Instrumental parameters** group.
+    The resolution field shows `Spline` when that file has a resolution column; see
+    *Resolution of the data* in [loading experimental data](./load_data.md).
 
 The new experiment takes its name from the ORSO title of the first file. Files without a
 title, like the iron files, give `Polarized experiment` followed by a number.

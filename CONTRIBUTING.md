@@ -44,8 +44,14 @@ Before opening a pull request:
   ruff check src tests
   ```
 - Add a line describing the change to the `Unreleased` section of [CHANGELOG.md](./CHANGELOG.md).
-- Update the user documentation in `docs/` if the change is visible to users.
-- If you edited a `{tutorial-step}` block in `docs/src` (the interactive tutorials), regenerate
+- Update the user documentation in `docs/docs` if the change is visible to users. To preview the
+  site while you edit it, and to build and check it as CI does:
+  ```bash
+  pip install -e ".[docs]"
+  mkdocs serve -f docs/mkdocs.yml    # http://127.0.0.1:8000/
+  python tools/build_docs.py         # strict build into docs/site, then checks the Read more links
+  ```
+- If you edited a `{tutorial-step}` block in `docs/docs` (the interactive tutorials), regenerate
   the app's copy with `python tools/make_tutorials.py`; `tests/integration/test_tutorials.py` fails until
   you do. A renamed control that a tutorial points at (its `objectName`) fails the same test.
   The step format is described in the docstring of `tools/tutorial_steps.py`.

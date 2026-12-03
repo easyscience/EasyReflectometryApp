@@ -1,0 +1,131 @@
+# The user documentation of EasyReflectometryApp, published at https://docs.easyreflectometry.org
+# Layout and theme follow the documentation of reflectometry-lib, so that both sites look alike.
+#
+#   python tools/build_docs.py              build into docs/site and check it (as CI does)
+#   mkdocs serve -f docs/mkdocs.yml         preview at http://127.0.0.1:8000/
+
+# Project information
+site_name: EasyReflectometry App
+site_url: https://docs.easyreflectometry.org/
+
+# Repository
+repo_url: https://github.com/easyscience/EasyReflectometryApp
+edit_uri: edit/master/docs/docs/
+
+# Copyright
+copyright: © 2021-2026 EasyReflectometry
+
+# Released apps open tutorials/<page>.html#<heading id> (the "Read more" links of the
+# interactive tutorials), so pages are written as <page>.html, not <page>/index.html.
+use_directory_urls: false
+
+# Under --strict, a broken page link or #anchor fails the build. MkDocs reports some of these
+# as `info` by default, which --strict ignores, so every check is named here.
+validation:
+  omitted_files: warn
+  not_found: warn
+  unrecognized_links: warn
+  absolute_links: warn
+  anchors: warn
+
+# Renders the ```{tutorial}``` and ```{tutorial-step}``` blocks of the tutorial pages
+hooks:
+  - hooks/tutorial_blocks.py
+
+# Sets the theme and theme-specific configuration
+theme:
+  name: material
+  custom_dir: overrides
+  features:
+    - content.code.annotate
+    - content.code.copy # Auto generated button to copy a code block's content
+    - content.tooltips
+    - navigation.footer
+    - navigation.indexes
+    - navigation.top # Back-to-top button
+    - navigation.tracking # Anchor tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+  palette:
+    # Palette toggle for light mode
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      primary: custom
+      toggle:
+        icon: fontawesome/solid/sun
+        name: Switch to dark mode
+    # Palette toggle for dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      primary: custom
+      toggle:
+        icon: fontawesome/solid/moon
+        name: Switch to light mode
+  font:
+    text: Mulish
+    code: Roboto Mono
+  icon:
+    edit: material/file-edit-outline
+  favicon: assets/images/favicon.png
+  logo_dark_mode: assets/images/logo_dark.svg
+  logo_light_mode: assets/images/logo_light.svg
+
+# A set of key-value pairs, where the values can be any valid YAML
+# construct, that will be passed to the template
+extra:
+  generator: false # Disable `Made with Material for MkDocs` (bottom left)
+  social: # Extra icons in the bottom right corner
+    - icon: easyscience # File: overrides/.icons/easyscience.svg
+      link: https://easyscience.org
+      name: EasyScience Framework Webpage
+    - icon: easyreflectometry # File: overrides/.icons/easyreflectometry.svg
+      link: https://easyscience.github.io/reflectometry
+      name: EasyReflectometry Main Webpage
+    - icon: fontawesome/brands/github # Name as in Font Awesome
+      link: https://github.com/easyscience/EasyReflectometryApp
+      name: EasyReflectometry App Source Code on GitHub
+
+# Customization to be included by the theme
+extra_css:
+  - assets/stylesheets/extra.css
+
+# A list of extensions beyond the ones that MkDocs uses by default (meta, toc, tables, and fenced_code)
+markdown_extensions:
+  - admonition
+  - attr_list # Explicit heading ids, {#id}
+  - pymdownx.details
+  - pymdownx.highlight:
+      use_pygments: true
+      pygments_lang_class: true
+  - pymdownx.superfences
+  - toc:
+      toc_depth: 3
+
+plugins:
+  - search
+
+# Determines additional directories to watch when running mkdocs serve
+watch:
+  - hooks
+  - overrides
+  - ../tools/tutorial_steps.py
+
+# Format and layout of the global navigation for the site. tools/make_tutorials.py reads it too:
+# the app lists its interactive tutorials in this order.
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Getting started: tutorial.md
+  - Tutorials:
+      - Material and model setup: tutorials/model_def.md
+      - Loading experimental data: tutorials/load_data.md
+      - Simple fitting: tutorials/simple_fitting.md
+      - Several contrasts: tutorials/multi_contrast.md
+      - Magnetic layers: tutorials/magnetism.md
+      - Polarised data: tutorials/polarized_data.md
+      - Bayesian analysis: tutorials/bayesian.md
+      - Summary: tutorials/summary.md
+      - Demo datasets: tutorials/datasets.md
+      - Settings: tutorials/settings.md

@@ -46,7 +46,8 @@ dependencies = [
 test = [
     'pytest',
     'pytest-cov',
-    'docutils',  # tests/integration/test_tutorials.py: the heading ids a tutorial's "Read more" links to
+    'markdown',  # tests/integration/test_tutorials.py: the heading ids a tutorial's "Read more" links to
+    'pyyaml',  # tools/make_tutorials.py: the page order, from the nav of docs/mkdocs.yml
 ]
 
 ci = [
@@ -56,14 +57,12 @@ ci = [
   'charset-normalizer<3.2',
 ]
 
+# Same versions as the reflectometry-lib documentation. Keep mkdocs below 2: MkDocs 2.0 removes
+# the plugin system (the tutorial hook) and the theme overrides Material for MkDocs relies on.
 docs = [
-    "myst_parser==4.0.1",
-    "nbsphinx==0.9.7",
-    "sphinx_autodoc_typehints==3.0.1",
-    "sphinx_book_theme==1.1.4",
-    "sphinx-copybutton==0.5.2",
-    "toml==0.10.2",
-    "sphinx==8.1.3",
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.7.6",
+    "pymdown-extensions==10.21.3",
 ]
 
 [release]

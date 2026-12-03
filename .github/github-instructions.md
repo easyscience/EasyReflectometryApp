@@ -195,7 +195,8 @@ Installer workflow:
 
 Documentation workflow:
 
-- `.github/workflows/documentation-build.yml` builds Sphinx docs on version tags and pushes to `gh-pages`.
+- `.github/workflows/documentation-build.yml` builds the MkDocs site (`docs/mkdocs.yml`, pages in `docs/docs`)
+  with `python tools/build_docs.py` and pushes it to `gh-pages` on master pushes and version tags.
 - Docs dependencies are in `pyproject.toml` under `docs`.
 
 Installer pitfall:
