@@ -58,6 +58,7 @@ class Config:
         # Artifacts
         self.setup_zip_path_short = self.setupZipPathShort()
         self.setup_zip_path = self.setupZipPath()
+        self.setup_zip_name = os.path.basename(self.setup_zip_path)
         # self.video_tutorial_path = self.videoTutorialPath()
 
         # Application repository

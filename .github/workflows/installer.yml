@@ -90,6 +90,7 @@ jobs:
         shell: bash
         run: |
           echo "SETUP_EXE_PATH=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_exe_path)" >> $GITHUB_ENV
+          echo "SETUP_ZIP_PATH=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_zip_path)" >> $GITHUB_ENV
 
       # - name: Install needed libraries (Linux)
       #   if: runner.os == 'Linux'
@@ -138,12 +139,16 @@ jobs:
           python ${{ env.SCRIPTS_PATH }}/ZipAppInstaller.py
           ${{ env.BRANCH_NAME }} ${{ matrix.os }}
 
-      - name: Upload double-zipped offline app installer for the next job step
-        uses: actions/upload-artifact@v4
+      # The installer zip is uploaded as-is (archive: false), not wrapped in a second
+      # zip. The artifact is then named after the file, e.g.
+      # EasyReflectometryApp_v1.7.0_windows-2022_<branch>.zip, and downloads as that zip.
+      # The zip itself is still needed: the macOS installer is an .app directory, and
+      # the zip keeps the executable bit of the Linux installer.
+      - name: Upload zipped offline app installer for the next job step
+        uses: actions/upload-artifact@v7
         with:
-          name: zipped-app-installer_${{ matrix.os }}-${{ runner.arch }}  # zip of another zip
-          path: ${{ env.DISTRIBUTION_PATH }}/*.zip
-          compression-level: 0  # no compression
+          path: ${{ env.SETUP_ZIP_PATH }}
+          archive: false
           if-no-files-found: error
           retention-days: 10
 
@@ -234,6 +239,11 @@ jobs:
         run: |
           echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
 
+      - name: Declare dependent env variables on push and pull_request
+        shell: bash
+        run: |
+          echo "SETUP_ZIP_NAME=$(python ${{ env.SCRIPTS_PATH }}/Config.py ${{ env.BRANCH_NAME }} ${{ matrix.os }} setup_zip_name)" >> $GITHUB_ENV
+
       - name: Set up screen (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -246,9 +256,9 @@ jobs:
           echo "DISPLAY=:0" >> $GITHUB_ENV
 
       - name: Download zipped offline app installer from from the previous job step
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          name: zipped-app-installer_${{ matrix.os }}-${{ runner.arch }}  # zip of another zip
+          name: ${{ env.SETUP_ZIP_NAME }}  # a non-archived artifact is named after its file
 
       - name: Unzip archive with offline app installer for distribution
         run: >
