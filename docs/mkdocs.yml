@@ -37,6 +37,7 @@ theme:
   name: material
   custom_dir: overrides
   features:
+    - content.action.view # View the page's Markdown source on GitHub
     - content.code.annotate
     - content.code.copy # Auto generated button to copy a code block's content
     - content.tooltips

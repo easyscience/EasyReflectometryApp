@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{#
+  Page buttons, as on the earlier Sphinx site: full screen and print to PDF, next to
+  Material's own view-source button (theme feature content.action.view). The buttons float
+  right, so the first one here is the rightmost.
+#}
+{% block content %}
+  <button type="button" class="md-content__button md-icon" title="Full screen"
+          onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()">
+    {% include ".icons/material/fullscreen.svg" %}
+  </button>
+  <button type="button" class="md-content__button md-icon" title="Print to PDF" onclick="window.print()">
+    {% include ".icons/material/file-pdf-box.svg" %}
+  </button>
+  {{ super() }}
+{% endblock content %}
