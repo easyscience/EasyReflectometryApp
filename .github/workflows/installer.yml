@@ -18,6 +18,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Read-only by default; build-installer adds write access for the release uploads
+permissions:
+  contents: read
+
 env:
   # A release tag (v1.6.0) is built as the master build it tags: the same artifact
   # names (Config.py suffixes every other branch name) and the same release.
@@ -26,6 +30,9 @@ env:
 jobs:
   build-installer:
     timeout-minutes: 80
+
+    permissions:
+      contents: write  # create/update the draft releases and upload the installers
 
     runs-on: ${{ matrix.os }}
 
@@ -196,6 +203,7 @@ jobs:
         shell: bash
         run: |
           echo "SCRIPTS_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.scripts)" >> $GITHUB_ENV
+          echo "DISTRIBUTION_PATH=$(python tools/Scripts/Utils.py --get ci.project.subdirs.distribution)" >> $GITHUB_ENV
 
       - name: Declare dependent env variables
         shell: bash
@@ -214,18 +222,15 @@ jobs:
           Xvfb :0 -screen 0 1920x1080x24 -ac &
           echo "DISPLAY=:0" >> $GITHUB_ENV
 
-      - name: Download zipped offline app installer from the previous job step
+      # download-artifact sees that the file is a zip and extracts it on download, so
+      # the installer (.exe, Linux binary or macOS .app) lands in the distribution
+      # dir, where InstallApp.py expects it. Extraction drops the executable bit;
+      # InstallApp.py sets it again.
+      - name: Download and unzip offline app installer from the previous job step
         uses: actions/download-artifact@v8
         with:
           name: ${{ env.SETUP_ZIP_NAME }}  # a non-archived artifact is named after its file
-          # Keep the installer zip as a file: without this, v8 sees a zip and extracts
-          # it into the workspace, and UnzipAppInstaller.py then finds no zip to unpack.
-          skip-decompress: true
-
-      - name: Unzip archive with offline app installer for distribution
-        run: >
-          python ${{ env.SCRIPTS_PATH }}/UnzipAppInstaller.py
-          ${{ env.BRANCH_NAME }} ${{ matrix.os }}
+          path: ${{ env.DISTRIBUTION_PATH }}
 
       - name: Make dir for .desktop file (Linux)
         if: runner.os == 'Linux'

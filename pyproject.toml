@@ -90,6 +90,18 @@ packages = ['src/easyreflectometry_app']
 [tool.hatch.metadata]
 allow-direct-references = true
 
+# 'coverage' -- Code coverage measurement tool (CI: .github/workflows/coverage.yml)
+# https://coverage.readthedocs.io/en/latest/
+
+[tool.coverage.run]
+branch = true    # Measure branch coverage as well
+source = ['src'] # Limit coverage to the source code directory
+
+[tool.coverage.report]
+show_missing = true  # Show missing lines
+skip_covered = false # Skip files with 100% coverage in the report
+fail_under = 0       # Minimum coverage percentage to pass
+
 [tool.pytest.ini_options]
 testpaths = ['tests']
 # Lets the tests import easyreflectometry_app from a checkout that is not pip-installed
