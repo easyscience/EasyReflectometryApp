@@ -10,7 +10,7 @@ Regenerate after a change of the project file format, or of an example below, wi
 
     python examples/make_example_projects.py
 
-The output goes to ``EasyReflectometryApp/Examples``, which is shipped with the app.
+The output goes to ``src/easyreflectometry_app/Examples``, which is shipped with the app.
 """
 
 import json
@@ -40,7 +40,7 @@ from easyscience import global_object
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / 'examples' / 'datasets'
-OUTPUT = ROOT / 'EasyReflectometryApp' / 'Examples'
+OUTPUT = ROOT / 'src' / 'easyreflectometry_app' / 'Examples'
 
 #: The minimizer a new project gets in the app (see logic/minimizers.py).
 APP_DEFAULT_MINIMIZER = Minimizers.Bumps_lm

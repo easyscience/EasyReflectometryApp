@@ -1,3 +1,9 @@
+# Unreleased
+
+- The residuals chart on the `Analysis` page keeps a usable y-axis (−1 to 1)
+  when there is a model but no measured data to compare it with. Before, its
+  y-range became NaN.
+
 # Version 1.7.0 (2 Dec 2026)
 
 - Interactive tutorials: the `Home` page lists tutorials that can be followed

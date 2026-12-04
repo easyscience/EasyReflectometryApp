@@ -48,7 +48,7 @@ EasyReflectometry needs Python 3.12 or newer (3.12 and 3.13 are tested).
    The clone checks out the `master` branch, the latest release, which installs the released [easyreflectometry](https://github.com/easyscience/reflectometry-lib) library from PyPI.
 4. Launch **EasyReflectometry**:
    ```
-   python EasyReflectometryApp/main.py
+   python src/easyreflectometry_app/main.py
    ```
 
 On Linux, Qt needs some system libraries that minimal installations may lack. On Ubuntu:

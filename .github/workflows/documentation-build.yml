@@ -1,10 +1,13 @@
 # This pipeline
-# - builds the user documentation (docs/src) with the versions pinned in pyproject.toml [docs]
-# - on pushes to master, v* tags and manual runs: pushes the HTML to the gh-pages branch
+# - builds the user documentation (MkDocs: docs/mkdocs.yml, pages in docs/docs) with the versions
+#   pinned in pyproject.toml [docs], and checks it with tools/build_docs.py: a strict build (broken
+#   links and anchors fail it), docs/site/.nojekyll, and every "Read more" link of the app's tutorials
+# - on pushes to master, v* tags and manual runs: pushes docs/site to the gh-pages branch
 # - on pull requests touching the docs: only builds, so a broken build is caught before merge
 #
 # Deployment from gh-pages is handled by the pages-build-deployment bot
-# (custom domain: docs.easyreflectometry.org, CNAME is written by sphinx.ext.githubpages).
+# (custom domain: docs.easyreflectometry.org, CNAME is copied from docs/docs/CNAME).
+# .nojekyll must stay on gh-pages: without it Jekyll drops tutorials/_images, the screenshots.
 #
 # For more information see: https://docs.github.com/en/pages/getting-started-with-github-pages
 
@@ -22,7 +25,11 @@ on:
       - master
     paths:
       - 'docs/**'
+      - 'docs/hooks/**'
+      - 'tools/build_docs.py'
+      - 'tools/make_tutorials.py'
       - 'tools/tutorial_steps.py'
+      - 'src/easyreflectometry_app/Tutorials/*.json'
       - 'pyproject.toml'
       - '.github/workflows/documentation-build.yml'
 
@@ -42,15 +49,15 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: '3.12'
 
-    # Only the [docs] extra is needed: the docs do not import the app, and its
-    # tutorial extension uses tools/tutorial_steps.py (standard library only).
+    # Only the [docs] extra is needed: the docs do not import the app, and the
+    # tutorial hook (docs/hooks) uses tools/tutorial_steps.py (standard library only).
     - name: Install documentation dependencies
       run: |
         python -m pip install --upgrade pip
@@ -58,9 +65,8 @@ jobs:
         cat docs-requirements.txt
         pip install -r docs-requirements.txt
 
-    # -n: report broken cross-references; -W: warnings fail the build
-    - name: Build documentation
-      run: python -m sphinx -b html -n -W --keep-going docs/src docs/_build/html
+    - name: Build and check documentation
+      run: python tools/build_docs.py
 
     - name: Push to gh-pages
       if: github.event_name != 'pull_request'
@@ -68,5 +74,5 @@ jobs:
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_branch: gh-pages
-        publish_dir: docs/_build/html
+        publish_dir: docs/site
         full_commit_message: Docs for ${{ github.ref_name }} (${{ github.sha }})
