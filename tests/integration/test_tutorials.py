@@ -3,6 +3,7 @@
 The grammar of the step blocks (tools/tutorial_steps.py), the generated files being in sync
 with the Markdown (tools/make_tutorials.py), and everything a shipped tutorial refers to
 existing in the app: controls, parameter aliases, backend slots and documentation anchors.
+Also the MkDocs hook that renders the blocks on the website (docs/hooks/tutorial_blocks.py).
 """
 
 import json
@@ -10,20 +11,23 @@ import re
 import sys
 from pathlib import Path
 
+import markdown
 import pytest
 from easyscience import global_object
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'docs' / 'hooks'))
 
 import make_tutorials  # noqa: E402
+import tutorial_blocks  # noqa: E402
 from tutorial_steps import TutorialFormatError  # noqa: E402
 from tutorial_steps import parse_actions  # noqa: E402
 from tutorial_steps import parse_page  # noqa: E402
 
 GUI = ROOT / 'src' / 'easyreflectometry_app' / 'Gui'
 TUTORIALS = ROOT / 'src' / 'easyreflectometry_app' / 'Tutorials'
-DOCS = ROOT / 'docs' / 'src'
+DOCS = ROOT / 'docs' / 'docs'
 
 
 @pytest.fixture
@@ -119,7 +123,7 @@ def test_a_page_without_a_tutorial_has_none():
         ((':do: goto analysis\n', ':do: fly analysis\n'), 'unknown action'),
         ((':do: goto analysis\n', ':do: goto\n'), 'number of arguments'),
         (('Some **bold** text.', 'An image ![x](y.png)'), 'image'),
-        ((':more: other.md#a-section\n', ':more: #a-section\n'), 'MyST would read'),
+        ((':more: other.md#a-section\n', ':more: #a-section\n'), 'cannot start with'),
         ((':more: other.md#a-section\n', ':more: a-section\n'), 'page.md'),
         ((':id: read\n', ':id: read\n:colour: blue\n'), 'unknown options'),
         ((':advance: auto\n', ':advance: auto\n:show-me: always\n'), 'can only be "from-start"'),
@@ -135,6 +139,18 @@ def test_the_grammar_is_enforced(change, message):
     assert old in PAGE
     with pytest.raises(TutorialFormatError, match=message):
         parse_page(PAGE.replace(old, new, 1), 'tutorials/demo')
+
+
+def test_the_website_shows_each_block_as_an_admonition():
+    rendered = tutorial_blocks.render(PAGE, 'tutorials/demo')
+
+    assert '```' not in rendered and ':id:' not in rendered
+    assert '!!! tip "Follow this tutorial in the app"' in rendered
+    assert '!!! tutorial-step "Step 1: Read"\n\n    Some **bold** text.\n' in rendered
+    assert '!!! tutorial-step "Step 2: Open Analysis"\n\n    Open it.\n' in rendered
+    html = markdown.markdown(rendered, extensions=['admonition'])
+    assert html.count('<div class="admonition tutorial-step">') == 2
+    assert tutorial_blocks.render('# Just prose\n', 'tutorials/prose') == '# Just prose\n'
 
 
 def test_actions_are_split_and_call_arguments_are_json_where_they_parse():
@@ -155,7 +171,7 @@ def test_the_generated_files_are_in_sync_with_the_documentation():
     committed = {path.name: path.read_text(encoding='utf-8') for path in TUTORIALS.glob('*.json')}
 
     assert committed == {name: make_tutorials.serialize(content) for name, content in expected.items()}, (
-        'Run python tools/make_tutorials.py after editing a tutorial in docs/src'
+        'Run python tools/make_tutorials.py after editing a tutorial in docs/docs'
     )
 
 
@@ -281,14 +297,11 @@ def test_every_parameter_alias_exists_in_the_tutorial_example(qcore_application,
 
 
 def test_every_read_more_link_points_at_a_heading_of_the_documentation():
-    make_id = pytest.importorskip('docutils.nodes').make_id
     for step in _steps():
         page, _, anchor = step['more'].partition('#')
         source = DOCS / (page[: -len('.html')] + '.md')
         assert source.is_file(), step['more']
         if anchor:
-            headings = [
-                make_id(title) for title in re.findall(r'^#+ (.+)$', source.read_text(encoding='utf-8'), flags=re.MULTILINE)
-            ]
-            # A heading used twice gets another id the second time.
-            assert headings.count(anchor) == 1, step['more']
+            # The heading ids MkDocs gives, explicit {#id} ones included
+            html = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['toc', 'attr_list'])
+            assert anchor in re.findall(r'<h\d id="([^"]+)"', html), step['more']

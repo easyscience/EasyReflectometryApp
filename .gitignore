@@ -12,8 +12,8 @@
 # QtCreator CMake
 CMakeLists.txt.user*
 
-# Docs 
-docs/_build
+# Docs
+docs/site/
 
 # Python
 __pycache__

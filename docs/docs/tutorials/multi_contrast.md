@@ -36,7 +36,7 @@ CMSi is water mixed to match the SLD of silicon, so the substrate disappears in 
 contrast. The three datasets were simulated with scales 1.00, 0.95 and 1.00 and backgrounds
 2·10⁻⁷, 5·10⁻⁶ and 1·10⁻⁶ (D2O, H2O, CMSi).
 
-### 1. Build one model
+### 1. Build one model {#build-one-model}
 
 First, build the model for one contrast. It will be the *reference* for the other contrasts.
 
@@ -54,14 +54,14 @@ First, build the model for one contrast. It will be the *reference* for the othe
 A hand-built model works too. The steps below only need a model whose water is a separate
 material in the `Material editor`.
 
-### 2. Make the other contrasts with Add contrast
+### 2. Make the other contrasts with Add contrast {#make-the-other-contrasts-with-add-contrast}
 
 1. Select `Film in D2O` in the `Models selector` and press
    **Add contrast of the selected model…**.
 2. Name the new model `Film in H2O`. Leave every material at `keep` except D2O, which you
    replace with `H2O`. Press **OK**.
 
-   ![Add contrast dialog](./_images/sample_add_contrast.png)
+    ![Add contrast dialog](./_images/sample_add_contrast.png)
 
 3. The new model is now selected. Click on `Film in D2O` again and repeat for
    `Film in CMSi`, replacing D2O with `CMSi`.
@@ -88,7 +88,7 @@ reference model.
 
 Scale, background and resolution are never shared. Each contrast has its own.
 
-### 3. Load the data and pair it with the models
+### 3. Load the data and pair it with the models {#load-the-data-and-pair-it-with-the-models}
 
 1. On the `Experiment` page, press **Load experiment(s) from file(s)** and pick
    `film_contrasts.ort` again. The file holds three datasets, so you get three experiments:
@@ -100,7 +100,7 @@ Scale, background and resolution are never shared. Each contrast has its own.
 A wrong pairing gives a bad fit with no error message, so check this column whenever a
 multi-contrast fit looks wrong.
 
-### 4. Fit the three contrasts together
+### 4. Fit the three contrasts together {#fit-the-three-contrasts-together}
 
 On the `Analysis` page, a shared parameter is one row, however many models use it. It is
 marked **⇄** and has no model name in front of it. Scale, background and the subphase
@@ -112,11 +112,11 @@ are listed once per model.
    `Film sld`, `Film roughness`, and the scale of each of the three models. Untick
    everything else.
 
-   ```{note}
-   A material made with **Add material** starts with its `sld` and `isld` ticked for
-   fitting. Untick them for `H2O` and `CMSi`: the water SLDs are known, and fitting
-   them too lets the scales drift.
-   ```
+    !!! note
+
+        A material made with **Add material** starts with its `sld` and `isld` ticked for
+        fitting. Untick them for `H2O` and `CMSi`: the water SLDs are known, and fitting
+        them too lets the scales drift.
 
 2. Set the backgrounds to 2e-7 (`Film in D2O`), 5e-6 (`Film in H2O`) and 1e-6
    (`Film in CMSi`) and keep them fixed. They are known here because the data are
@@ -140,7 +140,7 @@ roughness of 4.2 ± 1.1 Å and a thickness of 79.7 ± 1.3 Å. The three together
 The example *Film in three water contrasts* on the `Project` page is this project,
 ready to fit from the same starting guess.
 
-### 5. Let one parameter differ in one contrast
+### 5. Let one parameter differ in one contrast {#let-one-parameter-differ-in-one-contrast}
 
 Sometimes a shared parameter should not be shared everywhere. For example, the film
 roughness could differ in one water. To free one parameter in one model:

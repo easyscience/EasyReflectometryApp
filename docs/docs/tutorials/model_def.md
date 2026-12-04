@@ -179,10 +179,10 @@ The molecular weight never appears in the `Analysis` table: it is a constant of 
 chemical formula (recomputed whenever the formula is edited), not a fittable parameter -
 fitting it alongside density would be degenerate, since only their ratio enters the SLD.
 
-```{warning}
-Re-checking the box restores the coupling by **recalculating** SLD/iSLD from the current
-formula and density - manually entered or fitted SLD values are discarded.
-```
+!!! warning
+
+    Re-checking the box restores the coupling by **recalculating** SLD/iSLD from the current
+    formula and density - manually entered or fitted SLD values are discarded.
 
 The choice is per material and is saved with the project; projects saved before this
 feature load with the coupling enabled. Note that toggling the coupling is not undoable.
@@ -366,19 +366,19 @@ What an `=` expression can contain:
 - The constants `pi` and `e`, and functions such as `sqrt` and `exp` applied to numbers,
   e.g. `sqrt(2) * model_d2o_roughness`.
 
-```{note}
-Mathematical functions of a parameter, such as `sqrt(model_film_thickness)` or
-`exp(1 / model_film_thickness)`, are not supported yet. Write `sqrt`, `exp` and `pi`
-without a `np.` or `math.` prefix: with a prefix, an expression that refers to a parameter
-passes the preview but is not added.
-```
+!!! note
 
-```{warning}
-Inequality constraints need a BUMPS minimizer (`Analysis` › `Minimization method`). With
-`lmfit` or `DFO-LS` selected the group shows a warning and fits are refused until the
-minimizer is changed or the inequality is removed. A warning also appears when the current
-parameter values violate an inequality, and again fits will not start until they hold.
-```
+    Mathematical functions of a parameter, such as `sqrt(model_film_thickness)` or
+    `exp(1 / model_film_thickness)`, are not supported yet. Write `sqrt`, `exp` and `pi`
+    without a `np.` or `math.` prefix: with a prefix, an expression that refers to a parameter
+    passes the preview but is not added.
+
+!!! warning
+
+    Inequality constraints need a BUMPS minimizer (`Analysis` › `Minimization method`). With
+    `lmfit` or `DFO-LS` selected the group shows a warning and fits are refused until the
+    minimizer is changed or the inequality is removed. A warning also appears when the current
+    parameter values violate an inequality, and again fits will not start until they hold.
 
 Existing constraints are listed in the `Active Constraints` table, with columns `No.`,
 `Type`, `Parameter` and `Expression`. The `Type` column tells the kinds apart - `expr` for a

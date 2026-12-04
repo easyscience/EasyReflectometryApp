@@ -32,7 +32,7 @@ Pressing **A** takes you to the **Project** page.
 ![Project overview](./tutorials/_images/project.png)
 
 - **1**: Creates a new project: a folder containing experiments and a JSON settings file.
-   - A new project needs a name, a description and a save location.
+    - A new project needs a name, a description and a save location.
 - **2**: Opens an existing project from its JSON file.
 - **3**: Continues to the next page, which here is **Sample**.
     - This button appears throughout the app and always takes you to the next page.
@@ -57,10 +57,10 @@ The dialog also tells you whether the current work has been saved. Starting from
 discards any work that was never saved to a project. Nothing is reset until you confirm the
 new project's details with **OK**, so cancelling at that point keeps everything as it was.
 
-```{note}
-Later versions cannot open projects saved by EasyReflectometry 1.5 or earlier.
-Re-create them, or open them with EasyReflectometry 1.5.
-```
+!!! note
+
+    Later versions cannot open projects saved by EasyReflectometry 1.5 or earlier.
+    Re-create them, or open them with EasyReflectometry 1.5.
 
 ## Save and settings
 Once a project is started, two more buttons appear, with the settings button in the

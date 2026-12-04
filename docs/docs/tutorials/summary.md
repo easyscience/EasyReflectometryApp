@@ -31,11 +31,11 @@ or any parameter before the first fit, has no uncertainty, and its `Error` cell 
 Derived values such as `total_thickness` get an uncertainty from the parameters they are
 calculated from.
 
-```{note}
-The report does not wrap its lines. In a narrow window, or with a long project description,
-the `Unit` and `Error` columns are pushed out of view on the right, and the page cannot be
-scrolled sideways. Make the window wider to see them, or export the report.
-```
+!!! note
+
+    The report does not wrap its lines. In a narrow window, or with a long project description,
+    the `Unit` and `Error` columns are pushed out of view on the right, and the page cannot be
+    scrolled sideways. Make the window wider to see them, or export the report.
 
 **Experiments** has one block per measured dataset:
 

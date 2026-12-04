@@ -4,10 +4,10 @@ You can give a layer a magnetisation, so that the two neutron spin states see di
 scattering length densities. This page covers the controls on the `Sample` page. Loading
 and fitting measured spin channels is described in [polarised data](./polarized_data.md).
 
-```{note}
-Only `refl1d` can calculate magnetic layers. `refnx` has no magnetism, so the first time you
-make a layer magnetic the app asks to switch the project's calculation engine.
-```
+!!! note
+
+    Only `refl1d` can calculate magnetic layers. `refnx` has no magnetism, so the first time you
+    make a layer magnetic the app asks to switch the project's calculation engine.
 
 ## Trying it on the iron example
 
@@ -153,11 +153,11 @@ example *Magnetic iron film, polarized*, with the film's row selected:
 
 You can edit `ρM` and `θM` only after ticking **Magn.**
 
-```{note}
-With the default in-plane guide field (270°), `θM = 270°` aligns the moment with the
-field, which produces no spin-flip scattering. Start from this value for a simple
-saturated film.
-```
+!!! note
+
+    With the default in-plane guide field (270°), `θM = 270°` aligns the moment with the
+    field, which produces no spin-flip scattering. Start from this value for a simple
+    saturated film.
 
 ### ρM from a magnetic material
 
@@ -224,7 +224,7 @@ magnetic sample, names the engine to switch to, and leaves the project as it was
 
 When you select a magnetic row, a slider appears below the table. It spans the full
 `0-360°` range of `θM`, with the guide field reference **H →** and the resulting arrow next
-to it. This is the same arrow the [Structure tab](moment-arrows-on-the-structure-tab)
+to it. This is the same arrow the [Structure tab](#moment-arrows-on-the-structure-tab)
 draws. The tooltip gives the angle both ways: `φ` measured from **H**, and the `θM` that the
 table edits.
 
@@ -287,18 +287,18 @@ The y-range of the SLD chart covers every visible curve and grows when you switc
 on, so `ρ + ρM` is never clipped. If no model is magnetic, the chart, its legend and the
 sidebar look as before.
 
-```{note}
-The `refl1d` calculator cannot repeat slabs that carry magnetism. The app therefore refuses
-to make a layer of a repeating multilayer magnetic while its repetitions are above 1, and to
-raise the repetitions of one that holds a magnetic layer; the **Magnetism** group says why.
-Build such a structure as layers of a `Multi-layer` instead. A repeating multilayer with
-1 repetition is plain slabs and can be magnetic.
-```
+!!! note
 
-```{note}
-For a magnetic sample the plain model curve is not an unpolarised average. The calculator
-returns the ↑↑ cross-section, so `R↑↑` is drawn on top of it. The sidebar notes this too.
-```
+    The `refl1d` calculator cannot repeat slabs that carry magnetism. The app therefore refuses
+    to make a layer of a repeating multilayer magnetic while its repetitions are above 1, and to
+    raise the repetitions of one that holds a magnetic layer; the **Magnetism** group says why.
+    Build such a structure as layers of a `Multi-layer` instead. A repeating multilayer with
+    1 repetition is plain slabs and can be magnetic.
+
+!!! note
+
+    For a magnetic sample the plain model curve is not an unpolarised average. The calculator
+    returns the ↑↑ cross-section, so `R↑↑` is drawn on top of it. The sidebar notes this too.
 
 This switch does not affect the `Analysis` reflectivity chart, which already draws one
 calculated curve per measured spin channel for a polarised experiment.
@@ -335,8 +335,7 @@ spin-flip channels see.
 All arrows have the same length and show direction only. The `ρM` curve shows the
 magnitude, and the tooltip gives the exact value.
 
-(moment-arrows-on-the-structure-tab)=
-### On the Structure tab
+### On the Structure tab {#moment-arrows-on-the-structure-tab}
 
 Each magnetic layer's box gets an arrow between its name and its thickness label. There is
 no switch for this: the arrow appears as soon as a layer is magnetic. Boxes too short for a
