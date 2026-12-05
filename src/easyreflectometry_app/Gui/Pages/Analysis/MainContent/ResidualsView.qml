@@ -421,6 +421,15 @@ Rectangle {
 
     onUseDynamicSeriesChanged: refreshResidualChart()
 
+    // Selecting, showing or hiding an experiment changes which residual curves exist.
+    Connections {
+        target: Globals.BackendWrapper.activeBackend ?? null
+        enabled: target !== null
+        function onMultiExperimentSelectionChanged() {
+            Qt.callLater(refreshResidualChart)
+        }
+    }
+
     // Re-populate charts when backend signals a data/range refresh
     Connections {
         target: Globals.BackendWrapper.activeBackend?.plotting ?? null

@@ -1,5 +1,26 @@
 # Unreleased
 
+- A **Show** column in the experiment tables of the `Experiment` and
+  `Analysis` pages, while several experiments are selected: unticking it
+  hides that experiment's curves (and, on the `Analysis` page, its
+  residuals and, unless a shown experiment shares it, its model's SLD
+  profile) without leaving the selection or the fit. Before, a curve could
+  only be hidden by changing the selection. Hiding is a view setting: it is
+  not saved with the project, and a single selected experiment is always
+  drawn.
+- Ticking or unticking **Fit** in the `Analysis` page's experiment table no
+  longer selects that experiment alone: a press on the box toggles it and
+  leaves a multiple selection as it was.
+- **Export data** on the `Summary` page writes the measured data with the
+  model curves, and the SLD profiles, as text (`.dat` or `.csv`): one file
+  per experiment (per spin channel when polarized) with q, R, σR, σq, the
+  model R at the same q with the dataset's own resolution and the
+  normalised residual, and one file per model with z and the SLD (plus ρM,
+  the spin-up and spin-down SLD and θM for a magnetic model).
+- The summary report gives the date and time it was made, the versions of
+  the app, easyreflectometry and easyscience, each experiment's data
+  file(s) and the calculator's version.
+
 - The residuals chart on the `Analysis` page keeps a usable y-axis (−1 to 1)
   when there is a model but no measured data to compare it with. Before, its
   y-range became NaN.

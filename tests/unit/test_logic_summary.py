@@ -17,8 +17,9 @@ from tests.unit.factories import make_sample
 class FakeSummaryLib:
     """No save_pdf_summary: the app renders the PDF from its own (extended) HTML."""
 
-    def __init__(self, project_lib):
+    def __init__(self, project_lib, software=None):
         self.project_lib = project_lib
+        self.software = software
 
     def compile_html_summary(self, figures=False, interactive=True):
         suffix = ' with figures' if figures else ''
@@ -142,6 +143,13 @@ def test_summary_html_and_save_operations(tmp_path, monkeypatch):
 
     logic.save_as_pdf()
     assert (project.path / 'summary.pdf').read_bytes().startswith(b'%PDF')
+
+
+def test_the_report_names_the_app_and_its_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(summary_module, 'SummaryLib', FakeSummaryLib)
+    logic = summary_module.Summary(make_summary_project(tmp_path))
+
+    assert logic._summary.software == {'EasyReflectometry app': summary_module.PYPROJECT['project']['version']}
 
 
 def test_summary_make_plot_save_plot_and_show_plot(tmp_path, monkeypatch):

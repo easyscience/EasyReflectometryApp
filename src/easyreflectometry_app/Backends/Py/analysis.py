@@ -1227,6 +1227,20 @@ class Analysis(QObject):
             self.experimentsChanged.emit()
             self.externalExperimentChanged.emit()
 
+    @Property('QVariantList', notify=experimentsChanged)
+    def experimentsShown(self) -> List[bool]:
+        """Per experiment, whether the charts draw it when several experiments are selected."""
+        return [self._selection.is_shown(index) for index in range(len(self._experiments_logic.available()))]
+
+    @Slot(int, bool)
+    def setExperimentShown(self, index: int, shown: bool) -> None:
+        """Show or hide an experiment on the charts, keeping it selected (and in the fit)."""
+        if not 0 <= index < len(self._experiments_logic.available()):
+            return
+        if self._selection.set_shown(index, shown):
+            # experimentsChanged reaches the charts through PyBackend.multiExperimentSelectionChanged.
+            self.experimentsChanged.emit()
+
     @Slot(str)
     def setExperimentName(self, new_name: str) -> None:
         self._experiments_logic.set_experiment_name(new_name)

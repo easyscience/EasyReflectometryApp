@@ -85,3 +85,45 @@ def test_visible_channels_are_stored_frozen():
     selection.visible_channels = {'mm'}
 
     assert selection.visible_channels == frozenset({'mm'})
+
+
+def test_hidden_experiments_are_not_drawn_while_several_are_selected():
+    selection = ExperimentSelection([0, 1, 2])
+
+    assert selection.set_shown(1, False) is True
+    assert selection.set_shown(1, False) is False
+    assert selection.indices == [0, 1, 2]  # still selected
+    assert selection.drawn_indices == [0, 2]
+    assert (selection.is_shown(0), selection.is_shown(1)) == (True, False)
+
+    assert selection.set_shown(1, True) is True
+    assert selection.drawn_indices == [0, 1, 2]
+
+
+def test_a_single_selected_experiment_is_drawn_even_when_hidden():
+    selection = ExperimentSelection([0, 1])
+    selection.set_shown(1, False)
+
+    selection.set_indices([1], available_count=3)
+
+    assert selection.drawn_indices == [1]
+    assert selection.is_shown(1) is False  # remembered for the next multi-selection
+    selection.set_indices([0, 1], available_count=3)
+    assert selection.drawn_indices == [0]
+
+
+def test_hidden_experiments_follow_removals_and_are_cleared_on_reset():
+    selection = ExperimentSelection([0, 2, 3])
+    selection.set_shown(1, False)
+    selection.set_shown(3, False)
+
+    # Experiment 1 removed: 3 becomes 2.
+    selection.remap({0: 0, 2: 1, 3: 2}, available_count=3)
+    assert [selection.is_shown(index) for index in range(3)] == [True, True, False]
+
+    selection.prune(available_count=2)
+    assert [selection.is_shown(index) for index in range(3)] == [True, True, True]
+
+    selection.set_shown(0, False)
+    selection.reset(0, available_count=2)
+    assert selection.is_shown(0) is True

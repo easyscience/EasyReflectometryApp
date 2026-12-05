@@ -283,6 +283,16 @@ def test_plotting_multi_experiment_mode_refreshes_via_signal(qcore_application):
     assert count['changed'] == 2
 
 
+def test_a_hidden_experiment_is_left_out_of_the_charts(qcore_application):
+    plotting, _project = _make_plotting(selected=[0, 1])
+
+    plotting._selection.set_shown(1, False)
+
+    assert plotting.isMultiExperimentMode is True  # still two selected
+    assert [row['index'] for row in plotting.individualExperimentDataList] == [0]
+    assert plotting._residual_experiment_indices() == [0]
+
+
 def test_plotting_analysis_refresh_skips_when_series_not_registered(qcore_application):
     plotting, _project = _make_plotting()
     plotting._chartRefs['QtCharts']['analysisPage']['measuredSerie'] = None

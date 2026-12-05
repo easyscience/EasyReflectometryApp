@@ -14,6 +14,9 @@ EaElements.Dialog {
 
     property bool success: false
     property string filePath: 'undefined'
+    // When set, shown instead of the one-file messages (an export of several files)
+    property string successText: ''
+    property string failureText: ''
 
     visible: false
     title: qsTr('Save confirmation')
@@ -34,8 +37,8 @@ EaElements.Dialog {
         EaElements.Label {
             anchors.verticalCenter: parent.verticalCenter
             text: saveConfirmationDialog.success
-                  ? qsTr('File "<a href="%1">%1</a>" is successfully saved'.arg(saveConfirmationDialog.filePath))
-                  : qsTr('Failed to save file "%1"'.arg(saveConfirmationDialog.filePath))
+                  ? (saveConfirmationDialog.successText || qsTr('File "<a href="%1">%1</a>" is successfully saved'.arg(saveConfirmationDialog.filePath)))
+                  : (saveConfirmationDialog.failureText || qsTr('Failed to save file "%1"'.arg(saveConfirmationDialog.filePath)))
         }
     }
 }

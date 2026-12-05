@@ -9,6 +9,8 @@ import numpy as np
 from easyreflectometry import Project as ProjectLib
 from easyreflectometry.summary import Summary as SummaryLib
 
+from ..home import PYPROJECT
+from .data_export import export_data
 from .experiments import CHANNEL_COLORS
 from .experiments import ordered_experiment_items
 
@@ -23,9 +25,11 @@ class Summary:
         self._created = True
 
         self._project_lib = project_lib
-        self._summary = SummaryLib(project_lib)
+        # The report lists the app's own version with the library's.
+        self._summary = SummaryLib(project_lib, software={'EasyReflectometry app': PYPROJECT['project']['version']})
         self._file_name = 'summary'
         self._plot_file_name = 'plots'
+        self._data_file_name = 'data'
 
     @property
     def created(self) -> bool:
@@ -54,6 +58,20 @@ class Summary:
     @property
     def plot_file_path(self) -> Path:
         return self._project_lib.path / self._plot_file_name
+
+    @property
+    def data_file_name(self) -> str:
+        """Prefix of the exported data file names."""
+        return self._data_file_name
+
+    @data_file_name.setter
+    def data_file_name(self, value: str) -> None:
+        self._data_file_name = value
+
+    def save_data(self, folder: str | None, fmt: str) -> list[Path]:
+        """Write the data, model curves and SLD profiles as text files; see `data_export.export_data`."""
+        target = Path(folder) if folder else self._project_lib.path
+        return export_data(self._project_lib, target, self._data_file_name, fmt)
 
     @property
     def as_html(self) -> str:

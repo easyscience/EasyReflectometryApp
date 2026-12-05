@@ -492,7 +492,10 @@ class Plotting1d(QObject):
             if self._selection.is_multi:
                 # Return concatenated data for multiple experiments (legacy support)
                 return concatenated_experiment_data(
-                    self._project_lib, self._experiments_logic.available(), self._selection.indices, self._visible_channels
+                    self._project_lib,
+                    self._experiments_logic.available(),
+                    self._selection.drawn_indices,
+                    self._visible_channels,
                 )
             # Default single experiment behavior. Polarized experiments are
             # flattened to the first visible channel here; the experiment page
@@ -531,7 +534,7 @@ class Plotting1d(QObject):
             return individual_experiment_data_list(
                 self._project_lib,
                 self._experiments_logic.available(),
-                self._selection.indices,
+                self._selection.drawn_indices,
                 self._visible_channels,
                 expand_channels=expand_channels,
             )
@@ -791,9 +794,9 @@ class Plotting1d(QObject):
         return no_range if no_range[0] == min_x or no_range[1] == max_x else (min_x, max_x)
 
     def _residual_experiment_indices(self) -> list:
-        """The experiments the residual chart shows: the selection, or the current one."""
+        """The experiments the residual chart shows: the drawn ones of a selection, or the current one."""
         if self.is_multi_experiment_mode:
-            return self._selection.indices
+            return self._selection.drawn_indices
         return [self._project_lib.current_experiment_index]
 
     def _residual_points(self):

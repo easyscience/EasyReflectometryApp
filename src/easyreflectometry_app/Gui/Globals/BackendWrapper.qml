@@ -452,6 +452,9 @@ QtObject {
     readonly property var analysisExperimentsModelIndices: activeBackend.analysis.experimentsModelIndices ?? []
     readonly property var analysisExperimentsIncludedInFit: activeBackend.analysis.experimentsIncludedInFit ?? []
     function analysisSetExperimentIncludedInFit(index, included) { activeBackend.analysis.setExperimentIncludedInFit(index, included) }
+    // Per experiment: whether the charts draw it while several experiments are selected
+    readonly property var analysisExperimentsShown: activeBackend.analysis.experimentsShown ?? []
+    function analysisSetExperimentShown(index, shown) { activeBackend.analysis.setExperimentShown(index, shown) }
     readonly property var analysisModelForExperiment: activeBackend.analysis.modelIndexForExperiment
     readonly property var modelNamesForExperiment: activeBackend.analysis.modelNamesForExperiment
     readonly property var modelColorsForExperiment: activeBackend.analysis.modelColorsForExperiment
@@ -641,12 +644,27 @@ QtObject {
     function summarySaveAsPdf(path) { activeBackend.summary.saveAsPdf(path) }
     function summarySavePlot(path, widthCm, heightCm) { activeBackend.summary.savePlot(path, widthCm, heightCm) }
     function summaryShowPlot(widthCm, heightCm) { activeBackend.summary.showPlot(widthCm, heightCm) }
+    // Data, model curves and SLD profiles as text files
+    readonly property string summaryDataFileName: activeBackend.summary.dataFileName ?? 'data'
+    readonly property var summaryDataExportFormats: activeBackend.summary.dataExportFormats ?? []
+    readonly property string summaryDataFolderPath: activeBackend.summary.dataFolderPath ?? ''
+    readonly property string summaryDataFolderUrl: activeBackend.summary.dataFolderUrl ?? ''
+    function summarySetDataFileName(value) { activeBackend.summary.setDataFileName(value) }
+    function summarySaveData(folder, format) { activeBackend.summary.saveData(folder, format) }
 
     signal summaryExportingFinished(bool success, string filePath)
+    signal summaryDataExportingFinished(bool success, string folder, string message)
 
     property var _summaryExportConnection: {
         if (activeBackend && activeBackend.summary && activeBackend.summary.htmlExportingFinished) {
             activeBackend.summary.htmlExportingFinished.connect(summaryExportingFinished)
+        }
+        return null
+    }
+
+    property var _summaryDataExportConnection: {
+        if (activeBackend && activeBackend.summary && activeBackend.summary.dataExportingFinished) {
+            activeBackend.summary.dataExportingFinished.connect(summaryDataExportingFinished)
         }
         return null
     }

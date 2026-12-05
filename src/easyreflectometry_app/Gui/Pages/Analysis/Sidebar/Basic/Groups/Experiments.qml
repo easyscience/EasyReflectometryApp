@@ -18,6 +18,47 @@ EaElements.GroupBox {
     // Track selection state locally and keep backend in sync
     property var selectedExperimentIndices: []
     property bool wasMultiSelected: false
+    // The Show column, while several experiments are selected; it takes its width from Name
+    readonly property bool showColumnVisible: selectedExperimentIndices.length > 1
+
+    // EasyApp's TableView sizes the flexible Name column once, counting the Show
+    // column even while it is hidden, and copies the header widths to the rows'
+    // cells once, replacing their own width bindings. Redo both when the Show
+    // column comes or goes, or the rows' cells drift right of their headers.
+    onShowColumnVisibleChanged: Qt.callLater(layoutColumns)
+
+    Connections {
+        target: dataTable
+        function onHeaderLabelItemsChanged() { Qt.callLater(layoutColumns) }
+        function onCountChanged() { Qt.callLater(layoutColumns) }
+    }
+
+    function layoutColumns() {
+        if (!dataTable.headerItem) {
+            return
+        }
+        const labels = dataTable.headerLabelItems
+        let fixedWidth = 0
+        let columnCount = 0
+        for (const label of labels) {
+            if (label.objectName === 'showHeaderLabel' && !showColumnVisible) {
+                continue
+            }
+            columnCount++
+            if (!label.flexibleWidth) {
+                fixedWidth += label.width
+            }
+        }
+        const nameWidth = dataTable.width - fixedWidth
+                          - EaStyle.Sizes.tableColumnSpacing * (columnCount - 1)
+                          - EaStyle.Sizes.borderThickness * 2
+        for (const label of labels) {
+            if (label.flexibleWidth) {
+                label.width = nameWidth
+            }
+        }
+        dataTable.setAllColumnsWidthAndAlignment()
+    }
 
     Column {
         spacing: EaStyle.Sizes.fontPixelSize * 0.5
@@ -164,6 +205,13 @@ EaElements.GroupBox {
                         text: qsTr("Fit")
                         width: EaStyle.Sizes.tableRowHeight
                     }
+
+                    EaComponents.TableViewLabel {
+                        objectName: 'showHeaderLabel'  // the header's ids are out of reach here
+                        visible: showColumnVisible
+                        text: qsTr("Show")
+                        width: EaStyle.Sizes.tableRowHeight
+                    }
                 }
 
                 delegate: EaComponents.TableViewDelegate {
@@ -224,13 +272,27 @@ EaElements.GroupBox {
                     }
 
                     EaComponents.TableViewCheckBox {
+                        id: fitCheckBox
                         width: EaStyle.Sizes.tableRowHeight
                         checked: Globals.BackendWrapper.analysisExperimentsIncludedInFit[index] ?? true
                         ToolTip.text: qsTr("Include this experiment in the next fit")
                         onToggled: Globals.BackendWrapper.analysisSetExperimentIncludedInFit(index, checked)
                     }
 
+                    Gui.ExperimentShownCheckBox {
+                        id: shownCheckBox
+                        visible: showColumnVisible
+                        row: index
+                        rowSelected: isSelected
+                    }
+
                     mouseArea.onPressed: (mouse) => {
+                        // The row's MouseArea lies over the cells and passes the press on
+                        // to them; a press on the Fit or Show box only toggles that box.
+                        if (shownCheckBox.takesPress(mouseArea, mouse)
+                                || fitCheckBox.contains(mouseArea.mapToItem(fitCheckBox, mouse.x, mouse.y))) {
+                            return
+                        }
                         if (mouse.modifiers & Qt.ControlModifier) {
                             toggleExperimentSelection(index)
                         } else {
@@ -316,5 +378,6 @@ EaElements.GroupBox {
         if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
             selectSingleExperiment(0)
         }
+        Qt.callLater(layoutColumns)
     }
 }
