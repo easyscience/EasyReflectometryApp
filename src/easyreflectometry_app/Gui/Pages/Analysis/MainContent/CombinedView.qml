@@ -167,6 +167,8 @@ Rectangle {
                         if (analysisChartView.useDynamicSeries) {
                             analysisChartView.updateMultiExperimentSeries()
                         }
+                        // Scale and background lines are drawn in the same transform.
+                        analysisChartView.updateReferenceLines()
                         // Delay resetAxes to allow axis range properties to update first
                         combinedAnalysisResetAxesTimer.start()
                     }

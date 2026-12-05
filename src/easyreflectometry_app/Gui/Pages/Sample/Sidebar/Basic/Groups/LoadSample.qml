@@ -38,7 +38,7 @@ EaElements.GroupBox {
         FileDialog {
             id: fileDialog
             title: qsTr("Select a sample file")
-            nameFilters: [ "ORT files (*.ort)", "ORSO files (*.orso)", "All files (*.*)" ]
+            nameFilters: [ "ORSO files (*.ort *.orb *.orso)", "ORT files (*.ort)", "ORB files (*.orb)", "All files (*.*)" ]
             onAccepted: Globals.BackendWrapper.sampleFileLoad(selectedFiles[0], appendCheckBox.checked)
         }
     }

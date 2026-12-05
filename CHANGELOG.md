@@ -3,6 +3,20 @@
 - The residuals chart on the `Analysis` page keeps a usable y-axis (−1 to 1)
   when there is a model but no measured data to compare it with. Before, its
   y-range became NaN.
+- The scale and background lines on the `Experiment` and `Analysis` charts
+  follow the R(q)×q⁴ and linear R views. In R(q)×q⁴ a constant becomes
+  value×q⁴, drawn as a curve; before, the line stayed at the plain value.
+  The lines are also redrawn when the view changes; before, they kept the
+  previous view's values until something else redrew them.
+- **Load sample from file** reads binary ORSO files (`.orb`), and its file
+  dialog offers them. Before, an `.orb` file failed with "Failed to load
+  ORSO file".
+- The PDF summary report has the **All Samples** table of the models, as the
+  HTML report does. Before, it was only in the HTML report.
+- The R-hat values in the Bayesian diagnostics are computed from the draws
+  every other plot uses: the part of each chain kept after the automatic
+  burn-in trim, without the outlier chains. Before, they were computed from
+  the whole stored chains, burn-in and outliers included.
 
 # Version 1.7.0 (2 Dec 2026)
 

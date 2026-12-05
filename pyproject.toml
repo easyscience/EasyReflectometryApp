@@ -30,8 +30,8 @@ classifiers = [
 
 requires-python = '>=3.12'
 dependencies = [
-  'easyapplication',
-  #'easyreflectometry @ git+https://github.com/EasyScience/EasyReflectometryLib.git@develop',
+  # 'easyapplication',
+  'easyreflectometry @ git+https://github.com/EasyScience/EasyReflectometryLib.git@minor_fixes_dec26',
   'easyreflectometry',
   'asteval',
   'PySide6',

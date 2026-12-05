@@ -193,6 +193,31 @@ def test_plotting_reference_lines_use_defaults_and_visibility(qcore_application)
     assert len(scale_analysis) == 2
 
 
+def test_reference_lines_follow_the_plot_mode(qcore_application):
+    plotting, project = _make_plotting()
+    model = project.models[plotting._current_experiment_model_index()]
+    model.scale.value = 2.0
+    model.background.value = 0.0
+    plotting.flipScaleShown()
+    plotting.flipBkgShown()
+    [start, end] = plotting.getScaleData()
+    assert (start['y'], end['y']) == pytest.approx((np.log10(2.0),) * 2)
+
+    # R(q)×q⁴: the constant scale R = 2 is drawn as log10(2 q⁴), a curve.
+    plotting.togglePlotRQ4()
+    scale = plotting.getScaleData()
+    assert len(scale) == plotting_module.REFERENCE_LINE_POINTS
+    assert (scale[0]['x'], scale[-1]['x']) == pytest.approx((start['x'], end['x']))
+    assert [point['y'] for point in scale] == pytest.approx([np.log10(2.0 * point['x'] ** 4) for point in scale])
+    # A zero background has no place on a log axis, q⁴ or not.
+    assert {point['y'] for point in plotting.getBackgroundData()} == {plotting_module.LOG_FLOOR}
+
+    # Linear axis (which turns R(q)×q⁴ off): the value itself.
+    plotting.toggleYAxisLog()
+    assert [point['y'] for point in plotting.getScaleData()] == [2.0, 2.0]
+    assert [point['y'] for point in plotting.getBackgroundData()] == [0.0, 0.0]
+
+
 def test_analysis_curve_and_reference_lines_follow_the_experiments_model(qcore_application):
     """Re-pairing the experiment in the Data Explorer leaves the Sample page's current model
     alone; the Analysis curve and the background/scale lines must still be the new model's."""

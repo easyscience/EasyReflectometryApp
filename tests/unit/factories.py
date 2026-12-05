@@ -370,6 +370,8 @@ class FakeFitResult:
 class FakeProject:
     # Experiment keys and pairing are the library's own bookkeeping: it only touches
     # `_experiments`, `_models` and the current indices, so the fake reuses it.
+    # Re-pairing also settles the resolution of a dataset without sQz; that rule
+    # is the library's and tested there, so here it does nothing.
     remove_experiment = RealProject.remove_experiment
     model_index_for_experiment = RealProject.model_index_for_experiment
     _model_index_for_experiment = RealProject._model_index_for_experiment
@@ -377,6 +379,9 @@ class FakeProject:
     set_model_for_experiment = RealProject.set_model_for_experiment
     experiments_for_model = RealProject.experiments_for_model
     current_experiment_index = RealProject.current_experiment_index
+
+    def _settle_unmeasured_resolution(self, dataset, model):
+        pass
 
     @property
     def experiments(self):

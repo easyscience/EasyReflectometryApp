@@ -2,6 +2,7 @@ import pickle
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from easyreflectometry_app.Backends.Py.logic import summary as summary_module
 from tests.unit.factories import make_assembly
@@ -14,16 +15,15 @@ from tests.unit.factories import make_sample
 
 
 class FakeSummaryLib:
+    """No save_pdf_summary: the app renders the PDF from its own (extended) HTML."""
+
     def __init__(self, project_lib):
         self.project_lib = project_lib
-        self.saved_pdf_path = None
 
-    def compile_html_summary(self, figures=False):
+    def compile_html_summary(self, figures=False, interactive=True):
         suffix = ' with figures' if figures else ''
+        suffix += '' if interactive else ' (static)'
         return f'<html><body><h1>Base{suffix}</h1></body></html>'
-
-    def save_pdf_summary(self, path):
-        self.saved_pdf_path = path
 
 
 class FakeCalculatorRuntime:
@@ -141,7 +141,7 @@ def test_summary_html_and_save_operations(tmp_path, monkeypatch):
     assert 'Base with figures' in html_path.read_text(encoding='utf-8')
 
     logic.save_as_pdf()
-    assert logic._summary.saved_pdf_path == project.path / 'summary.pdf'
+    assert (project.path / 'summary.pdf').read_bytes().startswith(b'%PDF')
 
 
 def test_summary_make_plot_save_plot_and_show_plot(tmp_path, monkeypatch):
@@ -221,11 +221,25 @@ def test_summary_injection_and_explicit_paths(tmp_path, monkeypatch):
 
     html_target = tmp_path / 'explicit' / 'report.html'
     pdf_target = tmp_path / 'explicit' / 'report.pdf'
+    converted = []
+    monkeypatch.setattr(summary_module, '_html_to_pdf', lambda html, path: converted.append((html, path)))
     logic.save_as_html(str(html_target))
     logic.save_as_pdf(str(pdf_target))
 
     assert html_target.exists()
-    assert logic._summary.saved_pdf_path == pdf_target
+    # The PDF gets the same models table as the HTML report, with static figures.
+    [(pdf_html, pdf_path)] = converted
+    assert pdf_path == pdf_target
+    assert 'All Samples' in pdf_html
+    assert 'with figures (static)' in pdf_html
+
+
+def test_pdf_converter_errors_are_raised(tmp_path, monkeypatch):
+    import xhtml2pdf.pisa
+
+    monkeypatch.setattr(xhtml2pdf.pisa, 'CreatePDF', lambda html, dest: type('Status', (), {'err': 2})())
+    with pytest.raises(RuntimeError, match='2 error'):
+        summary_module._html_to_pdf('<html></html>', tmp_path / 'broken.pdf')
 
 
 def test_summary_make_plot_uses_plain_plot_without_valid_errors_and_sample_fallback(tmp_path, monkeypatch):

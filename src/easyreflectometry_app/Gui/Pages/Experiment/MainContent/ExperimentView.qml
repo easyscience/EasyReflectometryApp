@@ -394,6 +394,8 @@ Rectangle {
                 // only clears its series in those modes, so they are refilled here, or they
                 // keep the previous transform's values under the new axis range (#393).
                 chartView.refillOwnSeries()
+                // Scale and background lines are drawn in the same transform.
+                chartView.updateReferenceLines()
                 // Delay resetAxes to allow axis range properties to update first
                 experimentResetAxesTimer.start()
             }

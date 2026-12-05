@@ -74,11 +74,17 @@ def _chain_draws(draws, state) -> tuple[Any, str | None]:
     """
     if getattr(draws, 'ndim', 0) == 3 and draws.shape[0] >= 2:
         return draws, None
-    if state is None or not hasattr(state, 'chains'):
+    if state is None or not (hasattr(state, 'traces') or hasattr(state, 'chains')):
         return None, _FLATTENED_DRAWS_STATUS
     try:
-        # BUMPS MCMCDraw.chains() returns (n_generations, n_chains, n_params).
-        _draw_counts, chains_3d, _logp_3d = state.chains()
+        # (n_generations, n_chains, n_params). traces() keeps what state.draw()
+        # keeps -- the last `portion` of every chain (the automatic trim) without
+        # the outlier chains -- so R-hat describes the same draws as the plots,
+        # bands and statistics. chains() is the whole stored buffer.
+        if hasattr(state, 'traces'):
+            _generations, chains_3d = state.traces()
+        else:
+            _draw_counts, chains_3d, _logp_3d = state.chains()
         if chains_3d.shape[1] < 2:
             return None, _SINGLE_CHAIN_STATUS
         # Transpose to arviz convention: (n_chains, n_draws, n_params)

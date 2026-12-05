@@ -1,3 +1,5 @@
+import contextlib
+import io
 import logging
 import pickle
 from html import escape
@@ -74,7 +76,11 @@ class Summary:
 
         target_path = Path(file_path) if file_path else self.file_path.with_suffix('.pdf')
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        self._summary.save_pdf_summary(target_path)
+        # Not the library's save_pdf_summary: that renders its own page, without
+        # the models table this report adds. Static figures, since the PDF
+        # converter cannot run plotly's JavaScript.
+        html = self._inject_models_section(self._summary.compile_html_summary(figures=True, interactive=False))
+        _html_to_pdf(html, target_path)
 
     def save_plot(self, file_path: str, width_cm: float, height_cm: float) -> None:
         target_path = Path(file_path)
@@ -277,6 +283,32 @@ class Summary:
             f'{table_rows}'
             '</table>'
         )
+
+
+def _html_to_pdf(html: str, target_path: Path) -> None:
+    """Render *html* into a PDF at *target_path* with xhtml2pdf.
+
+    xhtml2pdf logs every tag it parses at DEBUG level and prints a few stray
+    lines; both are muted for the conversion. Imported here, not at module
+    level, to keep it off the start-up path.
+
+    Raises
+    ------
+    RuntimeError
+        The converter reported errors.
+    """
+    from xhtml2pdf import pisa
+
+    xhtml2pdf_logger = logging.getLogger('xhtml2pdf')
+    previous_level = xhtml2pdf_logger.level
+    xhtml2pdf_logger.setLevel(logging.WARNING)
+    try:
+        with open(target_path, 'w+b') as pdf_file, contextlib.redirect_stdout(io.StringIO()):
+            status = pisa.CreatePDF(html, dest=pdf_file)
+    finally:
+        xhtml2pdf_logger.setLevel(previous_level)
+    if status.err:
+        raise RuntimeError(f'The PDF converter reported {status.err} error(s) writing {target_path}.')
 
 
 _DEFAULT_COLOR = '#1f77b4'

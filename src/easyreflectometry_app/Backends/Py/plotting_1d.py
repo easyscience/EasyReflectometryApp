@@ -31,6 +31,9 @@ PLOT_BACKEND = 'QtCharts'
 #: Where a non-positive reflectivity goes on a log10 y axis, which has no place for it.
 LOG_FLOOR = -10.0
 
+#: Points of a scale or background reference line in R(q)×q⁴ mode, where it is a curve.
+REFERENCE_LINE_POINTS = 100
+
 #: A page's single-experiment measured points and their upper and lower error bounds.
 MEASURED_SERIES = ('measuredSerie', 'errorUpperSerie', 'errorLowerSerie')
 
@@ -345,8 +348,10 @@ class Plotting1d(QObject):
         self.referenceLineVisibilityChanged.emit()
 
     def _get_reference_line_data(self, param_attr: str, default_log: float, use_analysis_range: bool) -> list:
-        """Build a horizontal reference line for a parameter of the current experiment's model.
+        """Build the reference line of a parameter of the current experiment's model, as drawn.
 
+        A horizontal line at the value; in R(q)×q⁴ mode the constant R becomes
+        value×q⁴, a curve sampled at `REFERENCE_LINE_POINTS` points.
         No line for an unpaired experiment: another model's value would pass for its own.
 
         :param param_attr: Model attribute name ('background' or 'scale')
@@ -372,7 +377,14 @@ class Plotting1d(QObject):
                     return []
                 x_min, x_max = float(exp_data.x[0]), float(exp_data.x[-1])
 
-            y = float(self._axis_y(getattr(model, param_attr).value, floor=default_log))
+            value = float(getattr(model, param_attr).value)
+            if self._plot_rq4:
+                # Spaced evenly on a log q axis too, where the curve is a straight line.
+                spacing = np.geomspace if x_min > 0 else np.linspace
+                x = spacing(x_min, x_max, REFERENCE_LINE_POINTS)
+                y = self._axis_y(self._apply_rq4(x, np.full_like(x, value)), floor=default_log)
+                return [{'x': float(q), 'y': float(r)} for q, r in zip(x, y)]
+            y = float(self._axis_y(value, floor=default_log))
             return [{'x': float(x_min), 'y': y}, {'x': float(x_max), 'y': y}]
         except (IndexError, AttributeError, TypeError) as e:
             console.debug(f'Error getting {param_attr} reference line data: {e}')
