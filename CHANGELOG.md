@@ -11,6 +11,9 @@
 - Ticking or unticking **Fit** in the `Analysis` page's experiment table no
   longer selects that experiment alone: a press on the box toggles it and
   leaves a multiple selection as it was.
+- The summary report lays out its tables better: on the `Summary` page
+  each unit sits next to its value, and in the PDF the parameter names
+  no longer wrap and the table of models stays on the page.
 - **Export data** on the `Summary` page writes the measured data with the
   model curves, and the SLD profiles, as text (`.dat` or `.csv`): one file
   per experiment (per spin channel when polarized) with q, R, σR, σq, the

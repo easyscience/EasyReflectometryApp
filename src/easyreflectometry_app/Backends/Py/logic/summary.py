@@ -271,6 +271,8 @@ class Summary:
         if len(self._project_lib.models) < 2:
             return html
         section = self._all_models_section_html()
+        if '</style>' in html:
+            html = html.replace('</style>', f'{_MODELS_TABLE_CSS}</style>', 1)
         if '</body>' in html:
             return html.replace('</body>', f'{section}</body>', 1)
         return f'{html}\n{section}'
@@ -286,7 +288,7 @@ class Summary:
             rows.append(
                 (
                     f'<tr><td>{model_index}</td><td>{escape(model.name)}</td>'
-                    f'<td>{assemblies}</td><td>{layers}</td><td>{derived_from}</td></tr>'
+                    f'<td>{assemblies}</td><td>{layers}</td><td class="models-contrast">{derived_from}</td></tr>'
                 )
             )
 
@@ -297,10 +299,24 @@ class Summary:
         return (
             '<h3>All Samples</h3>'
             '<table>'
-            '<tr><th>Index</th><th>Name</th><th>Assemblies</th><th>Layers</th><th>Contrast of</th></tr>'
+            '<tr><th class="models-index">Index</th><th class="models-name">Name</th>'
+            '<th class="models-count">Assemblies</th><th class="models-count">Layers</th>'
+            '<th class="models-contrast">Contrast of</th></tr>'
             f'{table_rows}'
             '</table>'
         )
+
+
+# Column widths of the models table for the PDF converter, which otherwise shares
+# the page's width out evenly. The app's rich-text view ignores widths set by
+# class and sizes the columns to fit. The report pads every cell on the right;
+# on the last column the converter takes that padding out of the text's width
+# and wraps it a word a line, so the last column has none.
+_MODELS_TABLE_CSS = """    .models-index { width: 8%; }
+        .models-name { width: 40%; }
+        .models-count { width: 13%; }
+        .models-contrast { width: 26%; padding-right: 0; }
+    """
 
 
 def _html_to_pdf(html: str, target_path: Path) -> None:

@@ -224,6 +224,10 @@ def test_summary_injection_and_explicit_paths(tmp_path, monkeypatch):
     # Several models: listed, with the model each contrast was derived from
     assert 'All Samples' in injected
     assert 'Contrast of' in injected
+    # The models table's column widths, for the PDF, join the report's own style sheet
+    styled = logic._inject_models_section('<style>th {}</style><body></body>')
+    assert '.models-name' in styled.split('</style>')[0]
+    assert 'class="models-name"' in styled.split('</style>')[1]
     assert logic.file_path == project.path / 'custom-summary'
     assert logic.plot_file_path == project.path / 'custom-plots'
 
