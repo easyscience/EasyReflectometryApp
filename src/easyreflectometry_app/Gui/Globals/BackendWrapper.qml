@@ -454,6 +454,8 @@ QtObject {
     function analysisSetExperimentIncludedInFit(index, included) { activeBackend.analysis.setExperimentIncludedInFit(index, included) }
     // Per experiment: whether the charts draw it while several experiments are selected
     readonly property var analysisExperimentsShown: activeBackend.analysis.experimentsShown ?? []
+    // The model the Analysis volume fraction tab shows (-1: no selected experiment is shown)
+    readonly property int analysisVolumeFractionModelIndex: activeBackend.analysis.volumeFractionModelIndex ?? 0
     function analysisSetExperimentShown(index, shown) { activeBackend.analysis.setExperimentShown(index, shown) }
     readonly property var analysisModelForExperiment: activeBackend.analysis.modelIndexForExperiment
     readonly property var modelNamesForExperiment: activeBackend.analysis.modelNamesForExperiment
@@ -642,8 +644,8 @@ QtObject {
     function summarySetPlotFileName(value) { activeBackend.summary.setPlotFileName(value) }
     function summarySaveAsHtml(path) { activeBackend.summary.saveAsHtml(path) }
     function summarySaveAsPdf(path) { activeBackend.summary.saveAsPdf(path) }
-    function summarySavePlot(path, widthCm, heightCm) { activeBackend.summary.savePlot(path, widthCm, heightCm) }
-    function summaryShowPlot(widthCm, heightCm) { activeBackend.summary.showPlot(widthCm, heightCm) }
+    function summarySavePlot(path, widthCm, heightCm, includeVolumeFraction) { activeBackend.summary.savePlot(path, widthCm, heightCm, includeVolumeFraction) }
+    function summaryShowPlot(widthCm, heightCm, includeVolumeFraction) { activeBackend.summary.showPlot(widthCm, heightCm, includeVolumeFraction) }
     // Data, model curves and SLD profiles as text files
     readonly property string summaryDataFileName: activeBackend.summary.dataFileName ?? 'data'
     readonly property var summaryDataExportFormats: activeBackend.summary.dataExportFormats ?? []
@@ -832,6 +834,23 @@ QtObject {
             return true
         } catch (e) {
             return false
+        }
+    }
+    // Volume fraction chart: what it shows for a model on a z window (NaN: the
+    // default grid), and one-call fills of a component's line and area.
+    function plottingVolumeFractionProfile(page, modelIndex, zMin, zMax) {
+        try {
+            return activeBackend.plotting.volumeFractionProfile(page, modelIndex, zMin, zMax)
+        } catch (e) {
+            console.warn("plottingVolumeFractionProfile failed:", e)
+            return {components: [], x_range: [0, 1], y_range: [-0.02, 1.05], notice: '', error: '', note: ''}
+        }
+    }
+    function plottingFillVolumeFractionSeries(line, area, modelIndex, key, zMin, zMax) {
+        try {
+            activeBackend.plotting.fillVolumeFractionSeries(line, area, modelIndex, key, zMin, zMax)
+        } catch (e) {
+            console.warn("plottingFillVolumeFractionSeries failed:", e)
         }
     }
     function plottingGetModelColor(index) {

@@ -41,8 +41,9 @@ def test_saving_reports_the_folder_and_the_files(summary, tmp_path):
 
     [(success, folder, message)] = received
     assert (success, folder) == (True, str(tmp_path / 'out'))
-    assert message.startswith('2 file(s): fit_')
-    assert sorted(path.suffix for path in (tmp_path / 'out').iterdir()) == ['.csv', '.csv']
+    # the experiment, and the model's SLD and volume fraction profiles
+    assert message.startswith('3 file(s): fit_')
+    assert sorted(path.suffix for path in (tmp_path / 'out').iterdir()) == ['.csv', '.csv', '.csv']
 
 
 def test_without_a_folder_the_project_folder_is_used(summary):

@@ -2,6 +2,7 @@ module Gui
 
 ApplicationWindow ApplicationWindow.qml
 CalculationEngineControl CalculationEngineControl.qml
+ChartInteraction ChartInteraction.qml
 GuideFieldLegend GuideFieldLegend.qml
 LoadExampleDialog LoadExampleDialog.qml
 LogQAxis LogQAxis.qml
@@ -17,4 +18,6 @@ SpinAsymmetryChart SpinAsymmetryChart.qml
 SideBarWithFooter SideBarWithFooter.qml
 SldChart SldChart.qml
 SldZRangeControl SldZRangeControl.qml
+DepthProfileControl DepthProfileControl.qml
 StatusBar StatusBar.qml
+VolumeFractionChart VolumeFractionChart.qml

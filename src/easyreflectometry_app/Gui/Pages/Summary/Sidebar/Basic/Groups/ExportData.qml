@@ -29,7 +29,7 @@ Column {
             topPadding: topInset + padding
             horizontalAlignment: TextInput.AlignLeft
             placeholderText: qsTr('Enter file name prefix here')
-            ToolTip.text: qsTr('Files are named <prefix>_<experiment>.<ext> and <prefix>_<model>_sld.<ext>')
+            ToolTip.text: qsTr('Files are named <prefix>_<experiment>.<ext>, <prefix>_<model>_sld.<ext> and <prefix>_<model>_volume_fraction.<ext>')
             ToolTip.visible: hovered
             ToolTip.delay: Globals.Variables.toolTipDelay
             Component.onCompleted: text = Globals.BackendWrapper.summaryDataFileName
@@ -87,7 +87,7 @@ Column {
         id: saveDataButton
         wide: true
         fontIcon: 'download'
-        text: qsTr('Save data, model curves and SLD profiles')
+        text: qsTr('Save data, model curves and depth profiles')
         onClicked: Globals.BackendWrapper.summarySaveData(dataLocationField.text, dataFormatField.currentValue)
     }
 

@@ -376,6 +376,8 @@ class PyBackend(QObject):
         self._analysis.externalFittingChanged.connect(self._refresh_plots)
         self._analysis.externalFittingChanged.connect(self._sample.magnetismChanged)
         self._analysis.fitPreviewReady.connect(self._plotting_1d.refreshFitPreview)
+        # Emitted when a run starts (before its worker does) and when it ends.
+        self._analysis.fittingChanged.connect(self._relay_fit_running)
 
         # A finished fit updates the goodness-of-fit; refresh the Summary tab's
         # HTML binding so it stops showing the stale pre-fit value.
@@ -446,6 +448,11 @@ class PyBackend(QObject):
         self._analysis._clearCacheAndEmitParametersChanged()
         self._status.statusChanged.emit()
         self._summary.summaryChanged.emit()
+
+    def _relay_fit_running(self):
+        self._plotting_1d.set_fit_running(
+            self._analysis.fittingRunning, sampling=self._analysis.fitProgress.get('kind') == 'sample'
+        )
 
     def _relay_analysis_page(self):
         self._plotting_1d.reset_data()

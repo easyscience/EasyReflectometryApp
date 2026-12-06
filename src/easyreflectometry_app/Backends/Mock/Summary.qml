@@ -106,13 +106,13 @@ th, td { padding-right: 18px; }
         console.debug(`setPlotFileName ${value}`)
     }
 
-    function savePlot(path, widthCm, heightCm) {
-        console.debug(`savePlot ${path} ${widthCm} ${heightCm}`)
+    function savePlot(path, widthCm, heightCm, includeVolumeFraction) {
+        console.debug(`savePlot ${path} ${widthCm} ${heightCm} ${includeVolumeFraction}`)
         htmlExportingFinished(true, path)
     }
 
-    function showPlot(widthCm, heightCm) {
-        console.debug(`showPlot ${widthCm} ${heightCm}`)
+    function showPlot(widthCm, heightCm, includeVolumeFraction) {
+        console.debug(`showPlot ${widthCm} ${heightCm} ${includeVolumeFraction}`)
     }
 
 }

@@ -27,7 +27,8 @@ Column {
             if (typeof Globals.BackendWrapper.summaryShowPlot === 'function') {
                 Globals.BackendWrapper.summaryShowPlot(
                     parseFloat(widthField.text),
-                    parseFloat(heightField.text)
+                    parseFloat(heightField.text),
+                    volumeFractionCheckBox.checked
                 )
             }
         }
@@ -130,6 +131,14 @@ Column {
         }
     }
 
+    // A third panel: the current model's volume fraction profile
+    EaElements.CheckBox {
+        id: volumeFractionCheckBox
+        topPadding: 0
+        checked: false
+        text: qsTr('Include volume fraction')
+    }
+
     // Save plot button
     EaElements.SideBarButton {
         id: savePlotButton
@@ -142,7 +151,8 @@ Column {
                 Globals.BackendWrapper.summarySavePlot(
                     plotLocationField.text,
                     parseFloat(widthField.text),
-                    parseFloat(heightField.text)
+                    parseFloat(heightField.text),
+                    volumeFractionCheckBox.checked
                 )
             }
         }

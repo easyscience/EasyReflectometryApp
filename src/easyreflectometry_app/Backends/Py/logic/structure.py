@@ -1,9 +1,11 @@
 import numpy as np
 from easyreflectometry import Project as ProjectLib
-from easyreflectometry.model.model import COLORS
 from easyreflectometry.project import GUIDE_FIELD_ANGLE
 from easyreflectometry.project import MAGNETIC_MOMENT_FLOOR_FRACTION
 from easyreflectometry.special.calculations import field_frame_components
+
+from .material_colors import MaterialColors
+from .material_colors import sample_colors
 
 # An assembly whose expanded box count would exceed this collapses to its repeat unit
 MAX_EXPANDED_BOXES_PER_ASSEMBLY = 12
@@ -38,7 +40,7 @@ def flatten(project_lib: ProjectLib) -> tuple[list[dict], list[dict], float]:
     sample = model.sample
     guide_field_angle = float(model.guide_field_angle.value)
 
-    colors = _ColorMap(project_lib._materials)
+    colors = sample_colors(project_lib._materials, sample)
     moment_floor = _moment_floor(sample)
     boxes = []
     total_thickness = 0.0
@@ -159,7 +161,7 @@ def _layer_box(
     assembly,
     assembly_index: int,
     layer_index: int,
-    colors: '_ColorMap',
+    colors: MaterialColors,
     moment_floor: float,
     guide_field_angle: float,
 ) -> dict:
@@ -188,7 +190,7 @@ def _layer_box(
     return box
 
 
-def _gradient_box(assembly, assembly_index: int, colors: '_ColorMap') -> dict:
+def _gradient_box(assembly, assembly_index: int, colors: MaterialColors) -> dict:
     # A gradient assembly is drawn as one box colored front->back; its internal
     # discretization slices use anonymous materials and are never drawn.
     front = assembly.front_material
@@ -208,20 +210,3 @@ def _gradient_box(assembly, assembly_index: int, colors: '_ColorMap') -> dict:
         'kind': 'gradient',
         'repetitions': 1,
     }
-
-
-class _ColorMap:
-    """Material name -> palette color; project materials by table position,
-    unknown (ad-hoc) materials by first-seen order. Solvated materials are
-    keyed on their inner dry material so the solvent does not change the color."""
-
-    def __init__(self, materials):
-        self._by_name = {material.name: COLORS[i % len(COLORS)] for i, material in enumerate(materials)}
-        self._next_index = len(materials)
-
-    def get(self, material) -> str:
-        name = getattr(material, 'material', material).name
-        if name not in self._by_name:
-            self._by_name[name] = COLORS[self._next_index % len(COLORS)]
-            self._next_index += 1
-        return self._by_name[name]

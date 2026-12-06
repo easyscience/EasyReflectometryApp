@@ -59,6 +59,12 @@ Rectangle {
                                          && isFinite(Globals.Variables.sldZMax)
                                          && Globals.Variables.sldZMin < Globals.Variables.sldZMax
 
+    // [min, max] of the z axis after a reset. The volume fraction chart beside
+    // this one is evaluated on it, so both show the same depths. NaN when no
+    // shown model has an SLD profile (and Auto is on): there is nothing to match.
+    readonly property var zWindow: manualZRange || shownRange[4] !== false
+                                   ? [axisX.minAfterReset, axisX.maxAfterReset] : [NaN, NaN]
+
     // A new range re-pads the curves (see padSeriesToZRange) and refits the axis.
     onManualZRangeChanged: Qt.callLater(applyZRange)
     Connections {
@@ -249,73 +255,11 @@ Rectangle {
             function onMaxChanged() { zeroSldLine.span() }
         }
 
-        // Tool buttons
-        Row {
-            id: toolButtons
-            z: 1
-
-            x: chartView.plotArea.x + chartView.plotArea.width - width
-            y: chartView.plotArea.y - height - EaStyle.Sizes.fontPixelSize
-
-            spacing: 0.25 * EaStyle.Sizes.fontPixelSize
-
-            EaElements.TabButton {
-                checked: root.showLegend
-                autoExclusive: false
-                height: EaStyle.Sizes.toolButtonHeight
-                width: EaStyle.Sizes.toolButtonHeight
-                borderColor: EaStyle.Colors.chartAxis
-                fontIcon: "align-left"
-                ToolTip.text: root.showLegend ?
-                                  qsTr("Hide legend") :
-                                  qsTr("Show legend")
-                onClicked: root.showLegend = checked
-            }
-
-            EaElements.TabButton {
-                checked: chartView.allowHover
-                autoExclusive: false
-                height: EaStyle.Sizes.toolButtonHeight
-                width: EaStyle.Sizes.toolButtonHeight
-                borderColor: EaStyle.Colors.chartAxis
-                fontIcon: "comment-alt"
-                ToolTip.text: qsTr("Show coordinates tooltip on hover")
-                onClicked: chartView.allowHover = checked
-            }
-
-            Item { height: 1; width: 0.5 * EaStyle.Sizes.fontPixelSize }  // spacer
-
-            EaElements.TabButton {
-                checked: !chartView.allowZoom
-                autoExclusive: false
-                height: EaStyle.Sizes.toolButtonHeight
-                width: EaStyle.Sizes.toolButtonHeight
-                borderColor: EaStyle.Colors.chartAxis
-                fontIcon: "arrows-alt"
-                ToolTip.text: qsTr("Enable pan")
-                onClicked: chartView.allowZoom = !checked
-            }
-
-            EaElements.TabButton {
-                checked: chartView.allowZoom
-                autoExclusive: false
-                height: EaStyle.Sizes.toolButtonHeight
-                width: EaStyle.Sizes.toolButtonHeight
-                borderColor: EaStyle.Colors.chartAxis
-                fontIcon: "expand"
-                ToolTip.text: qsTr("Enable box zoom")
-                onClicked: chartView.allowZoom = checked
-            }
-
-            EaElements.TabButton {
-                checkable: false
-                height: EaStyle.Sizes.toolButtonHeight
-                width: EaStyle.Sizes.toolButtonHeight
-                borderColor: EaStyle.Colors.chartAxis
-                fontIcon: "home"
-                ToolTip.text: qsTr("Reset axes")
-                onClicked: chartView.resetAxes()
-            }
+        // Tool buttons, and drag to zoom or pan, right-click to reset
+        ChartInteraction {
+            chart: chartView
+            showLegend: root.showLegend
+            onLegendToggled: checked => root.showLegend = checked
         }
 
         // Legend showing all models
@@ -367,112 +311,6 @@ Rectangle {
             id: dataToolTip
             arrowLength: 0
             textFormat: Text.RichText
-        }
-
-        // Zoom rectangle
-        Rectangle {
-            id: recZoom
-
-            property int xScaleZoom: 0
-            property int yScaleZoom: 0
-
-            visible: false
-            transform: Scale {
-                origin.x: 0
-                origin.y: 0
-                xScale: recZoom.xScaleZoom
-                yScale: recZoom.yScaleZoom
-            }
-            border.color: EaStyle.Colors.appBorder
-            border.width: 1
-            opacity: 0.9
-            color: "transparent"
-
-            Rectangle {
-                anchors.fill: parent
-                opacity: 0.5
-                color: recZoom.border.color
-            }
-        }
-
-        // Zoom with left mouse button
-        MouseArea {
-            id: zoomMouseArea
-
-            enabled: chartView.allowZoom
-            anchors.fill: chartView
-            acceptedButtons: Qt.LeftButton
-            onPressed: {
-                recZoom.x = mouseX
-                recZoom.y = mouseY
-                recZoom.visible = true
-            }
-            onMouseXChanged: {
-                if (mouseX > recZoom.x) {
-                    recZoom.xScaleZoom = 1
-                    recZoom.width = Math.min(mouseX, chartView.width) - recZoom.x
-                } else {
-                    recZoom.xScaleZoom = -1
-                    recZoom.width = recZoom.x - Math.max(mouseX, 0)
-                }
-            }
-            onMouseYChanged: {
-                if (mouseY > recZoom.y) {
-                    recZoom.yScaleZoom = 1
-                    recZoom.height = Math.min(mouseY, chartView.height) - recZoom.y
-                } else {
-                    recZoom.yScaleZoom = -1
-                    recZoom.height = recZoom.y - Math.max(mouseY, 0)
-                }
-            }
-            onReleased: {
-                const x = Math.min(recZoom.x, mouseX) - chartView.anchors.leftMargin
-                const y = Math.min(recZoom.y, mouseY) - chartView.anchors.topMargin
-                const width = recZoom.width
-                const height = recZoom.height
-                chartView.zoomIn(Qt.rect(x, y, width, height))
-                recZoom.visible = false
-            }
-        }
-
-        // Pan with left mouse button
-        MouseArea {
-            property real pressedX
-            property real pressedY
-            property int threshold: 1
-
-            enabled: !zoomMouseArea.enabled
-            anchors.fill: chartView
-            acceptedButtons: Qt.LeftButton
-            onPressed: {
-                pressedX = mouseX
-                pressedY = mouseY
-            }
-            onMouseXChanged: Qt.callLater(update)
-            onMouseYChanged: Qt.callLater(update)
-
-            function update() {
-                const dx = mouseX - pressedX
-                const dy = mouseY - pressedY
-                pressedX = mouseX
-                pressedY = mouseY
-
-                if (dx > threshold)
-                    chartView.scrollLeft(dx)
-                else if (dx < -threshold)
-                    chartView.scrollRight(-dx)
-                if (dy > threshold)
-                    chartView.scrollUp(dy)
-                else if (dy < -threshold)
-                    chartView.scrollDown(-dy)
-            }
-        }
-
-        // Reset axes with right mouse button
-        MouseArea {
-            anchors.fill: chartView
-            acceptedButtons: Qt.RightButton
-            onClicked: chartView.resetAxes()
         }
 
         // Phase 2: Posterior predictive SLD overlay (Bayesian)

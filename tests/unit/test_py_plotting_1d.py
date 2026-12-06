@@ -50,6 +50,7 @@ class FakeProject:
             SimpleNamespace(color='#222222', scale=SimpleNamespace(value=2.0), background=SimpleNamespace(value=1e-6)),
         ]
         self._experiments = {0: SimpleNamespace(name='E0'), 1: SimpleNamespace(name='E1')}
+        self._materials = []
         self._sample = {
             0: FakeData(x=[0.1, 0.2], y=[1.0, 2.0]),
             1: FakeData(x=[0.05, 0.4], y=[3.0, 4.0]),
@@ -254,6 +255,8 @@ def test_plotting_empty_range_fallbacks_and_experiment_min_y(qcore_application):
     assert plotting.sldMaxX == 1.0
     assert plotting.sldMinY == -1.0
     assert plotting.sldMaxY == 1.0
+    # No model yielded a profile: the range is a placeholder, and says so
+    assert plotting.sldRangeForModels(None)[4] is False
 
     assert plotting.experimentMinY == -10.0
 
@@ -262,10 +265,10 @@ def test_chart_ranges_cover_only_the_shown_models(qcore_application):
     # A chart showing one model fits its axes to that model, not to all of them
     plotting, _project = _make_plotting()
 
-    assert plotting.sldRangeForModels(None) == pytest.approx([1.0, 3.0, -1.0, 1.0])
-    assert plotting.sldRangeForModels([0]) == pytest.approx([1.0, 2.0, -0.5, 0.5])
+    assert plotting.sldRangeForModels(None) == pytest.approx([1.0, 3.0, -1.0, 1.0, True])
+    assert plotting.sldRangeForModels([0]) == pytest.approx([1.0, 2.0, -0.5, 0.5, True])
     # -1: an experiment without a model, which draws no SLD curve
-    assert plotting.sldRangeForModels([1, -1]) == pytest.approx([1.5, 3.0, -1.0, 1.0])
+    assert plotting.sldRangeForModels([1, -1]) == pytest.approx([1.5, 3.0, -1.0, 1.0, True])
     assert plotting.sampleRangeForModels([1]) == pytest.approx([0.05, 0.4, np.log10(3.0), np.log10(4.0)])
 
 
@@ -699,3 +702,142 @@ class TestGetResidualRange:
         rng_rq4 = p_rq4._get_residual_range()
         assert pytest.approx(rng_linear, rel=1e-6) == rng_rq4
 
+
+
+# Volume fraction chart: cache, refreshes and fits
+
+
+class FakeAreaSeries:
+    def __init__(self):
+        self.upper, self.lower = FakeSeries(), FakeSeries()
+
+    def upperSeries(self):
+        return self.upper
+
+    def lowerSeries(self):
+        return self.lower
+
+
+class NoProject:
+    """Stands in for the project while a fit writes the parameters: any read fails the test."""
+
+    def __getattr__(self, name):
+        raise AssertionError(f'the model was read mid-fit ({name})')
+
+
+@pytest.fixture
+def vf_calls(monkeypatch):
+    """Record every volume fraction computation; each returns a constant trace 'a' on its grid."""
+    calls = []
+
+    def fake_series(model, materials, grid):
+        calls.append(model)
+        z = np.linspace(0.0, 10.0, 3) if grid is None else grid
+        return {
+            'z': z,
+            'fractions': {'a': np.full(z.size, 0.5)},
+            'components': [{'key': 'a', 'label': 'A', 'color': '#000000', 'dashed': False}],
+            'y_range': [-0.02, 1.05],
+            'notice': 'outside',
+            'error': '',
+        }
+
+    monkeypatch.setattr(plotting_module, 'volume_fraction_series', fake_series)
+    return calls
+
+
+def test_volume_fraction_profile_is_cached_per_model_and_window(qcore_application, vf_calls):
+    plotting, project = _make_plotting()
+
+    first = plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+    plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+
+    assert vf_calls == [project.models[0]]
+    assert first['components'][0]['label'] == 'A'
+    assert first['x_range'] == [0.0, 100.0]
+    assert (first['notice'], first['error'], first['note']) == ('outside', '', '')
+    plotting.volumeFractionProfile('sample', 0, 0.0, 50.0)
+    plotting.volumeFractionProfile('sample', 1, 0.0, 50.0)
+    assert len(vf_calls) == 3
+
+
+def test_a_nan_window_uses_the_default_grid_and_is_cached_too(qcore_application, vf_calls):
+    plotting, _project = _make_plotting()
+
+    info = plotting.volumeFractionProfile('sample', 0, float('nan'), float('nan'))
+    plotting.volumeFractionProfile('sample', 0, float('nan'), float('nan'))
+
+    assert info['x_range'] == [0.0, 10.0]
+    assert len(vf_calls) == 1
+
+
+@pytest.mark.parametrize('refresh', ['reset_data', 'refreshSamplePage', 'refreshFitPreview'])
+def test_refreshes_drop_the_volume_fraction_cache(qcore_application, vf_calls, refresh):
+    plotting, _project = _make_plotting()
+    plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+    before = plotting._volume_fraction_cache[(0, (0.0, 100.0))]
+
+    getattr(plotting, refresh)()
+    plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+
+    assert plotting._volume_fraction_cache[(0, (0.0, 100.0))] is not before
+
+
+def test_fill_draws_the_line_and_the_area_down_to_zero(qcore_application, vf_calls):
+    plotting, _project = _make_plotting()
+    line, area = FakeSeries(), FakeAreaSeries()
+    plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+
+    plotting.fillVolumeFractionSeries(line, area, 0, 'a', 0.0, 100.0)
+
+    assert len(line.points) == 500
+    assert area.upper.points == line.points
+    assert area.lower.points == [(0.0, 0.0), (100.0, 0.0)]
+    # an unknown component (or an uncached profile) leaves the series empty
+    plotting.fillVolumeFractionSeries(line, area, 0, 'b', 0.0, 100.0)
+    assert line.points == area.upper.points == area.lower.points == []
+
+
+def test_a_fit_start_profiles_every_model_on_each_pages_last_window(qcore_application, vf_calls):
+    plotting, project = _make_plotting()
+    plotting.volumeFractionProfile('sample', 0, 0.0, 100.0)
+    plotting.volumeFractionProfile('analysis', 1, -10.0, 50.0)
+
+    plotting.set_fit_running(True)
+
+    assert set(plotting._volume_fraction_cache) == {
+        (model, window) for model in (0, 1) for window in ((0.0, 100.0), (-10.0, 50.0))
+    }
+    # switching model mid-fit is a cache hit: the model is not read
+    plotting._project_lib = NoProject()
+    assert plotting.volumeFractionProfile('analysis', 0, -10.0, 50.0)['components']
+
+
+@pytest.mark.parametrize(
+    ('sampling', 'note'), [(False, 'Updates at the next fit preview'), (True, 'Updates when the run ends')]
+)
+def test_a_miss_mid_run_shows_a_note_without_reading_the_model(qcore_application, vf_calls, sampling, note):
+    plotting, _project = _make_plotting()
+    plotting.set_fit_running(True, sampling=sampling)
+    plotting._project_lib = NoProject()
+
+    info = plotting.volumeFractionProfile('analysis', 0, 0.0, 30.0)
+
+    assert info['note'] == note
+    assert info['components'] == []
+    assert info['x_range'] == [0.0, 30.0]
+
+
+def test_a_fit_preview_profiles_every_model_again_and_the_run_end_reads_freely(qcore_application, vf_calls):
+    plotting, _project = _make_plotting()
+    plotting.volumeFractionProfile('analysis', 0, 0.0, 100.0)
+    plotting.set_fit_running(True)
+    calls_at_start = len(vf_calls)
+
+    plotting.refreshFitPreview()
+
+    assert len(vf_calls) == calls_at_start + 2
+    assert set(plotting._volume_fraction_cache) == {(0, (0.0, 100.0)), (1, (0.0, 100.0))}
+    plotting.set_fit_running(False)
+    plotting.volumeFractionProfile('analysis', 0, 0.0, 70.0)
+    assert len(vf_calls) == calls_at_start + 3

@@ -1,19 +1,23 @@
-"""Data, model curves and SLD profiles of a project as text files (.dat or .csv).
+"""Data, model curves, SLD and volume fraction profiles of a project as text files (.dat or .csv).
 
 One file per experiment (per spin channel for a polarized one): the measured
 points with the model curve at the same q, smeared with the dataset's own
-resolution, as the Analysis page draws it. One file per model: its SLD
-profile, with the magnetic columns when the model is magnetic.
+resolution, as the Analysis page draws it. Two files per model: its SLD
+profile, with the magnetic columns when the model is magnetic, and its volume
+fraction profile, one column per component.
 """
 
 import csv
 import logging
 import re
 from dataclasses import dataclass
+from dataclasses import field
 from pathlib import Path
 
+import easyreflectometry
 import numpy as np
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.sample import volume_fraction_profile
 
 from .experiments import ordered_experiment_items
 
@@ -21,21 +25,30 @@ logger = logging.getLogger(__name__)
 
 FORMATS = ('DAT', 'CSV')
 
+#: Largest spacing (Å) of an exported volume fraction profile, over the library's default extent.
+VOLUME_FRACTION_SPACING = 1.0
+
 
 @dataclass
 class _Table:
-    """One file's content: a title, named columns and their unit, rows of numbers."""
+    """One file's content: a title, named columns and their unit, rows of numbers.
+
+    `notes` are further header lines after the title; a CSV file, which has no
+    comment lines, leaves them out.
+    """
 
     title: str
     columns: list[tuple[str, str]]
     values: np.ndarray  # (n_rows, n_columns)
+    notes: list[str] = field(default_factory=list)
 
 
 def export_data(project_lib: ProjectLib, folder: Path, prefix: str, fmt: str) -> list[Path]:
-    """Write every experiment and every model's SLD profile into *folder*; returns the files.
+    """Write every experiment and every model's SLD and volume fraction profiles into *folder*; returns the files.
 
-    Files are named ``<prefix>_<experiment>[_<channel>].<ext>`` and
-    ``<prefix>_<model>_sld.<ext>``; an existing file of that name is replaced.
+    Files are named ``<prefix>_<experiment>[_<channel>].<ext>``,
+    ``<prefix>_<model>_sld.<ext>`` and ``<prefix>_<model>_volume_fraction.<ext>``;
+    an existing file of that name is replaced.
 
     Raises
     ------
@@ -45,7 +58,7 @@ def export_data(project_lib: ProjectLib, folder: Path, prefix: str, fmt: str) ->
     fmt = fmt.upper()
     if fmt not in FORMATS:
         raise ValueError(f'Unknown data format {fmt!r}; one of {FORMATS}.')
-    tables = list(_experiment_tables(project_lib)) + list(_sld_tables(project_lib))
+    tables = [*_experiment_tables(project_lib), *_sld_tables(project_lib), *_volume_fraction_tables(project_lib)]
     if not tables:
         raise ValueError('There is nothing to export: no experiment and no model.')
     folder = Path(folder)
@@ -114,6 +127,33 @@ def _sld_tables(project_lib: ProjectLib):
         )
 
 
+def _volume_fraction_tables(project_lib: ProjectLib):
+    """Each model's volume fraction profile, one `phi_<component>` column per component.
+
+    Over the library's default extent, at most VOLUME_FRACTION_SPACING apart:
+    the file does not depend on the chart's zoom.
+    """
+    for model in project_lib.models:
+        try:
+            profile = volume_fraction_profile(model.sample, max_delta_z=VOLUME_FRACTION_SPACING)
+        except ValueError as error:  # e.g. fewer than two layers: the other models are still written
+            logger.warning('No volume fraction profile for model %s: %s', model.name, error)
+            continue
+        z = profile.z
+        columns = [('z', 'angstrom')] + [('phi_' + re.sub(r'\s+', '_', label), '') for label in profile.labels.values()]
+        notes = [
+            f'{z.size} points, {(z[-1] - z[0]) / (z.size - 1):.4g} angstrom apart',
+            f'easyreflectometry {easyreflectometry.__version__}',
+        ]
+        table = _Table(
+            title=f'Volume fraction profile of {model.name}',
+            columns=columns,
+            values=np.column_stack([z, *profile.fractions.values()]),
+            notes=notes,
+        )
+        yield f'{model.name}_volume_fraction', table
+
+
 def _with_magnetic_columns(values, columns, profiles):
     """Add the magnetic profiles that share the nuclear profile's z (θM is left out where there is no moment)."""
     z = values[0]
@@ -157,7 +197,7 @@ def _write(table: _Table, path: Path, fmt: str) -> None:
             writer.writerows([[_number(value) for value in row] for row in table.values])
         return
     units = ', '.join(f'{name}: {unit}' for name, unit in table.columns if unit)
-    header = '\n'.join([table.title, units, ' '.join(names)])
+    header = '\n'.join([table.title, *table.notes, units, ' '.join(names)])
     np.savetxt(path, table.values, fmt='%.10g', header=header, comments='# ', encoding='utf-8')
 
 

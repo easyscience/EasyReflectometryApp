@@ -1,5 +1,20 @@
 # Unreleased
 
+- A **Volume fraction** tab next to **SLD** on the `Sample` and `Analysis`
+  pages shows how much of the volume each material takes up at each depth:
+  one line per material, filled down to zero, in the colour the Structure
+  view gives it, on the same z range as the SLD chart. The `Sample` page
+  shows the current model, the `Analysis` page the model of the current
+  experiment. A fraction below 0 or above 1 (very different roughness on
+  the two sides of a thin layer) is drawn as calculated, with a notice in
+  the chart and ⚠ on the tab. **Fill areas** in **Plot control** switches
+  to lines only. **Include volume fraction** in **Export plots** adds the
+  profile to the saved figure, **Export data** writes one volume fraction
+  file per model, and the summary report has a volume fraction figure.
+- The **Reverse depth (z) axis** box (formerly **Reverse SLD z-axis**) is
+  also in the `Analysis` page's **Plot control** group, and reverses the
+  SLD and volume fraction charts on both pages. Before, the `Analysis`
+  SLD chart was never reversed.
 - A **Show** column in the experiment tables of the `Experiment` and
   `Analysis` pages, while several experiments are selected: unticking it
   hides that experiment's curves (and, on the `Analysis` page, its

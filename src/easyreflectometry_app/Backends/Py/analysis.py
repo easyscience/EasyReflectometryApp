@@ -1258,6 +1258,25 @@ class Analysis(QObject):
         """The model index of the current experiment (-1 when it has none)."""
         return self._experiments_logic.model_index_on_experiment()
 
+    @Property(int, notify=experimentsChanged)
+    def volumeFractionModelIndex(self) -> int:
+        """The model the volume fraction tab shows; -1 when no selected experiment is shown.
+
+        The current experiment's model, so the tab never shows a model the SLD tab has
+        taken off: when several experiments are selected and the current one is hidden
+        from the charts, the first shown one's. Without an experiment, or with one that
+        has no model, the current model.
+        """
+        experiment = self._experiments_logic.current_index()
+        if self._selection.is_multi and not self._selection.is_shown(experiment):
+            drawn = self._selection.drawn_indices
+            if not drawn:
+                return -1
+            experiment = drawn[0]
+        models = self._experiments_logic.model_indices()
+        model = models[experiment] if 0 <= experiment < len(models) else -1
+        return model if model >= 0 else self._project_lib.current_model_index
+
     @Property('QVariantList', notify=experimentsChanged)
     def modelNamesForExperiment(self) -> list:
         """Per experiment, its model's name ('' when it has none)."""

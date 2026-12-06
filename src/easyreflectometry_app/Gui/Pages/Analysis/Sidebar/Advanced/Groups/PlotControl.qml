@@ -17,6 +17,8 @@ EaElements.GroupBox {
     EaElements.GroupColumn {
         Gui.PlotControlCommon {}
 
+        Gui.DepthProfileControl {}
+
         // Magnetic profile switches for the SLD tab, next to the other chart
         // controls. Absent while no model is magnetic.
         Gui.MagneticProfileControl {

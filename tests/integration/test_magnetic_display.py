@@ -66,7 +66,7 @@ class TestNonMagneticProjectIsUnchanged:
         plotting = Plotting1d(project_lib=project, parent=None)
 
         nuclear = project.sld_data_for_model_at_index(0)
-        min_x, max_x, min_y, max_y = plotting._get_all_models_sld_range()
+        min_x, max_x, min_y, max_y, _ = plotting._get_all_models_sld_range()
 
         assert (min_x, max_x) == (nuclear.x.min(), nuclear.x.max())
         assert (min_y, max_y) == (nuclear.y.min(), nuclear.y.max())
@@ -132,14 +132,14 @@ class TestMagneticSldCurves:
         plotting = Plotting1d(project_lib=project, parent=None)
 
         nuclear = project.sld_data_for_model_at_index(0)
-        _, _, min_y, max_y = plotting._get_all_models_sld_range()
+        _, _, min_y, max_y, _ = plotting._get_all_models_sld_range()
 
         assert max_y > nuclear.y.max()
         assert min_y < nuclear.y.min()
 
         # Hiding them again restores the nuclear-only range.
         plotting.setSldCurveVisible('spin_up', False)
-        _, _, min_hidden, max_hidden = plotting._get_all_models_sld_range()
+        _, _, min_hidden, max_hidden, _ = plotting._get_all_models_sld_range()
         assert (min_hidden, max_hidden) == (nuclear.y.min(), nuclear.y.max())
 
     def test_theta_axis_range(self, qcore_application):

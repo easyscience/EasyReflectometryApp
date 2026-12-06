@@ -7,12 +7,14 @@ from pathlib import Path
 
 import numpy as np
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.sample import volume_fraction_profile
 from easyreflectometry.summary import Summary as SummaryLib
 
 from ..home import PYPROJECT
 from .data_export import export_data
 from .experiments import CHANNEL_COLORS
 from .experiments import ordered_experiment_items
+from .material_colors import sample_colors
 
 logger = logging.getLogger(__name__)
 
@@ -100,10 +102,10 @@ class Summary:
         html = self._inject_models_section(self._summary.compile_html_summary(figures=True, interactive=False))
         _html_to_pdf(html, target_path)
 
-    def save_plot(self, file_path: str, width_cm: float, height_cm: float) -> None:
+    def save_plot(self, file_path: str, width_cm: float, height_cm: float, include_volume_fraction: bool = False) -> None:
         target_path = Path(file_path)
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        figure = self.make_plot(width_cm, height_cm)
+        figure = self.make_plot(width_cm, height_cm, include_volume_fraction)
         try:
             if target_path.suffix.lower() in self.PICKLE_SUFFIXES:
                 self._dump_figure(figure, target_path)
@@ -133,8 +135,8 @@ class Summary:
         with open(target_path, 'wb') as handle:
             pickle.dump(figure, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
-    def show_plot(self, width_cm: float, height_cm: float) -> None:
-        self.make_plot(width_cm, height_cm)
+    def show_plot(self, width_cm: float, height_cm: float, include_volume_fraction: bool = False) -> None:
+        self.make_plot(width_cm, height_cm, include_volume_fraction)
         self._plt().show()
 
     def _plt(self):
@@ -177,12 +179,13 @@ class Summary:
             logger.warning('No calculated curve for channel %s: %s', channel.value, exception)
             return None
 
-    def make_plot(self, width_cm: float, height_cm: float):
+    def make_plot(self, width_cm: float, height_cm: float, include_volume_fraction: bool = False):
+        """Reflectivity and SLD side by side, and the current model's volume fraction profile when asked."""
         plt = self._plt()
         gridspec = self._gridspec()
 
         fig = plt.figure(figsize=(width_cm / 2.54, height_cm / 2.54), constrained_layout=True)
-        gs = gridspec.GridSpec(1, 2, figure=fig)
+        gs = gridspec.GridSpec(1, 3 if include_volume_fraction else 2, figure=fig)
         ax_reflectivity = fig.add_subplot(gs[0, 0])
         ax_sld = fig.add_subplot(gs[0, 1])
 
@@ -202,7 +205,25 @@ class Summary:
         if ax_reflectivity.has_data():
             ax_reflectivity.legend(loc='best')
 
+        if include_volume_fraction:
+            self._plot_volume_fraction(fig.add_subplot(gs[0, 2]))
+
         return fig
+
+    def _plot_volume_fraction(self, ax) -> None:
+        """The current model's volume fraction profile, in the Structure view's material colours."""
+        from easyreflectometry.plot import plot_volume_fraction
+
+        model = self._project_lib.models[self._project_lib.current_model_index]
+        ax.set_title(model.name)
+        try:
+            profile = volume_fraction_profile(model.sample)
+        except ValueError as error:  # e.g. fewer than two layers
+            message = f'No volume fraction profile:\n{error}'
+            ax.text(0.5, 0.5, message, ha='center', va='center', transform=ax.transAxes, wrap=True)
+            return
+        colors = sample_colors(self._project_lib._materials, model.sample)
+        plot_volume_fraction(profile, ax, colors={key: colors.get(material) for key, material in profile.materials.items()})
 
     def _plot_experiments(self, ax, experiments) -> None:
         """Measured data with its calculated curve, each experiment a decade above the last."""

@@ -142,10 +142,10 @@ class Summary(QObject):
         except Exception:  # noqa: BLE001
             self.htmlExportingFinished.emit(False, path)
 
-    @Slot(str, float, float)
-    def savePlot(self, path: str, width_cm: float, height_cm: float) -> None:
+    @Slot(str, float, float, bool)
+    def savePlot(self, path: str, width_cm: float, height_cm: float, include_volume_fraction: bool) -> None:
         try:
-            self._logic.save_plot(path, width_cm, height_cm)
+            self._logic.save_plot(path, width_cm, height_cm, include_volume_fraction)
             self.htmlExportingFinished.emit(True, path)
         except Exception:  # noqa: BLE001
             self.htmlExportingFinished.emit(False, path)
@@ -164,6 +164,6 @@ class Summary(QObject):
         shown = ', '.join(names[:4]) + (', ...' if len(names) > 4 else '')
         self.dataExportingFinished.emit(True, target, f'{len(names)} file(s): {shown}')
 
-    @Slot(float, float)
-    def showPlot(self, width_cm: float, height_cm: float) -> None:
-        self._logic.show_plot(width_cm, height_cm)
+    @Slot(float, float, bool)
+    def showPlot(self, width_cm: float, height_cm: float, include_volume_fraction: bool) -> None:
+        self._logic.show_plot(width_cm, height_cm, include_volume_fraction)

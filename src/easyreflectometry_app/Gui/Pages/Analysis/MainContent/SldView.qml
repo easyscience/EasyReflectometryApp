@@ -23,9 +23,13 @@ Item {
     // tab is absent otherwise, costing nothing for ordinary work.
     readonly property bool spinAsymmetryAvailable: Globals.BackendWrapper.plottingSpinAsymmetryAvailable
 
+    // Tab order; the tutorials' `ui.plot_tab` fact names them
+    readonly property var tabNames: ['sld', 'volume_fraction', 'residuals', 'spin_asymmetry']
+
     // Called by CombinedView to reset all lower tabs together
     function resetAllAxes() {
         sldChart.chartView.resetAxes()
+        volumeFractionChart.chartView.resetAxes()
         residualsView.chartView.resetAxes()
         spinAsymmetryChart.chartView.resetAxes()
     }
@@ -33,6 +37,7 @@ Item {
     // Called by CombinedView to sync pan/zoom mode from the top toolbar
     function setAllowZoom(value) {
         sldChart.chartView.allowZoom = value
+        volumeFractionChart.chartView.allowZoom = value
         residualsView.chartView.allowZoom = value
         spinAsymmetryChart.chartView.allowZoom = value
     }
@@ -40,7 +45,7 @@ Item {
     // Never leave the hidden tab selected when SA disappears (e.g. the user
     // switches to an unpolarized experiment).
     onSpinAsymmetryAvailableChanged: {
-        if (!spinAsymmetryAvailable && tabBar.currentIndex === 2) {
+        if (!spinAsymmetryAvailable && tabBar.currentIndex === tabNames.indexOf('spin_asymmetry')) {
             tabBar.currentIndex = 0
         }
     }
@@ -51,22 +56,29 @@ Item {
 
         EaElements.TabBar {
             id: tabBar
+            objectName: 'analysis.plotTabBar'
             Layout.fillWidth: true
             Layout.preferredHeight: EaStyle.Sizes.toolButtonHeight
 
             background: Rectangle { color: EaStyle.Colors.chartBackground }
 
-            // All visible tabs share the width equally: 33% each with the spin
-            // asymmetry tab, 50%/50% without it.
-            readonly property int visibleTabCount: root.spinAsymmetryAvailable ? 3 : 2
+            // All visible tabs share the width equally, with or without the
+            // spin asymmetry tab.
+            readonly property int visibleTabCount: root.spinAsymmetryAvailable ? 4 : 3
 
             // The tutorials' `ui.plot_tab` fact
-            onCurrentIndexChanged: Globals.BackendWrapper.tutorialReportUi(
-                                       'plot_tab', ['sld', 'residuals', 'spin_asymmetry'][currentIndex] ?? '')
+            onCurrentIndexChanged: Globals.BackendWrapper.tutorialReportUi('plot_tab', root.tabNames[currentIndex] ?? '')
             readonly property real tabWidth: (width - spacing * (visibleTabCount - 1)) / visibleTabCount
 
             EaElements.TabButton {
                 text: qsTr("SLD")
+                font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
+                implicitHeight: EaStyle.Sizes.toolButtonHeight
+                width: tabBar.tabWidth
+            }
+            EaElements.TabButton {
+                // ⚠: the profile is not physically admissible (see the notice in the chart)
+                text: qsTr("Volume fraction") + (volumeFractionChart.notice !== '' ? ' ⚠' : '')
                 font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
                 implicitHeight: EaStyle.Sizes.toolButtonHeight
                 width: tabBar.tabWidth
@@ -95,6 +107,7 @@ Item {
 
             Gui.SldChart {
                 id: sldChart
+                objectName: 'analysis.sldChart'
                 // The models of the experiments selected in the Data Explorer
                 shownModels: {
                     const selected = Globals.BackendWrapper.analysisSelectedExperimentIndices
@@ -106,7 +119,19 @@ Item {
                     return selected.length ? drawn.map(index => modelIndices[index]) : null
                 }
                 showLegend: Globals.Variables.showLegendOnAnalysisPage
+                reverseZAxis: Globals.Variables.reverseSldZAxis
                 onShowLegendChanged: Globals.Variables.showLegendOnAnalysisPage = showLegend
+            }
+
+            Gui.VolumeFractionChart {
+                id: volumeFractionChart
+                objectName: 'analysis.volumeFractionChart'
+                page: 'analysis'
+                modelIndex: Globals.BackendWrapper.analysisVolumeFractionModelIndex
+                noModelNote: qsTr("No experiment is shown")
+                zWindow: sldChart.zWindow
+                reverseZAxis: Globals.Variables.reverseSldZAxis
+                active: tabBar.currentIndex === root.tabNames.indexOf('volume_fraction')
             }
 
             ResidualsView {

@@ -25,6 +25,9 @@ from .logic.experiments import CHANNEL_LABELS
 from .logic.experiments import Experiments as ExperimentsLogic
 from .logic.experiments import experiment_channel_values
 from .logic.experiments import flatten_polarized
+from .logic.volume_fraction import profile_grid
+from .logic.volume_fraction import volume_fraction_series
+from .logic.volume_fraction import z_window
 
 PLOT_BACKEND = 'QtCharts'
 
@@ -94,6 +97,11 @@ class Plotting1d(QObject):
     _channel_api_error = None
     # Reflectivity y axis: log10 (the default) or linear. Class-level default for test stubs.
     _y_axis_log: bool = True
+    # A fit or sampling run writes the parameters while this is True; the model may then
+    # be read only inside a fit preview (see refreshFitPreview). Class-level defaults for test stubs.
+    _fit_running: bool = False
+    _fit_is_sampling: bool = False
+    _in_fit_preview: bool = False
 
     def __init__(self, project_lib: ProjectLib, parent=None, selection: ExperimentSelection | None = None):
         super().__init__(parent)
@@ -128,6 +136,11 @@ class Plotting1d(QObject):
         # model index and channel; cleared with the other plot data).
         self._show_model_channels = False
         self._model_channel_cache: dict = {}
+        # Volume fraction profiles per (model index, z window); cleared with the other plot
+        # data. The last window each page's chart asked for: during a fit every model is
+        # profiled on it, so that switching model mid-fit never needs to read the model.
+        self._volume_fraction_cache: dict = {}
+        self._volume_fraction_windows: dict = {}
 
         # Posterior predictive state
         self._posterior_q: list = []
@@ -178,6 +191,7 @@ class Plotting1d(QObject):
         self._spin_asymmetry_cache = {}
         self._magnetic_profile_cache = {}
         self._model_channel_cache = {}
+        self._volume_fraction_cache = {}
         console.debug(IO.formatMsg('sub', 'Sample and SLD data cleared'))
 
     def _apply_rq4(self, x, y):
@@ -575,8 +589,12 @@ class Plotting1d(QObject):
 
     @Slot('QVariant', result='QVariantList')
     def sldRangeForModels(self, models) -> list:
-        """[min_x, max_x, min_y, max_y] of the SLD curves of `models` (None: every model)."""
-        return [float(value) for value in self._get_all_models_sld_range(models)]
+        """[min_x, max_x, min_y, max_y, valid] of the SLD curves of `models` (None: every model).
+
+        `valid` is False when no model yielded a profile and the range is a fallback.
+        """
+        *extent, valid = self._get_all_models_sld_range(models)
+        return [float(value) for value in extent] + [valid]
 
     def _get_all_models_sample_range(self, models=None):
         """Get combined X/Y ranges of the models' sample data (all models unless `models` is given)."""
@@ -649,7 +667,11 @@ class Plotting1d(QObject):
         return self._get_all_models_theta_range()[1]
 
     def _get_all_models_sld_range(self, models=None):
-        """Get combined X/Y ranges of the models' SLD data (all models unless `models` is given)."""
+        """Combined (min_x, max_x, min_y, max_y, valid) of the models' SLD data (all models unless `models` is given).
+
+        `valid` is False when no model yielded a profile: the range is then the
+        current model's, or a placeholder.
+        """
         min_x, max_x = float('inf'), float('-inf')
         min_y, max_y = float('inf'), float('-inf')
 
@@ -675,6 +697,7 @@ class Plotting1d(QObject):
             except (IndexError, ValueError):
                 continue
 
+        valid = min_x != float('inf')
         # Fallback to current model if no valid data found
         if min_x == float('inf'):
             min_x = self.sld_data.x.min() if self.sld_data.x.size > 0 else 0.0
@@ -685,7 +708,7 @@ class Plotting1d(QObject):
         if max_y == float('-inf'):
             max_y = self.sld_data.y.max() if self.sld_data.y.size > 0 else 1.0
 
-        return (min_x, max_x, min_y, max_y)
+        return (min_x, max_x, min_y, max_y, valid)
 
     # Experiment ranges
     def _experiment_range_datasets(self) -> list:
@@ -950,6 +973,91 @@ class Plotting1d(QObject):
         if series is None:
             return
         self._replace_series_points(series, self._xy(self.getMagneticSldSegment(model_index, curve, segment)))
+
+    # Volume fraction profiles
+    @Slot(str, int, float, float, result='QVariantMap')
+    def volumeFractionProfile(self, page: str, model_index: int, zmin: float, zmax: float) -> dict:
+        """What a page's volume fraction chart shows for a model on [zmin, zmax] (NaN: the default grid).
+
+        Returns {components, x_range, y_range, notice, error, note}; see
+        `logic.volume_fraction.volume_fraction_series` for the first five. `note` is
+        set when a fit or sampling run is writing the parameters and the profile is
+        not cached: there is nothing to show until the run lets the model be read.
+        The traces themselves are filled by `fillVolumeFractionSeries`.
+        """
+        window = z_window(zmin, zmax)
+        self._volume_fraction_windows[page] = window
+        result = self._volume_fraction(model_index, window)
+        if result is None:
+            note = 'Updates when the run ends' if self._fit_is_sampling else 'Updates at the next fit preview'
+            return {
+                'components': [],
+                'x_range': list(window or (0.0, 1.0)),
+                'y_range': [-0.02, 1.05],
+                'notice': '',
+                'error': '',
+                'note': note,
+            }
+        z = result['z']
+        return {
+            'components': result['components'],
+            'x_range': [float(z[0]), float(z[-1])] if z.size else list(window or (0.0, 1.0)),
+            'y_range': result['y_range'],
+            'notice': result['notice'],
+            'error': result['error'],
+            'note': '',
+        }
+
+    @Slot('QVariant', 'QVariant', int, str, float, float)
+    def fillVolumeFractionSeries(self, line, area, model_index: int, key: str, zmin: float, zmax: float) -> None:
+        """Fill a component's line, and its area down to phi = 0, from the profile `volumeFractionProfile` cached."""
+        if line is None or area is None:
+            return
+        result = self._volume_fraction_cache.get((model_index, z_window(zmin, zmax)))
+        values = None if result is None else result['fractions'].get(key)
+        if values is None:
+            for series in (line, area.upperSeries(), area.lowerSeries()):
+                series.clear()
+            return
+        z = result['z']
+        line.replaceNp(z, values)
+        area.upperSeries().replaceNp(z, values)
+        area.lowerSeries().replaceNp(z[[0, -1]], np.zeros(2))
+
+    def _volume_fraction(self, model_index: int, window: tuple | None) -> dict | None:
+        """The cached profile of a model on a window, computed on a miss; None while a run forbids reading the model."""
+        key = (model_index, window)
+        if key in self._volume_fraction_cache:
+            return self._volume_fraction_cache[key]
+        if self._fit_running and not self._in_fit_preview:
+            return None
+        models = self._project_lib.models
+        if not 0 <= model_index < len(models):
+            return None
+        result = volume_fraction_series(models[model_index], self._project_lib._materials, profile_grid(window))
+        if result['error']:
+            message = f'No volume fraction profile for model {model_index}: {result["error"]}'
+            self._warn_once(('volume_fraction', model_index, result['error']), message)
+        self._volume_fraction_cache[key] = result
+        return result
+
+    def _profile_all_models(self) -> None:
+        """Profile every model on every page's last window, while the model may be read."""
+        for window in set(self._volume_fraction_windows.values()):
+            for model_index in range(len(self._project_lib.models)):
+                self._volume_fraction(model_index, window)
+
+    def set_fit_running(self, running: bool, sampling: bool = False) -> None:
+        """Track a fit (`sampling` False) or sampling run.
+
+        Called when it starts, before the worker does, and when it ends. At the start
+        every model is profiled, so the volume fraction charts are served from the
+        cache while the run writes the parameters.
+        """
+        if running and not self._fit_running:
+            self._profile_all_models()
+        self._fit_running = running
+        self._fit_is_sampling = sampling
 
     # Magnetic depth profiles (Phase 5a)
     MAGNETIC_SLD_CURVES = ('spin_up', 'spin_down', 'rho_m', 'theta_m')
@@ -1721,6 +1829,7 @@ class Plotting1d(QObject):
         # The cross-sections follow every fitted parameter, exactly like the
         # curve they are drawn next to.
         self._model_channel_cache = {}
+        self._volume_fraction_cache = {}
         # Emit signals to update ranges and trigger QML refresh
         self.sampleChartRangesChanged.emit()
         self.sldChartRangesChanged.emit()
@@ -1745,11 +1854,20 @@ class Plotting1d(QObject):
 
         Only the caches redrawn here are dropped: the others keep serving their
         pre-fit data to lazy readers instead of reading the model mid-evaluation.
+        The volume fraction profiles of every model are computed again, on each
+        page's latest window, so its charts are served from the cache until the
+        next preview.
         """
         self._magnetic_profile_cache = {}
-        self.refreshAnalysisPage()
-        self.sldChartRangesChanged.emit()
-        self.fitPreviewChanged.emit()
+        self._volume_fraction_cache = {}
+        self._in_fit_preview = True
+        try:
+            self.refreshAnalysisPage()
+            self.sldChartRangesChanged.emit()
+            self.fitPreviewChanged.emit()
+            self._profile_all_models()
+        finally:
+            self._in_fit_preview = False
 
     def refreshExperimentRanges(self):
         """Emit signal to update experiment chart ranges when selection changes."""

@@ -1,14 +1,18 @@
-"""Data, model curves and SLD profiles exported as text, from a real library project."""
+"""Data, model curves, SLD and volume fraction profiles exported as text, from a real library project."""
 
 import csv
 
+import easyreflectometry
+import matplotlib
 import numpy as np
 import pytest
 from easyreflectometry import Project
 from easyreflectometry.sample import LayerMagnetism
+from easyreflectometry.sample import volume_fraction_profile
 from easyscience import global_object
 
 from easyreflectometry_app.Backends.Py.logic.data_export import export_data
+from easyreflectometry_app.Backends.Py.logic.summary import Summary
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +45,13 @@ def test_one_file_per_experiment_and_per_model(tmp_path):
 
     written = export_data(project, tmp_path / 'out', 'fit', 'DAT')
 
-    assert [path.name for path in written] == ['fit_D2O_run.dat', 'fit_H2O.dat', f'fit_{project.models[0].name}_sld.dat']
+    model_name = project.models[0].name
+    assert [path.name for path in written] == [
+        'fit_D2O_run.dat',
+        'fit_H2O.dat',
+        f'fit_{model_name}_sld.dat',
+        f'fit_{model_name}_volume_fraction.dat',
+    ]
     header, table = _read_dat(written[0])
     assert header[0] == '# D2O run'
     assert header[-1] == '# Qz R sR sQz R_model residual'
@@ -119,3 +129,52 @@ def test_unknown_format_is_refused(tmp_path):
     project.default_model()
     with pytest.raises(ValueError, match='Unknown data format'):
         export_data(project, tmp_path, 'p', 'xlsx')
+
+
+def test_one_volume_fraction_file_per_model_on_a_one_angstrom_grid(tmp_path):
+    project = Project()
+    project.default_model()
+
+    written = export_data(project, tmp_path, 'p', 'DAT')
+
+    path = written[-1]
+    assert path.name == f'p_{project.models[0].name}_volume_fraction.dat'
+    header, table = _read_dat(path)
+    profile = volume_fraction_profile(project.models[0].sample, max_delta_z=1.0)
+    assert header[0] == f'# Volume fraction profile of {project.models[0].name}'
+    assert header[1].startswith(f'# {profile.z.size} points, ')
+    assert header[2] == f'# easyreflectometry {easyreflectometry.__version__}'
+    assert header[-1] == '# z ' + ' '.join(f'phi_{label}' for label in profile.labels.values())
+    assert profile.z[1] - profile.z[0] <= 1.0
+    np.testing.assert_allclose(table[:, 0], profile.z)
+    for column, values in enumerate(profile.fractions.values(), start=1):
+        np.testing.assert_allclose(table[:, column], values)
+
+
+def test_the_volume_fraction_csv_has_named_columns_and_no_notes(tmp_path):
+    project = Project()
+    project.default_model()
+
+    written = export_data(project, tmp_path, '', 'CSV')
+
+    with open(written[-1], newline='', encoding='utf-8') as file:
+        rows = list(csv.reader(file))
+    labels = volume_fraction_profile(project.models[0].sample).labels.values()
+    assert rows[0] == ['z (angstrom)'] + [f'phi_{label}' for label in labels]
+    assert all(row and row[0][0] in '-0123456789' for row in rows[1:])
+
+
+def test_make_plot_adds_the_current_models_volume_fraction_panel(tmp_path):
+    matplotlib.use('Agg')
+    project = Project()
+    project.default_model()
+    logic = Summary(project)
+
+    assert len(logic.make_plot(16.0, 8.0).axes) == 2
+    figure = logic.make_plot(16.0, 8.0, include_volume_fraction=True)
+
+    reflectivity, sld, volume_fraction = figure.axes
+    profile = volume_fraction_profile(project.models[0].sample)
+    assert [line.get_label() for line in volume_fraction.lines] == list(profile.labels.values())
+    assert volume_fraction.get_title() == project.models[0].name
+    assert volume_fraction.get_ylabel() == 'Volume fraction'
