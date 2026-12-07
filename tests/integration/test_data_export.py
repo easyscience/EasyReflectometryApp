@@ -178,3 +178,21 @@ def test_make_plot_adds_the_current_models_volume_fraction_panel(tmp_path):
     assert [line.get_label() for line in volume_fraction.lines] == list(profile.labels.values())
     assert volume_fraction.get_title() == project.models[0].name
     assert volume_fraction.get_ylabel() == 'Volume fraction'
+
+
+def test_make_plot_stacks_the_panels_one_per_row(tmp_path):
+    # Side by side, a long legend squeezed the other panels to slivers; one per row
+    # every panel gets the full width, and the two z panels share their axis.
+    matplotlib.use('Agg')
+    project = Project()
+    project.default_model()
+    figure = Summary(project).make_plot(16.0, 12.0, include_volume_fraction=True)
+    figure.canvas.draw()
+
+    reflectivity, sld, volume_fraction = figure.axes
+    boxes = [axis.get_position() for axis in figure.axes]
+    assert boxes[0].y0 > boxes[1].y1 and boxes[1].y0 > boxes[2].y1  # top to bottom
+    assert all(box.width > 0.6 for box in boxes)
+    assert volume_fraction.get_shared_x_axes().joined(volume_fraction, sld)
+    # The volume fraction legend sits beside its panel, not over the profiles.
+    assert volume_fraction.get_legend().get_window_extent().x0 >= volume_fraction.get_window_extent().x1

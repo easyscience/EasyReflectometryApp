@@ -91,13 +91,20 @@ Column {
         onClicked: Globals.BackendWrapper.summarySaveData(dataLocationField.text, dataFormatField.currentValue)
     }
 
+    // Plain text as rich text: special characters escaped, one line per line break.
+    function _htmlLines(text) {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\n').join('<br>')
+    }
+
     Connections {
         target: Globals.BackendWrapper
+        // On success `message` lists the files written, one per line
         function onSummaryDataExportingFinished(success, folder, message) {
+            const lines = _htmlLines(message)
             dataSavedDialog.success = success
             dataSavedDialog.filePath = folder
-            dataSavedDialog.successText = qsTr('Saved in "<a href="%1">%1</a>": %2').arg(folder).arg(message)
-            dataSavedDialog.failureText = qsTr('Failed to save the data in "%1": %2').arg(folder).arg(message)
+            dataSavedDialog.successText = qsTr('Saved in "<a href="%1">%1</a>":<br>%2').arg(folder).arg(lines)
+            dataSavedDialog.failureText = qsTr('Failed to save the data in "%1":<br>%2').arg(folder).arg(lines)
             dataSavedDialog.open()
         }
     }
@@ -106,7 +113,8 @@ Column {
         id: dataFolderDialog
         title: qsTr('Choose the folder for the data files')
         currentFolder: Globals.BackendWrapper.summaryDataFolderUrl
-        onAccepted: dataLocationField.text = EaLogic.Utils.urlToLocalFile(selectedFolder)
+        // selectedFolder is a url, and urlToLocalFile uses string methods: convert it first.
+        onAccepted: dataLocationField.text = EaLogic.Utils.urlToLocalFile(selectedFolder.toString())
     }
 
     SaveConfirmationDialog {

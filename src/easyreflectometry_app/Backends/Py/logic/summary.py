@@ -180,14 +180,20 @@ class Summary:
             return None
 
     def make_plot(self, width_cm: float, height_cm: float, include_volume_fraction: bool = False):
-        """Reflectivity and SLD side by side, and the current model's volume fraction profile when asked."""
+        """Reflectivity, the SLD profiles and, when asked, the current model's volume fraction, one per row.
+
+        Stacked rather than side by side: each panel gets the full width, so a long
+        legend (experiment names) cannot squeeze the others. The reflectivity row is
+        taller, and the SLD and volume fraction rows share their z axis.
+        """
         plt = self._plt()
         gridspec = self._gridspec()
 
+        rows = 3 if include_volume_fraction else 2
         fig = plt.figure(figsize=(width_cm / 2.54, height_cm / 2.54), constrained_layout=True)
-        gs = gridspec.GridSpec(1, 3 if include_volume_fraction else 2, figure=fig)
-        ax_reflectivity = fig.add_subplot(gs[0, 0])
-        ax_sld = fig.add_subplot(gs[0, 1])
+        gs = gridspec.GridSpec(rows, 1, figure=fig, height_ratios=[1.5] + [1.0] * (rows - 1))
+        ax_reflectivity = fig.add_subplot(gs[0])
+        ax_sld = fig.add_subplot(gs[1])
 
         ax_reflectivity.set_xlabel('$q$/A$^{-1}$')
         ax_reflectivity.set_ylabel('$R(q)$')
@@ -203,10 +209,10 @@ class Summary:
         self._plot_sld_profiles(ax_sld)
 
         if ax_reflectivity.has_data():
-            ax_reflectivity.legend(loc='best')
+            ax_reflectivity.legend(loc='best', fontsize='small')
 
         if include_volume_fraction:
-            self._plot_volume_fraction(fig.add_subplot(gs[0, 2]))
+            self._plot_volume_fraction(fig.add_subplot(gs[2], sharex=ax_sld))
 
         return fig
 
@@ -224,6 +230,10 @@ class Summary:
             return
         colors = sample_colors(self._project_lib._materials, model.sample)
         plot_volume_fraction(profile, ax, colors={key: colors.get(material) for key, material in profile.materials.items()})
+        if ax.get_legend() is not None:
+            # The filled profiles cover the whole plot area, so any legend inside hides
+            # some of them: put it beside the panel.
+            ax.legend(loc='upper left', bbox_to_anchor=(1.01, 1.0), fontsize='small')
 
     def _plot_experiments(self, ax, experiments) -> None:
         """Measured data with its calculated curve, each experiment a decade above the last."""

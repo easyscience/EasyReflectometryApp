@@ -149,7 +149,7 @@ tab as well.
 In the **Plot control** group of `Advanced controls`, on the **Sample** and **Analysis**
 pages:
 
-- **Fill areas** switches between filled areas and lines only;
+- **Fill volume fraction areas** switches between filled areas and lines only for volume fraction plots;
 - **Reverse depth (z) axis** reverses the z axis of the SLD and volume fraction charts on
   both pages.
 

@@ -11,6 +11,13 @@
   to lines only. **Include volume fraction** in **Export plots** adds the
   profile to the saved figure, **Export data** writes one volume fraction
   file per model, and the summary report has a volume fraction figure.
+- **Export plots** on the `Summary` page saves in the format chosen in
+  **Format**. Before, once a folder had been chosen with the folder button
+  or the location typed in, the file kept its earlier extension (`.pdf`)
+  whatever format was picked. The saved figure now stacks its panels, one
+  per row (reflectivity, SLD and, when included, volume fraction, the last
+  two on a shared z axis), instead of side by side, where a long legend
+  squeezed the other panels to slivers.
 - The **Reverse depth (z) axis** box (formerly **Reverse SLD z-axis**) is
   also in the `Analysis` page's **Plot control** group, and reverses the
   SLD and volume fraction charts on both pages. Before, the `Analysis`

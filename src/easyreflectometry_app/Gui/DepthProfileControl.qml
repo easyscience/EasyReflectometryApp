@@ -25,7 +25,7 @@ Column {
     EaElements.CheckBox {
         topPadding: 0
         checked: Globals.Variables.volumeFractionFill
-        text: qsTr("Fill areas")
+        text: qsTr("Fill Volume Fraction areas")
         onToggled: Globals.Variables.volumeFractionFill = checked
     }
 }

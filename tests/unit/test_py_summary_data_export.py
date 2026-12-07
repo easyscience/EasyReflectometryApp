@@ -41,9 +41,26 @@ def test_saving_reports_the_folder_and_the_files(summary, tmp_path):
 
     [(success, folder, message)] = received
     assert (success, folder) == (True, str(tmp_path / 'out'))
-    # the experiment, and the model's SLD and volume fraction profiles
-    assert message.startswith('3 file(s): fit_')
-    assert sorted(path.suffix for path in (tmp_path / 'out').iterdir()) == ['.csv', '.csv', '.csv']
+    # the experiment, and the model's SLD and volume fraction profiles: one name per line,
+    # so long names do not make the confirmation dialog too wide
+    written = sorted(path.name for path in (tmp_path / 'out').iterdir())
+    assert sorted(message.split('\n')) == written
+    assert [name[-4:] for name in written] == ['.csv', '.csv', '.csv']
+    assert all(name.startswith('fit_') for name in written)
+
+
+def test_a_long_list_names_the_first_files_and_counts_the_rest(summary, tmp_path, monkeypatch):
+    import easyreflectometry_app.Backends.Py.summary as summary_module
+
+    monkeypatch.setattr(summary_module, 'MAX_LISTED_DATA_FILES', 2)
+    received = _finished(summary)
+
+    summary.saveData(str(tmp_path / 'out'), 'DAT')
+
+    [(_, _, message)] = received
+    lines = message.split('\n')
+    assert len(lines) == 3
+    assert lines[2] == '... and 1 more'
 
 
 def test_without_a_folder_the_project_folder_is_used(summary):

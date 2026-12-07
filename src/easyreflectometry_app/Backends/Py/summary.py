@@ -18,6 +18,9 @@ from .logic.summary import Summary as SummaryLogic
 
 logger = logging.getLogger(__name__)
 
+# Files named in the data export's confirmation, one per line; the rest are counted.
+MAX_LISTED_DATA_FILES = 10
+
 
 class Summary(QObject):
     createdChanged = Signal()
@@ -160,9 +163,13 @@ class Summary(QObject):
             logger.exception('Data export failed')
             self.dataExportingFinished.emit(False, target, str(exception))
             return
+        # One file name per line: names carry the experiment and model names and are often
+        # long, so on one line they made the confirmation dialog far too wide.
         names = [path.name for path in written]
-        shown = ', '.join(names[:4]) + (', ...' if len(names) > 4 else '')
-        self.dataExportingFinished.emit(True, target, f'{len(names)} file(s): {shown}')
+        lines = names[:MAX_LISTED_DATA_FILES]
+        if len(names) > len(lines):
+            lines.append(f'... and {len(names) - len(lines)} more')
+        self.dataExportingFinished.emit(True, target, '\n'.join(lines))
 
     @Slot(float, float, bool)
     def showPlot(self, width_cm: float, height_cm: float, include_volume_fraction: bool) -> None:
