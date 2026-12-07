@@ -30,6 +30,8 @@ QtObject {
     // Draw every model, or only the one picked in the Models selector
     property bool showAllSampleModels: true
     property bool reverseSldZAxis: false
+    // Volume fraction chart: fill each component's area down to zero, or draw lines only
+    property bool volumeFractionFill: true
     property bool logarithmicQAxis: false
     property int experimentMarkerStyle: 0  // 0: dots, 1: circles, 2: line
     // Factor on the measured-data marker size (line width for the line style)

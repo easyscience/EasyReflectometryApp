@@ -110,6 +110,58 @@ after a fit.
 The view is a diagram and not drawn to scale. Box heights are limited so that very thin
 layers stay visible and very thick ones do not push the others out of view.
 
+## Volume fraction profile
+The SLD profile shows the whole sample as one curve. The volume fraction profile splits it
+into its materials: for each depth, how much of the volume the lipid heads, the tails, the
+solvent, the substrate and so on take up. Use it to check a model while you build it ("is
+my solvent fraction what I think?") and to read a fitted result.
+
+![The Volume fraction tab of the Sample page, for the DSPC monolayer example](./tutorials/_images/sample_volume_fraction.png)
+
+On the **Sample** page, the chart under the reflectivity has two tabs, **SLD** and
+**Volume fraction**. On the **Analysis** page, **Volume fraction** is the tab next to
+**SLD**. The chart draws one model:
+
+- on the **Sample** page, the current model, also when **Show all models** is on;
+- on the **Analysis** page, the model of the current experiment. When several experiments
+  are selected and the current one is hidden from the charts, it draws the model of the
+  first one that is shown.
+
+Its header names the model. Hover over the header to see what the profile represents.
+
+Each material has one line, filled down to zero, in the colour that the **Structure** view
+and its legend give that material. A solvated material is split into the material and
+its solvent. Materials with the same name and SLD are drawn as one line, so the solvent of
+a surfactant layer and the water below it share the same line. If two materials have the
+same name but different SLDs, the second one is drawn dashed and darker, with "(2)" after
+its name.
+
+The chart shows the same depths as the SLD chart beside it: the automatic range of the
+models the SLD chart shows, or the range you set in **SLD z range**. Zooming or panning
+one chart does not change the other.
+
+At each depth, the fractions add up to 1. If the roughness on the two sides of a thin
+layer is very different, a fraction can go below 0 or above 1. The slab model is not
+physically admissible there. The chart draws the values as calculated, says which material
+goes out of range and where, and adds ⚠ to the tab title so you see it from the **SLD**
+tab as well.
+
+In the **Plot control** group of `Advanced controls`, on the **Sample** and **Analysis**
+pages:
+
+- **Fill volume fraction areas** switches between filled areas and lines only for volume fraction plots;
+- **Reverse depth (z) axis** reverses the z axis of the SLD and volume fraction charts on
+  both pages.
+
+The profile is also exported:
+
+- **Include volume fraction** in the **Export plots** group of the **Summary** page adds a
+  third panel with the current model's profile to the saved figure;
+- **Save data, model curves and depth profiles** in the **Export data** group writes one
+  `<prefix>_<model>_volume_fraction` file per model, with z and one `phi_<material>` column
+  per material, at most 1 Å apart;
+- the HTML and PDF reports have a volume fraction figure, with one panel per model.
+
 ## A tour of the app, step by step
 
 ```{tutorial} Getting started

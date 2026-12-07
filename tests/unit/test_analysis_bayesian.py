@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from numpy.testing import assert_allclose
 from PySide6.QtCore import QObject
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Signal
@@ -781,6 +782,30 @@ class TestBayesianDiagnostics:
             assert len(diag['rhat']) > 0
         else:
             assert 'rhatStatus' in diag
+
+    def test_rhat_chains_are_the_trimmed_draws_of_a_real_bumps_state(self):
+        """R-hat uses the draws the plots use: the kept portion, outlier chains dropped."""
+        from bumps.dream.state import MCMCDraw
+
+        from easyreflectometry_app.Backends.Py.analysis import _chain_draws
+
+        rng = np.random.default_rng(0)
+        n_generations, n_chains, n_params = 40, 4, 2
+        state = MCMCDraw(Ngen=n_generations, Nthin=n_generations, Nupdate=1, Nvar=n_params, Npop=n_chains, Ncr=1, thinning=1)
+        state.labels = ['a', 'b']
+        for generation in range(n_generations):
+            points = rng.normal(size=(n_chains, n_params)) + (5.0 if generation < 20 else 0.0)  # burn-in
+            points[3] += 50.0  # an outlier chain
+            state._generation(n_chains, points, -np.sum(points**2, axis=1), np.ones(n_chains))
+        # What BUMPS' trim and outlier test leave: the second half, chains 0-2.
+        state.portion = 0.5
+        state._good_chains = np.array([0, 1, 2])
+
+        draws_3d, status = _chain_draws(state.draw().points, state)
+
+        assert status is None
+        assert draws_3d.shape == (3, 20, 2)  # arviz layout: chains, draws, parameters
+        assert_allclose(np.sort(draws_3d.reshape(-1, 2), axis=0), np.sort(state.draw().points, axis=0))
 
     def test_rhat_state_chains_single_chain(self, analysis_with_posterior):
         """Single chain from state.chains() should report 'increase Population'."""

@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
+from easyreflectometry.model.model import COLORS
 from easyreflectometry.project import GUIDE_FIELD_ANGLE
 
-from easyreflectometry_app.Backends.Py.logic.structure import COLORS
 from easyreflectometry_app.Backends.Py.logic.structure import flatten
 from easyreflectometry_app.Backends.Py.logic.structure import magnetic_vector_for_layer
 from tests.unit.factories import FakeGradientLayer

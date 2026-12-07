@@ -5,8 +5,8 @@ from datetime import datetime
 from typing import Callable
 
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.orso_utils import _load_orso_any as load_orso_file
 from easyreflectometry.orso_utils import load_orso_model
-from orsopy.fileio import orso
 from PySide6.QtCore import Property
 from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
@@ -513,7 +513,8 @@ class Project(QObject):
     @Slot(str, bool)
     def sampleLoad(self, url: str, append: bool = True) -> None:
         try:
-            orso_data = orso.load_orso(IO.generalizePath(url))
+            # Text (.ort) or binary (.orb) ORSO; orsopy's load_orso reads text only.
+            orso_data = load_orso_file(IO.generalizePath(url))
         except Exception as ex:
             self.projectLoadError.emit(f'Failed to load ORSO file: {ex}')
             return

@@ -217,6 +217,7 @@ Rectangle {
                         onClicked: {
                             sampleChartView.allowZoom = !checked
                             sldChart.chartView.allowZoom = !checked
+                            volumeFractionChart.chartView.allowZoom = !checked
                         }
                     }
 
@@ -231,6 +232,7 @@ Rectangle {
                         onClicked: {
                             sampleChartView.allowZoom = checked
                             sldChart.chartView.allowZoom = checked
+                            volumeFractionChart.chartView.allowZoom = checked
                         }
                     }
 
@@ -244,6 +246,7 @@ Rectangle {
                         onClicked: {
                             sampleChartView.resetAxes()
                             sldChart.chartView.resetAxes()
+                            volumeFractionChart.chartView.resetAxes()
                         }
                     }
                 }
@@ -410,21 +413,65 @@ Rectangle {
             }
         }
 
-        // SLD Chart (1/3 height)
-        Gui.SldChart {
-            id: sldChart
-
+        // Depth profiles (1/3 height): SLD | Volume fraction
+        ColumnLayout {
             SplitView.fillHeight: true
             SplitView.preferredHeight: parent.height * 0.33
             SplitView.minimumHeight: 80
+            spacing: 0
 
-            showLegend: Globals.Variables.showLegendOnSamplePage
-            reverseZAxis: Globals.Variables.reverseSldZAxis
-            shownModels: container.shownModels
-            onShowLegendChanged: Globals.Variables.showLegendOnSamplePage = showLegend
+            EaElements.TabBar {
+                id: lowerTabBar
+                objectName: 'sample.plotTabBar'
+                Layout.fillWidth: true
+                Layout.preferredHeight: EaStyle.Sizes.toolButtonHeight
 
-            Component.onCompleted: {
-                Globals.References.pages.sample.mainContent.sldView = sldChart.chartView
+                background: Rectangle { color: EaStyle.Colors.chartBackground }
+
+                EaElements.TabButton {
+                    text: qsTr("SLD")
+                    font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
+                    implicitHeight: EaStyle.Sizes.toolButtonHeight
+                    width: lowerTabBar.width / 2
+                }
+                EaElements.TabButton {
+                    // ⚠: the profile is not physically admissible (see the notice in the chart)
+                    text: qsTr("Volume fraction") + (volumeFractionChart.notice !== '' ? ' ⚠' : '')
+                    font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.9
+                    implicitHeight: EaStyle.Sizes.toolButtonHeight
+                    width: lowerTabBar.width / 2
+                }
+            }
+
+            StackLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: lowerTabBar.currentIndex
+
+                Gui.SldChart {
+                    id: sldChart
+                    objectName: 'sample.sldChart'
+
+                    showLegend: Globals.Variables.showLegendOnSamplePage
+                    reverseZAxis: Globals.Variables.reverseSldZAxis
+                    shownModels: container.shownModels
+                    onShowLegendChanged: Globals.Variables.showLegendOnSamplePage = showLegend
+
+                    Component.onCompleted: {
+                        Globals.References.pages.sample.mainContent.sldView = sldChart.chartView
+                    }
+                }
+
+                // The current model only, also when every model is drawn
+                Gui.VolumeFractionChart {
+                    id: volumeFractionChart
+                    objectName: 'sample.volumeFractionChart'
+                    page: 'sample'
+                    modelIndex: Globals.BackendWrapper.sampleCurrentModelIndex
+                    zWindow: sldChart.zWindow
+                    reverseZAxis: Globals.Variables.reverseSldZAxis
+                    active: lowerTabBar.currentIndex === 1
+                }
             }
         }
     }

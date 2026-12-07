@@ -10,6 +10,7 @@ from orsopy.fileio import ErrorColumn
 from orsopy.fileio import Orso
 from orsopy.fileio import OrsoDataset
 from orsopy.fileio import model_language
+from orsopy.fileio import save_nexus
 from orsopy.fileio import save_orso
 from orsopy.fileio.base import ComplexValue
 from orsopy.fileio.base import Value
@@ -31,7 +32,7 @@ def clear_global_map():
 
 
 def _write_film(path, **film_material) -> str:
-    """An 'air | film | Si' .ort file whose film has the given model-language material."""
+    """An 'air | film | Si' ORSO file (.ort, or .orb by suffix) whose film has the given model-language material."""
     layers = {
         'air': model_language.Layer(thickness=0.0, material=model_language.Material(sld=ComplexValue(real=0.0))),
         'film': model_language.Layer(thickness=Value(10.0, 'nm'), material=model_language.Material(**film_material)),
@@ -44,7 +45,9 @@ def _write_film(path, **film_material) -> str:
     info.columns = list(COLUMNS)
     q = np.linspace(0.01, 0.3, 5)
     r = np.exp(-q * 10.0)
-    save_orso([OrsoDataset(info=info, data=np.column_stack([q, r, r * 0.05, q * 0.02]))], str(path))
+    datasets = [OrsoDataset(info=info, data=np.column_stack([q, r, r * 0.05, q * 0.02]))]
+    # .orb is the binary (NeXus/HDF5) ORSO format.
+    (save_nexus if path.suffix == '.orb' else save_orso)(datasets, str(path))
     return path.resolve().as_uri()
 
 
@@ -86,6 +89,17 @@ class TestLoad:
         assert (row['magnetic'], row['material_magnetic'], row['rho_m_coupled']) == (True, True, True)
         assert float(row['rho_m']) == pytest.approx(FE_RHO_M, abs=1e-3)
         assert warnings_received == []
+
+    def test_a_binary_orb_file_loads(self, backend, tmp_path):
+        # orsopy's load_orso reads text only; an .orb used to fail with 'Failed to load ORSO file'.
+        errors = _signals(backend._project.projectLoadError)
+
+        backend._project.sampleLoad(_write_film(tmp_path / 'iron.orb', **IRON), False)
+
+        assert errors == []
+        assert backend._sample.currentModelName == 'magnetic film'
+        film = backend._project_lib.models[0].sample[1].layers[0]
+        assert film.thickness.value == pytest.approx(100.0)
 
     @pytest.mark.parametrize('append', [True, False])
     def test_the_model_takes_the_file_sample_name_and_can_be_renamed(self, backend, tmp_path, append):

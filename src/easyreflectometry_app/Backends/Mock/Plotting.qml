@@ -29,7 +29,7 @@ QtObject {
     property int modelCount: 1
 
     function sampleRangeForModels(models) { return [sampleMinX, sampleMaxX, sampleMinY, sampleMaxY] }
-    function sldRangeForModels(models) { return [sldMinX, sldMaxX, sldMinY, sldMaxY] }
+    function sldRangeForModels(models) { return [sldMinX, sldMaxX, sldMinY, sldMaxY, true] }
 
     // Polarized experiment (spin channel) support
     property bool currentExperimentIsPolarized: false
@@ -145,6 +145,11 @@ QtObject {
         console.debug(`getSldDataPointsForModel ${index}`)
         return []
     }
+
+    function volumeFractionProfile(page, modelIndex, zMin, zMax) {
+        return {components: [], x_range: [sldMinX, sldMaxX], y_range: [-0.02, 1.05], notice: '', error: '', note: ''}
+    }
+    function fillVolumeFractionSeries(line, area, modelIndex, key, zMin, zMax) {}
 
     function getModelColor(index) {
         console.debug(`getModelColor ${index}`)

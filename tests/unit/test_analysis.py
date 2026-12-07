@@ -635,6 +635,55 @@ def test_set_selected_experiments_makes_the_first_one_current(monkeypatch, qcore
     assert emitted == ['experiments']
 
 
+def test_hiding_an_experiment_keeps_it_selected_and_included(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    analysis.setSelectedExperimentIndices([0, 1, 2])
+    emitted = []
+    analysis.experimentsChanged.connect(lambda: emitted.append('experiments'))
+    analysis.externalExperimentChanged.connect(lambda: emitted.append('external'))
+
+    analysis.setExperimentShown(1, False)
+
+    assert analysis.experimentsShown == [True, False, True]
+    assert analysis.selection.drawn_indices == [0, 2]
+    assert analysis.selectedExperimentIndices == [0, 1, 2]
+    assert analysis.experimentsIncludedInFit == [True, True, True]
+    # A view setting: the charts are told, the project is not changed.
+    assert emitted == ['experiments']
+
+    analysis.setExperimentShown(1, False)  # unchanged
+    analysis.setExperimentShown(7, False)  # no such experiment
+    assert emitted == ['experiments']
+
+
+def test_volume_fraction_model_follows_the_current_experiment_unless_it_is_hidden(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    for _ in range(3):
+        project._models.add_model()
+    for index in range(3):
+        project._experiments[index].model = project._models[index]
+    project.current_model_index = 0
+    analysis.setSelectedExperimentIndices([1, 0, 2])
+
+    assert analysis.volumeFractionModelIndex == 1  # the current experiment's model
+
+    analysis.setExperimentShown(1, False)
+    assert analysis.volumeFractionModelIndex == 0  # the first shown selected experiment's
+
+    analysis.setExperimentShown(0, False)
+    analysis.setExperimentShown(2, False)
+    assert analysis.volumeFractionModelIndex == -1  # none is shown
+
+
+def test_volume_fraction_model_falls_back_to_the_current_model(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 1)
+    for _ in range(2):
+        project._models.add_model()
+    project.current_model_index = 1
+
+    assert analysis.volumeFractionModelIndex == 1  # the experiment has no model
+
+
 def test_removing_an_experiment_shifts_the_selection(monkeypatch, qcore_application):
     analysis, project = _make_analysis_with_experiments(monkeypatch, 4)
     analysis.setSelectedExperimentIndices([1, 3])

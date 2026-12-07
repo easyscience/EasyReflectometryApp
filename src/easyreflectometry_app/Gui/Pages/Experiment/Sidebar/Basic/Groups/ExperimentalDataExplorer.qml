@@ -19,6 +19,47 @@ EaElements.GroupBox {
     property var selectedExperimentIndices: []
     // Property to track if we were in multi-selection mode
     property bool wasMultiSelected: false
+    // The Show column, while several experiments are selected; it takes its width from Name
+    readonly property bool showColumnVisible: selectedExperimentIndices.length > 1
+
+    // EasyApp's TableView sizes the flexible Name column once, counting the Show
+    // column even while it is hidden, and copies the header widths to the rows'
+    // cells once, replacing their own width bindings. Redo both when the Show
+    // column comes or goes, or the rows' cells drift right of their headers.
+    onShowColumnVisibleChanged: Qt.callLater(layoutColumns)
+
+    Connections {
+        target: dataTable
+        function onHeaderLabelItemsChanged() { Qt.callLater(layoutColumns) }
+        function onCountChanged() { Qt.callLater(layoutColumns) }
+    }
+
+    function layoutColumns() {
+        if (!dataTable.headerItem) {
+            return
+        }
+        const labels = dataTable.headerLabelItems
+        let fixedWidth = 0
+        let columnCount = 0
+        for (const label of labels) {
+            if (label.objectName === 'showHeaderLabel' && !showColumnVisible) {
+                continue
+            }
+            columnCount++
+            if (!label.flexibleWidth) {
+                fixedWidth += label.width
+            }
+        }
+        const nameWidth = dataTable.width - fixedWidth
+                          - EaStyle.Sizes.tableColumnSpacing * (columnCount - 1)
+                          - EaStyle.Sizes.borderThickness * 2
+        for (const label of labels) {
+            if (label.flexibleWidth) {
+                label.width = nameWidth
+            }
+        }
+        dataTable.setAllColumnsWidthAndAlignment()
+    }
     
     // Watch for changes in selection to automatically disable staggered mode
     onSelectedExperimentIndicesChanged: {
@@ -186,6 +227,13 @@ EaElements.GroupBox {
                     width: EaStyle.Sizes.fontPixelSize * 2.5
                 }
 
+                EaComponents.TableViewLabel {
+                    objectName: 'showHeaderLabel'  // the header's ids are out of reach here
+                    visible: showColumnVisible
+                    text: qsTr("Show")
+                    width: EaStyle.Sizes.tableRowHeight
+                }
+
                 // Placeholder for row delete button
                 EaComponents.TableViewLabel {
                     text: "Del."
@@ -250,12 +298,19 @@ EaElements.GroupBox {
                 Gui.ExperimentModelComboBox {
                     id: modelAccess
                     row: index
-                    width: EaStyle.Sizes.sideBarContentWidth - (noLabel.width + deleteRowColumn.width + colorLabel.width + labelLabel.width + 5 * EaStyle.Sizes.tableColumnSpacing)
+                    width: EaStyle.Sizes.fontPixelSize * 9.5
                 }
 
                 EaComponents.TableViewLabel {
                     id: colorLabel
                     backgroundColor: Globals.BackendWrapper.modelColorsForExperiment[index] ?? 'transparent'
+                }
+
+                Gui.ExperimentShownCheckBox {
+                    id: shownColumn
+                    visible: showColumnVisible
+                    row: index
+                    rowSelected: isSelected
                 }
 
                 EaComponents.TableViewButton {
@@ -265,6 +320,11 @@ EaElements.GroupBox {
                     onClicked: Globals.BackendWrapper.analysisRemoveExperiment(index)
                 }
                 mouseArea.onPressed: (mouse) => {
+                    // The row's MouseArea lies over the cells and passes the press on
+                    // to them; a press on the Show box only toggles that box.
+                    if (shownColumn.takesPress(mouseArea, mouse)) {
+                        return
+                    }
                     // Handle multi-selection with Ctrl key
                     if (mouse.modifiers & Qt.ControlModifier) {
                         // Multi-selection mode: toggle selection of this experiment
@@ -393,5 +453,6 @@ EaElements.GroupBox {
         if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
             selectSingleExperiment(0)
         }
+        Qt.callLater(layoutColumns)
     }
 }

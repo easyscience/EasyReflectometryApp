@@ -31,4 +31,13 @@ EaComponents.SideBarColumn {
         Loader { source: 'Groups/ExportPlots.qml' }
     }
 
+    EaElements.GroupBox {
+        enabled: Globals.BackendWrapper.summaryCreated
+        title: qsTr('Export data')
+        icon: 'file-alt'
+        collapsed: false
+
+        Loader { source: 'Groups/ExportData.qml' }
+    }
+
 }

@@ -74,11 +74,17 @@ def _chain_draws(draws, state) -> tuple[Any, str | None]:
     """
     if getattr(draws, 'ndim', 0) == 3 and draws.shape[0] >= 2:
         return draws, None
-    if state is None or not hasattr(state, 'chains'):
+    if state is None or not (hasattr(state, 'traces') or hasattr(state, 'chains')):
         return None, _FLATTENED_DRAWS_STATUS
     try:
-        # BUMPS MCMCDraw.chains() returns (n_generations, n_chains, n_params).
-        _draw_counts, chains_3d, _logp_3d = state.chains()
+        # (n_generations, n_chains, n_params). traces() keeps what state.draw()
+        # keeps -- the last `portion` of every chain (the automatic trim) without
+        # the outlier chains -- so R-hat describes the same draws as the plots,
+        # bands and statistics. chains() is the whole stored buffer.
+        if hasattr(state, 'traces'):
+            _generations, chains_3d = state.traces()
+        else:
+            _draw_counts, chains_3d, _logp_3d = state.chains()
         if chains_3d.shape[1] < 2:
             return None, _SINGLE_CHAIN_STATUS
         # Transpose to arviz convention: (n_chains, n_draws, n_params)
@@ -1221,6 +1227,20 @@ class Analysis(QObject):
             self.experimentsChanged.emit()
             self.externalExperimentChanged.emit()
 
+    @Property('QVariantList', notify=experimentsChanged)
+    def experimentsShown(self) -> List[bool]:
+        """Per experiment, whether the charts draw it when several experiments are selected."""
+        return [self._selection.is_shown(index) for index in range(len(self._experiments_logic.available()))]
+
+    @Slot(int, bool)
+    def setExperimentShown(self, index: int, shown: bool) -> None:
+        """Show or hide an experiment on the charts, keeping it selected (and in the fit)."""
+        if not 0 <= index < len(self._experiments_logic.available()):
+            return
+        if self._selection.set_shown(index, shown):
+            # experimentsChanged reaches the charts through PyBackend.multiExperimentSelectionChanged.
+            self.experimentsChanged.emit()
+
     @Slot(str)
     def setExperimentName(self, new_name: str) -> None:
         self._experiments_logic.set_experiment_name(new_name)
@@ -1237,6 +1257,25 @@ class Analysis(QObject):
     def modelIndexForExperiment(self) -> int:
         """The model index of the current experiment (-1 when it has none)."""
         return self._experiments_logic.model_index_on_experiment()
+
+    @Property(int, notify=experimentsChanged)
+    def volumeFractionModelIndex(self) -> int:
+        """The model the volume fraction tab shows; -1 when no selected experiment is shown.
+
+        The current experiment's model, so the tab never shows a model the SLD tab has
+        taken off: when several experiments are selected and the current one is hidden
+        from the charts, the first shown one's. Without an experiment, or with one that
+        has no model, the current model.
+        """
+        experiment = self._experiments_logic.current_index()
+        if self._selection.is_multi and not self._selection.is_shown(experiment):
+            drawn = self._selection.drawn_indices
+            if not drawn:
+                return -1
+            experiment = drawn[0]
+        models = self._experiments_logic.model_indices()
+        model = models[experiment] if 0 <= experiment < len(models) else -1
+        return model if model >= 0 else self._project_lib.current_model_index
 
     @Property('QVariantList', notify=experimentsChanged)
     def modelNamesForExperiment(self) -> list:

@@ -116,10 +116,13 @@ class StubAnalysis(QObject):
     posteriorPredictiveSldReady = Signal(object, object, object, object)
     posteriorPredictiveCleared = Signal()
     fitPreviewReady = Signal()
+    fittingChanged = Signal()
 
     def __init__(self, _project_lib, parent=None, selection=None):
         super().__init__(parent)
         self.selection = selection
+        self.fittingRunning = False
+        self.fitProgress = {'kind': ''}
         self._minimizers_logic = object()
         self._fitting_logic = StubFittingLogic()
         self._selected = [0]
@@ -266,6 +269,9 @@ class StubPlotting(QObject):
 
     def refreshFitPreview(self):
         self.refresh_calls['preview'] = self.refresh_calls.get('preview', 0) + 1
+
+    def set_fit_running(self, running, sampling=False):
+        self.fit_running = (running, sampling)
 
 
 class StubTutorial(QObject):
@@ -432,6 +438,20 @@ def test_backend_fit_preview_redraws_the_analysis_page_only(monkeypatch, qcore_a
 
     assert backend._plotting_1d.refresh_calls == {'sample': 0, 'experiment': 0, 'analysis': 0, 'preview': 1}
     assert backend._plotting_1d.reset_calls == 0
+
+
+@pytest.mark.parametrize('kind', ['fit', 'sample'])
+def test_backend_tells_plotting_when_a_run_starts_and_ends(monkeypatch, qcore_application, kind):
+    backend = _make_backend(monkeypatch)
+    backend._analysis.fitProgress = {'kind': kind}
+
+    backend._analysis.fittingRunning = True
+    backend._analysis.fittingChanged.emit()
+    assert backend._plotting_1d.fit_running == (True, kind == 'sample')
+
+    backend._analysis.fittingRunning = False
+    backend._analysis.fittingChanged.emit()
+    assert backend._plotting_1d.fit_running[0] is False
 
 
 def test_backend_refresh_plots_emits_ranges_and_multi_signal(monkeypatch, qcore_application):

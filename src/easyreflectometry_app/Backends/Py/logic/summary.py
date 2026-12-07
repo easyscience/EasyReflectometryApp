@@ -1,3 +1,5 @@
+import contextlib
+import io
 import logging
 import pickle
 from html import escape
@@ -5,10 +7,14 @@ from pathlib import Path
 
 import numpy as np
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.sample import volume_fraction_profile
 from easyreflectometry.summary import Summary as SummaryLib
 
+from ..home import PYPROJECT
+from .data_export import export_data
 from .experiments import CHANNEL_COLORS
 from .experiments import ordered_experiment_items
+from .material_colors import sample_colors
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +27,11 @@ class Summary:
         self._created = True
 
         self._project_lib = project_lib
-        self._summary = SummaryLib(project_lib)
+        # The report lists the app's own version with the library's.
+        self._summary = SummaryLib(project_lib, software={'EasyReflectometry app': PYPROJECT['project']['version']})
         self._file_name = 'summary'
         self._plot_file_name = 'plots'
+        self._data_file_name = 'data'
 
     @property
     def created(self) -> bool:
@@ -54,6 +62,20 @@ class Summary:
         return self._project_lib.path / self._plot_file_name
 
     @property
+    def data_file_name(self) -> str:
+        """Prefix of the exported data file names."""
+        return self._data_file_name
+
+    @data_file_name.setter
+    def data_file_name(self, value: str) -> None:
+        self._data_file_name = value
+
+    def save_data(self, folder: str | None, fmt: str) -> list[Path]:
+        """Write the data, model curves and SLD profiles as text files; see `data_export.export_data`."""
+        target = Path(folder) if folder else self._project_lib.path
+        return export_data(self._project_lib, target, self._data_file_name, fmt)
+
+    @property
     def as_html(self) -> str:
         return self._inject_models_section(self._summary.compile_html_summary())
 
@@ -74,12 +96,16 @@ class Summary:
 
         target_path = Path(file_path) if file_path else self.file_path.with_suffix('.pdf')
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        self._summary.save_pdf_summary(target_path)
+        # Not the library's save_pdf_summary: that renders its own page, without
+        # the models table this report adds. Static figures, since the PDF
+        # converter cannot run plotly's JavaScript.
+        html = self._inject_models_section(self._summary.compile_html_summary(figures=True, interactive=False))
+        _html_to_pdf(html, target_path)
 
-    def save_plot(self, file_path: str, width_cm: float, height_cm: float) -> None:
+    def save_plot(self, file_path: str, width_cm: float, height_cm: float, include_volume_fraction: bool = False) -> None:
         target_path = Path(file_path)
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        figure = self.make_plot(width_cm, height_cm)
+        figure = self.make_plot(width_cm, height_cm, include_volume_fraction)
         try:
             if target_path.suffix.lower() in self.PICKLE_SUFFIXES:
                 self._dump_figure(figure, target_path)
@@ -109,8 +135,8 @@ class Summary:
         with open(target_path, 'wb') as handle:
             pickle.dump(figure, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
-    def show_plot(self, width_cm: float, height_cm: float) -> None:
-        self.make_plot(width_cm, height_cm)
+    def show_plot(self, width_cm: float, height_cm: float, include_volume_fraction: bool = False) -> None:
+        self.make_plot(width_cm, height_cm, include_volume_fraction)
         self._plt().show()
 
     def _plt(self):
@@ -153,14 +179,21 @@ class Summary:
             logger.warning('No calculated curve for channel %s: %s', channel.value, exception)
             return None
 
-    def make_plot(self, width_cm: float, height_cm: float):
+    def make_plot(self, width_cm: float, height_cm: float, include_volume_fraction: bool = False):
+        """Reflectivity, the SLD profiles and, when asked, the current model's volume fraction, one per row.
+
+        Stacked rather than side by side: each panel gets the full width, so a long
+        legend (experiment names) cannot squeeze the others. The reflectivity row is
+        taller, and the SLD and volume fraction rows share their z axis.
+        """
         plt = self._plt()
         gridspec = self._gridspec()
 
+        rows = 3 if include_volume_fraction else 2
         fig = plt.figure(figsize=(width_cm / 2.54, height_cm / 2.54), constrained_layout=True)
-        gs = gridspec.GridSpec(1, 2, figure=fig)
-        ax_reflectivity = fig.add_subplot(gs[0, 0])
-        ax_sld = fig.add_subplot(gs[0, 1])
+        gs = gridspec.GridSpec(rows, 1, figure=fig, height_ratios=[1.5] + [1.0] * (rows - 1))
+        ax_reflectivity = fig.add_subplot(gs[0])
+        ax_sld = fig.add_subplot(gs[1])
 
         ax_reflectivity.set_xlabel('$q$/A$^{-1}$')
         ax_reflectivity.set_ylabel('$R(q)$')
@@ -176,9 +209,31 @@ class Summary:
         self._plot_sld_profiles(ax_sld)
 
         if ax_reflectivity.has_data():
-            ax_reflectivity.legend(loc='best')
+            ax_reflectivity.legend(loc='best', fontsize='small')
+
+        if include_volume_fraction:
+            self._plot_volume_fraction(fig.add_subplot(gs[2], sharex=ax_sld))
 
         return fig
+
+    def _plot_volume_fraction(self, ax) -> None:
+        """The current model's volume fraction profile, in the Structure view's material colours."""
+        from easyreflectometry.plot import plot_volume_fraction
+
+        model = self._project_lib.models[self._project_lib.current_model_index]
+        ax.set_title(model.name)
+        try:
+            profile = volume_fraction_profile(model.sample)
+        except ValueError as error:  # e.g. fewer than two layers
+            message = f'No volume fraction profile:\n{error}'
+            ax.text(0.5, 0.5, message, ha='center', va='center', transform=ax.transAxes, wrap=True)
+            return
+        colors = sample_colors(self._project_lib._materials, model.sample)
+        plot_volume_fraction(profile, ax, colors={key: colors.get(material) for key, material in profile.materials.items()})
+        if ax.get_legend() is not None:
+            # The filled profiles cover the whole plot area, so any legend inside hides
+            # some of them: put it beside the panel.
+            ax.legend(loc='upper left', bbox_to_anchor=(1.01, 1.0), fontsize='small')
 
     def _plot_experiments(self, ax, experiments) -> None:
         """Measured data with its calculated curve, each experiment a decade above the last."""
@@ -247,6 +302,8 @@ class Summary:
         if len(self._project_lib.models) < 2:
             return html
         section = self._all_models_section_html()
+        if '</style>' in html:
+            html = html.replace('</style>', f'{_MODELS_TABLE_CSS}</style>', 1)
         if '</body>' in html:
             return html.replace('</body>', f'{section}</body>', 1)
         return f'{html}\n{section}'
@@ -262,7 +319,7 @@ class Summary:
             rows.append(
                 (
                     f'<tr><td>{model_index}</td><td>{escape(model.name)}</td>'
-                    f'<td>{assemblies}</td><td>{layers}</td><td>{derived_from}</td></tr>'
+                    f'<td>{assemblies}</td><td>{layers}</td><td class="models-contrast">{derived_from}</td></tr>'
                 )
             )
 
@@ -273,10 +330,50 @@ class Summary:
         return (
             '<h3>All Samples</h3>'
             '<table>'
-            '<tr><th>Index</th><th>Name</th><th>Assemblies</th><th>Layers</th><th>Contrast of</th></tr>'
+            '<tr><th class="models-index">Index</th><th class="models-name">Name</th>'
+            '<th class="models-count">Assemblies</th><th class="models-count">Layers</th>'
+            '<th class="models-contrast">Contrast of</th></tr>'
             f'{table_rows}'
             '</table>'
         )
+
+
+# Column widths of the models table for the PDF converter, which otherwise shares
+# the page's width out evenly. The app's rich-text view ignores widths set by
+# class and sizes the columns to fit. The report pads every cell on the right;
+# on the last column the converter takes that padding out of the text's width
+# and wraps it a word a line, so the last column has none.
+_MODELS_TABLE_CSS = """    .models-index { width: 8%; }
+        .models-name { width: 40%; }
+        .models-count { width: 13%; }
+        .models-contrast { width: 26%; padding-right: 0; }
+    """
+
+
+def _html_to_pdf(html: str, target_path: Path) -> None:
+    """Render *html* into a PDF at *target_path* with xhtml2pdf.
+
+    xhtml2pdf logs every tag it parses at DEBUG level and prints a few stray
+    lines; both are muted for the conversion. Imported here, not at module
+    level, to keep it off the start-up path.
+
+    Raises
+    ------
+    RuntimeError
+        The converter reported errors.
+    """
+    from xhtml2pdf import pisa
+
+    xhtml2pdf_logger = logging.getLogger('xhtml2pdf')
+    previous_level = xhtml2pdf_logger.level
+    xhtml2pdf_logger.setLevel(logging.WARNING)
+    try:
+        with open(target_path, 'w+b') as pdf_file, contextlib.redirect_stdout(io.StringIO()):
+            status = pisa.CreatePDF(html, dest=pdf_file)
+    finally:
+        xhtml2pdf_logger.setLevel(previous_level)
+    if status.err:
+        raise RuntimeError(f'The PDF converter reported {status.err} error(s) writing {target_path}.')
 
 
 _DEFAULT_COLOR = '#1f77b4'

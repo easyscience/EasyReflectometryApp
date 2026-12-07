@@ -2,6 +2,7 @@ import pickle
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from easyreflectometry_app.Backends.Py.logic import summary as summary_module
 from tests.unit.factories import make_assembly
@@ -14,16 +15,16 @@ from tests.unit.factories import make_sample
 
 
 class FakeSummaryLib:
-    def __init__(self, project_lib):
+    """No save_pdf_summary: the app renders the PDF from its own (extended) HTML."""
+
+    def __init__(self, project_lib, software=None):
         self.project_lib = project_lib
-        self.saved_pdf_path = None
+        self.software = software
 
-    def compile_html_summary(self, figures=False):
+    def compile_html_summary(self, figures=False, interactive=True):
         suffix = ' with figures' if figures else ''
+        suffix += '' if interactive else ' (static)'
         return f'<html><body><h1>Base{suffix}</h1></body></html>'
-
-    def save_pdf_summary(self, path):
-        self.saved_pdf_path = path
 
 
 class FakeCalculatorRuntime:
@@ -141,7 +142,14 @@ def test_summary_html_and_save_operations(tmp_path, monkeypatch):
     assert 'Base with figures' in html_path.read_text(encoding='utf-8')
 
     logic.save_as_pdf()
-    assert logic._summary.saved_pdf_path == project.path / 'summary.pdf'
+    assert (project.path / 'summary.pdf').read_bytes().startswith(b'%PDF')
+
+
+def test_the_report_names_the_app_and_its_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(summary_module, 'SummaryLib', FakeSummaryLib)
+    logic = summary_module.Summary(make_summary_project(tmp_path))
+
+    assert logic._summary.software == {'EasyReflectometry app': summary_module.PYPROJECT['project']['version']}
 
 
 def test_summary_make_plot_save_plot_and_show_plot(tmp_path, monkeypatch):
@@ -216,16 +224,34 @@ def test_summary_injection_and_explicit_paths(tmp_path, monkeypatch):
     # Several models: listed, with the model each contrast was derived from
     assert 'All Samples' in injected
     assert 'Contrast of' in injected
+    # The models table's column widths, for the PDF, join the report's own style sheet
+    styled = logic._inject_models_section('<style>th {}</style><body></body>')
+    assert '.models-name' in styled.split('</style>')[0]
+    assert 'class="models-name"' in styled.split('</style>')[1]
     assert logic.file_path == project.path / 'custom-summary'
     assert logic.plot_file_path == project.path / 'custom-plots'
 
     html_target = tmp_path / 'explicit' / 'report.html'
     pdf_target = tmp_path / 'explicit' / 'report.pdf'
+    converted = []
+    monkeypatch.setattr(summary_module, '_html_to_pdf', lambda html, path: converted.append((html, path)))
     logic.save_as_html(str(html_target))
     logic.save_as_pdf(str(pdf_target))
 
     assert html_target.exists()
-    assert logic._summary.saved_pdf_path == pdf_target
+    # The PDF gets the same models table as the HTML report, with static figures.
+    [(pdf_html, pdf_path)] = converted
+    assert pdf_path == pdf_target
+    assert 'All Samples' in pdf_html
+    assert 'with figures (static)' in pdf_html
+
+
+def test_pdf_converter_errors_are_raised(tmp_path, monkeypatch):
+    import xhtml2pdf.pisa
+
+    monkeypatch.setattr(xhtml2pdf.pisa, 'CreatePDF', lambda html, dest: type('Status', (), {'err': 2})())
+    with pytest.raises(RuntimeError, match='2 error'):
+        summary_module._html_to_pdf('<html></html>', tmp_path / 'broken.pdf')
 
 
 def test_summary_make_plot_uses_plain_plot_without_valid_errors_and_sample_fallback(tmp_path, monkeypatch):

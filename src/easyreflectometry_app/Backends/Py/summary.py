@@ -13,9 +13,13 @@ from PySide6.QtCore import Signal
 from PySide6.QtCore import Slot
 
 from .helpers import IO
+from .logic.data_export import FORMATS as DATA_FORMATS
 from .logic.summary import Summary as SummaryLogic
 
 logger = logging.getLogger(__name__)
+
+# Files named in the data export's confirmation, one per line; the rest are counted.
+MAX_LISTED_DATA_FILES = 10
 
 
 class Summary(QObject):
@@ -24,6 +28,9 @@ class Summary(QObject):
     summaryChanged = Signal()
     plotFileNameChanged = Signal()
     htmlExportingFinished = Signal(bool, str)
+    dataFileNameChanged = Signal()
+    # success, the folder, and what was written or why it failed
+    dataExportingFinished = Signal(bool, str, str)
 
     def __init__(self, project_lib: ProjectLib, parent=None):
         super().__init__(parent)
@@ -71,6 +78,28 @@ class Summary(QObject):
     def plotExportFormats(self) -> list[str]:
         return ['PDF', 'PNG', 'SVG', 'PICKLE']
 
+    @Property(str, notify=dataFileNameChanged)
+    def dataFileName(self) -> str:
+        return self._logic.data_file_name
+
+    @Slot(str)
+    def setDataFileName(self, value: str) -> None:
+        self._logic.data_file_name = value
+        self.dataFileNameChanged.emit()
+
+    @Property('QVariantList', constant=True)
+    def dataExportFormats(self) -> list[str]:
+        return list(DATA_FORMATS)
+
+    @Property(str, notify=fileNameChanged)
+    def dataFolderPath(self) -> str:
+        """Where data are exported unless another folder is chosen: the project's folder."""
+        return str(self._logic.file_path.parent)
+
+    @Property(str, notify=fileNameChanged)
+    def dataFolderUrl(self) -> str:
+        return IO.localFileToUrl(str(self._logic.file_path.parent))
+
     @Property(str, notify=summaryChanged)
     def asHtml(self):
         # QML reads this property, so an exception here escapes into Qt's C++
@@ -116,14 +145,32 @@ class Summary(QObject):
         except Exception:  # noqa: BLE001
             self.htmlExportingFinished.emit(False, path)
 
-    @Slot(str, float, float)
-    def savePlot(self, path: str, width_cm: float, height_cm: float) -> None:
+    @Slot(str, float, float, bool)
+    def savePlot(self, path: str, width_cm: float, height_cm: float, include_volume_fraction: bool) -> None:
         try:
-            self._logic.save_plot(path, width_cm, height_cm)
+            self._logic.save_plot(path, width_cm, height_cm, include_volume_fraction)
             self.htmlExportingFinished.emit(True, path)
         except Exception:  # noqa: BLE001
             self.htmlExportingFinished.emit(False, path)
 
-    @Slot(float, float)
-    def showPlot(self, width_cm: float, height_cm: float) -> None:
-        self._logic.show_plot(width_cm, height_cm)
+    @Slot(str, str)
+    def saveData(self, folder: str, fmt: str) -> None:
+        """Export every experiment and SLD profile as text into `folder` (the project's by default)."""
+        target = folder or self.dataFolderPath
+        try:
+            written = self._logic.save_data(target, fmt)
+        except Exception as exception:  # noqa: BLE001 - reported to the user, never raised into QML
+            logger.exception('Data export failed')
+            self.dataExportingFinished.emit(False, target, str(exception))
+            return
+        # One file name per line: names carry the experiment and model names and are often
+        # long, so on one line they made the confirmation dialog far too wide.
+        names = [path.name for path in written]
+        lines = names[:MAX_LISTED_DATA_FILES]
+        if len(names) > len(lines):
+            lines.append(f'... and {len(names) - len(lines)} more')
+        self.dataExportingFinished.emit(True, target, '\n'.join(lines))
+
+    @Slot(float, float, bool)
+    def showPlot(self, width_cm: float, height_cm: float, include_volume_fraction: bool) -> None:
+        self._logic.show_plot(width_cm, height_cm, include_volume_fraction)

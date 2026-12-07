@@ -109,7 +109,7 @@ def test_load_create_reset_and_signals(monkeypatch, qcore_application):
 def test_sample_load_append_and_replace(monkeypatch, qcore_application):
     project = _build_project(monkeypatch)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: f'gen:{path}')
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda path: f'orso:{path}')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda path: f'orso:{path}')
     monkeypatch.setattr(project_module, 'load_orso_model', lambda _orso_data: 'sample-model')
 
     loaded = {'count': 0}
@@ -128,7 +128,7 @@ def test_sample_load_marks_the_project_dirty(monkeypatch, qcore_application):
     classified as dirtying (it is the same one a project load uses)."""
     project = _build_project(monkeypatch, created=True)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: path)
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda path: 'orso-data')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda path: 'orso-data')
     monkeypatch.setattr(project_module, 'load_orso_model', lambda _orso_data: 'sample-model')
     assert project.hasUnsavedChanges is False
 
@@ -142,7 +142,7 @@ def test_replacing_the_sample_from_orso_saves_the_old_one_first(monkeypatch, qco
     (with a backup of the file they replace) before the replacement happens."""
     project = _build_project(monkeypatch, created=True)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: path)
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda path: 'orso-data')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda path: 'orso-data')
     monkeypatch.setattr(project_module, 'load_orso_model', lambda _orso_data: 'sample-model')
     project.sampleLoad('sample.orso', append=True)  # unsaved edit
     project._logic.events.clear()
@@ -158,7 +158,7 @@ def test_replacing_the_sample_from_orso_saves_the_old_one_first(monkeypatch, qco
 def test_appending_a_sample_from_orso_is_not_a_checkpoint(monkeypatch, qcore_application):
     project = _build_project(monkeypatch, created=True)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: path)
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda path: 'orso-data')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda path: 'orso-data')
     monkeypatch.setattr(project_module, 'load_orso_model', lambda _orso_data: 'sample-model')
     project.sampleLoad('sample.orso', append=True)
     project.sampleLoad('sample.orso', append=True)
@@ -169,7 +169,7 @@ def test_appending_a_sample_from_orso_is_not_a_checkpoint(monkeypatch, qcore_app
 def test_sample_load_emits_warning_when_model_missing(monkeypatch, qcore_application):
     project = _build_project(monkeypatch)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: path)
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda _path: 'orso-data')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda _path: 'orso-data')
 
     def _warn_and_return_none(_orso_data):
         warnings.warn('Missing model in ORSO', stacklevel=1)
@@ -190,7 +190,7 @@ def test_sample_load_emits_warning_when_model_missing(monkeypatch, qcore_applica
 def test_sample_load_emits_error_when_the_model_cannot_be_read(monkeypatch, qcore_application):
     project = _build_project(monkeypatch)
     monkeypatch.setattr(project_module.IO, 'generalizePath', lambda path: path)
-    monkeypatch.setattr(project_module.orso, 'load_orso', lambda _path: 'orso-data')
+    monkeypatch.setattr(project_module, 'load_orso_file', lambda _path: 'orso-data')
 
     def _raise(_orso_data):
         raise ValueError('bad layer')

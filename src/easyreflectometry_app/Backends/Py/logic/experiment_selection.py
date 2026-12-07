@@ -7,11 +7,16 @@ class ExperimentSelection:
     One instance is shared by the Analysis and Plotting backends (PyBackend creates it),
     so neither has to read the other's state. Analysis changes the experiment selection,
     Plotting changes the channels; whoever changes it emits the Qt signals.
+
+    An experiment can also be hidden: with several selected, the charts leave it out
+    without it leaving the selection. A single selected experiment is always drawn.
+    Hiding is a view setting, not saved with the project.
     """
 
     def __init__(self, indices: list[int] | None = None, visible_channels=ALL_CHANNELS):
         self._indices: list[int] = list(indices or [])
         self._visible_channels = frozenset(visible_channels)
+        self._hidden: set[int] = set()
 
     @property
     def indices(self) -> list[int]:
@@ -20,6 +25,27 @@ class ExperimentSelection:
     @property
     def is_multi(self) -> bool:
         return len(self._indices) > 1
+
+    @property
+    def drawn_indices(self) -> list[int]:
+        """The selected experiments the charts draw: all but the hidden ones when several are
+        selected, the one selected otherwise."""
+        if not self.is_multi:
+            return list(self._indices)
+        return [index for index in self._indices if index not in self._hidden]
+
+    def is_shown(self, index: int) -> bool:
+        return index not in self._hidden
+
+    def set_shown(self, index: int, shown: bool) -> bool:
+        """Show or hide experiment `index` when several are selected. Returns whether it changed."""
+        if shown == self.is_shown(index):
+            return False
+        if shown:
+            self._hidden.discard(index)
+        else:
+            self._hidden.add(index)
+        return True
 
     def set_indices(self, indices, available_count: int) -> bool:
         """Select `indices`, dropping those out of range. With nothing valid left and at least
@@ -35,15 +61,20 @@ class ExperimentSelection:
 
     def remap(self, keys: dict, available_count: int) -> bool:
         """Follow removed experiments with the library's old -> new key table (the removed
-        ones are not in it). `available_count` is the number of experiments left."""
+        ones are not in it). `available_count` is the number of experiments left. Hidden
+        experiments follow too."""
+        self._hidden = {keys[index] for index in self._hidden if index in keys}
         return self.set_indices([keys[index] for index in self._indices if index in keys], available_count)
 
     def prune(self, available_count: int) -> bool:
         """Drop indices that no longer exist (after experiments were removed elsewhere)."""
+        self._hidden = {index for index in self._hidden if index < available_count}
         return self.set_indices(self._indices, available_count)
 
     def reset(self, current_index: int, available_count: int) -> bool:
-        """Select only `current_index`, for a newly loaded or reset project."""
+        """Select only `current_index` and show every experiment, for a newly loaded or reset
+        project."""
+        self._hidden = set()
         return self.set_indices([current_index], available_count)
 
     @property

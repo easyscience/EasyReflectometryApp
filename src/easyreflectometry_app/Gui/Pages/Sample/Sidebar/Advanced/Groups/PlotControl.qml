@@ -22,14 +22,6 @@ EaElements.GroupBox {
             showReferenceLines: false
         }
 
-        EaElements.CheckBox {
-            topPadding: 0
-            checked: Globals.Variables.reverseSldZAxis
-            text: qsTr("Reverse SLD z-axis")
-            ToolTip.text: qsTr("Checking this box will reverse the z-axis of the SLD plot")
-            onToggled: {
-                Globals.Variables.reverseSldZAxis = checked
-            }
-        }
+        Gui.DepthProfileControl {}
     }
 }
