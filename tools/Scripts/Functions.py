@@ -66,7 +66,9 @@ def downloadFile(url, destination):
         return
     try:
         message = f'download from {url}'
-        file = requests.get(url, allow_redirects=True)
+        file = requests.get(url, allow_redirects=True, timeout=300)
+        # A mirror's error page must not be saved as the file.
+        file.raise_for_status()
         open(destination, 'wb').write(file.content)
     except Exception as exception:
         printFailMessage(message, exception)

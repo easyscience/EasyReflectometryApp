@@ -170,7 +170,8 @@ distribution = 'ci/distribution'
 [ci.qtifw.setup]
 version = '4.7.0'
 https_mirrors = ['qt.mirror.constant.com', 'ftp.fau.de/qtproject', 'mirrors.dotsrc.org/qtproject']
-base_path = 'official_releases/qt-installer-framework'
+# Qt moves superseded versions out of official_releases; archive keeps them all.
+base_path = 'archive/qt-installer-framework'
 file_name_base = 'QtInstallerFramework'
 file_platform = { macos = 'macOS-x64', ubuntu = 'linux-x64', windows = 'windows-x64' }
 file_ext = { macos = 'dmg', ubuntu = 'run', windows = 'exe' }
