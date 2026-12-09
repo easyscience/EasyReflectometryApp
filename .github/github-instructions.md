@@ -18,15 +18,14 @@ Core user-facing capabilities include:
 
 Important paths:
 
-- `EasyReflectometryApp/main.py`: runtime entry point. Registers `PyBackend` as the QML singleton module `Backends` and loads `Gui/ApplicationWindow.qml`.
-- `EasyReflectometryApp/Gui/`: Qt6/QML UI. Pages follow the workflow: Project, Sample, Experiment, Analysis, Summary.
-- `EasyReflectometryApp/Gui/Globals/BackendWrapper.qml`: the GUI-facing wrapper around the active backend. QML should access backend data and methods through this wrapper.
-- `EasyReflectometryApp/Backends/Py/`: Python backend adapters exposed to QML through PySide6 properties, slots, and signals.
-- `EasyReflectometryApp/Backends/Py/logic/`: app-specific backend logic without PySide/QML dependencies. Prefer adding business logic here.
-- `EasyReflectometryApp/Backends/Py/workers/`: threaded/background workers, especially fitting.
-- `EasyReflectometryApp/Backends/Mock/`: QML mock backend for UI development without the Python backend.
+- `src/easyreflectometry_app/main.py`: runtime entry point. Registers `PyBackend` as the QML singleton module `Backends` and loads `Gui/ApplicationWindow.qml`.
+- `src/easyreflectometry_app/Gui/`: Qt6/QML UI. Pages follow the workflow: Project, Sample, Experiment, Analysis, Summary.
+- `src/easyreflectometry_app/Gui/Globals/BackendWrapper.qml`: the GUI-facing wrapper around the active backend. QML should access backend data and methods through this wrapper.
+- `src/easyreflectometry_app/Backends/Py/`: Python backend adapters exposed to QML through PySide6 properties, slots, and signals.
+- `src/easyreflectometry_app/Backends/Py/logic/`: app-specific backend logic without PySide/QML dependencies. Prefer adding business logic here.
+- `src/easyreflectometry_app/Backends/Py/workers/`: threaded/background workers, especially fitting.
+- `src/easyreflectometry_app/Backends/Mock/`: QML mock backend for UI development without the Python backend.
 - `tests/`: pytest coverage for Python backend logic, workers, QML-facing adapters, and selected QML UI behavior.
-- `src_qt5/`: legacy Qt5 implementation. Use as a migration reference only; do not extend it for new Qt6 behavior.
 - `tools/Scripts/`: installer and CI helper scripts.
 - `.github/workflows/`: installer, docs, and snap workflows.
 
@@ -90,20 +89,20 @@ pip install -e .[test]
 Run the app locally:
 
 ```powershell
-python EasyReflectometryApp/main.py
+python src/easyreflectometry_app/main.py
 ```
 
 Run in test mode:
 
 ```powershell
-python EasyReflectometryApp/main.py --testmode
+python src/easyreflectometry_app/main.py --testmode
 ```
 
 Run tests:
 
 ```powershell
 pytest
-pytest --cov=EasyReflectometryApp --cov-report=term-missing
+pytest --cov=easyreflectometry_app --cov-report=term-missing
 ```
 
 Run Ruff formatting/linting:
@@ -132,14 +131,13 @@ General style:
 - Avoid PySide imports in logic modules.
 - Prefer meaningful names and explicit state transitions over hidden side effects.
 - Use existing EasyApp QML components and project layout patterns rather than inventing new UI primitives.
-- Keep legacy `src_qt5` as read-only reference unless an explicit migration task says otherwise.
 
 ## QML And Backend Contracts
 
 When adding or changing a GUI feature, usually update all of these together:
 
-- Python adapter in `EasyReflectometryApp/Backends/Py/*.py`.
-- Logic module in `EasyReflectometryApp/Backends/Py/logic/*.py` if behavior is non-trivial.
+- Python adapter in `src/easyreflectometry_app/Backends/Py/*.py`.
+- Logic module in `src/easyreflectometry_app/Backends/Py/logic/*.py` if behavior is non-trivial.
 - `Gui/Globals/BackendWrapper.qml` bridge.
 - `Backends/Mock/*.qml` equivalent for mock mode.
 - Affected page/component under `Gui/Pages/...`.
@@ -179,8 +177,8 @@ Use focused tests proportional to risk:
 
 - Logic-only changes: add or update `tests/test_logic_*.py`.
 - Backend adapter changes: add or update `tests/test_py_*.py`.
-- Worker/fitting changes: add or update `tests/test_workers_fitter_worker.py` and `tests/test_logic_fitting.py`.
-- QML bridge or visible UI changes: add tests like `tests/test_qml_fitting_progress_ui.py` where feasible, and manually run the app if the change is visual.
+- Worker/fitting changes: add or update `tests/unit/test_workers_fitter_worker.py` and `tests/unit/test_logic_fitting.py`.
+- QML bridge or visible UI changes: add tests like `tests/functional/test_qml_fitting_progress_ui.py` where feasible, and manually run the app if the change is visual.
 - Plotting changes: cover empty data, single experiment, multi-experiment, range fallbacks, and mode toggles such as `R(q) x q^4`.
 
 The existing `tests/conftest.py` provides a `QCoreApplication` fixture for PySide tests.
@@ -191,13 +189,14 @@ Installer workflow:
 
 - `.github/workflows/installer.yml` builds on Ubuntu 22.04, Ubuntu 24.04, Windows 2022, and macOS 14.
 - It uses Python 3.12 in CI and installs dependencies before freezing with PyInstaller and building a Qt Installer Framework package.
-- `utils.py --update` injects additional release/CI metadata into `pyproject.toml` during the workflow.
+- `tools/Scripts/Utils.py --update` injects additional release/CI metadata into `pyproject.toml` during the workflow.
 - Windows signing uses DigiCert Software Trust Manager when secrets are available.
 - Non-master branch pushes publish draft prereleases named by branch; master publishes using release metadata.
 
 Documentation workflow:
 
-- `.github/workflows/documentation-build.yml` builds Sphinx docs on version tags and pushes to `gh-pages`.
+- `.github/workflows/documentation-build.yml` builds the MkDocs site (`docs/mkdocs.yml`, pages in `docs/docs`)
+  with `python tools/build_docs.py` and pushes it to `gh-pages` on master pushes and version tags.
 - Docs dependencies are in `pyproject.toml` under `docs`.
 
 Installer pitfall:
@@ -212,7 +211,6 @@ Installer pitfall:
 - Reading or mutating shared project/model state from both the UI thread and fitting worker.
 - Leaving cached analysis parameter lists stale after sample/model/experiment changes.
 - Emitting only final fit signals when status bars or charts need interim state.
-- Treating `src_qt5` as active code instead of migration reference.
 - Assuming the installed `easyreflectometry` or `easyscience` package is the local workspace version.
 - Making chart refresh depend on dynamic QML series before those series have been created and registered.
 

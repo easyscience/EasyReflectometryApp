@@ -3,7 +3,7 @@ requires = ['hatchling']
 build-backend = 'hatchling.build'
 
 [project]
-name = 'EasyReflectometryApp'
+name = 'easyreflectometry_app'
 version = '1.7.0'
 description = "Making reflectometry data analysis and modelling easy."
 authors = [
@@ -31,8 +31,8 @@ classifiers = [
 requires-python = '>=3.12'
 dependencies = [
   'easyapplication',
-  #'easyreflectometry @ git+https://github.com/EasyScience/EasyReflectometryLib.git@develop',
-  'easyreflectometry',
+  'easyreflectometry @ git+https://github.com/EasyScience/EasyReflectometryLib.git@develop',
+  #'easyreflectometry',
   'asteval',
   'PySide6',
   'toml',
@@ -46,7 +46,8 @@ dependencies = [
 test = [
     'pytest',
     'pytest-cov',
-    'docutils',  # tests/test_tutorials.py: the heading ids a tutorial's "Read more" links to
+    'markdown',  # tests/integration/test_tutorials.py: the heading ids a tutorial's "Read more" links to
+    'pyyaml',  # tools/make_tutorials.py: the page order, from the nav of docs/mkdocs.yml
 ]
 
 ci = [
@@ -56,14 +57,12 @@ ci = [
   'charset-normalizer<3.2',
 ]
 
+# Same versions as the reflectometry-lib documentation. Keep mkdocs below 2: MkDocs 2.0 removes
+# the plugin system (the tutorial hook) and the theme overrides Material for MkDocs relies on.
 docs = [
-    "myst_parser==4.0.1",
-    "nbsphinx==0.9.7",
-    "sphinx_autodoc_typehints==3.0.1",
-    "sphinx_book_theme==1.1.4",
-    "sphinx-copybutton==0.5.2",
-    "toml==0.10.2",
-    "sphinx==8.1.3",
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.7.6",
+    "pymdown-extensions==10.21.3",
 ]
 
 [release]
@@ -84,11 +83,28 @@ documentation = 'https://easyscience.github.io/EasyReflectometryApp/'
 dependencies = 'https://github.com/EasyScience/EasyReflectometryApp/blob/master/DEPENDENCIES.md'
 
 [tool.hatch.build.targets.wheel]
-packages = ['EasyReflectometryApp']
+packages = ['src/easyreflectometry_app']
 
 # To allow dependencies residing in git 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+# 'coverage' -- Code coverage measurement tool (CI: .github/workflows/coverage.yml)
+# https://coverage.readthedocs.io/en/latest/
+
+[tool.coverage.run]
+branch = true    # Measure branch coverage as well
+source = ['src'] # Limit coverage to the source code directory
+
+[tool.coverage.report]
+show_missing = true  # Show missing lines
+skip_covered = false # Skip files with 100% coverage in the report
+fail_under = 0       # Minimum coverage percentage to pass
+
+[tool.pytest.ini_options]
+testpaths = ['tests']
+# Lets the tests import easyreflectometry_app from a checkout that is not pip-installed
+pythonpath = ['src']
 
 [tool.ruff]
 line-length = 127
@@ -154,7 +170,8 @@ distribution = 'ci/distribution'
 [ci.qtifw.setup]
 version = '4.7.0'
 https_mirrors = ['qt.mirror.constant.com', 'ftp.fau.de/qtproject', 'mirrors.dotsrc.org/qtproject']
-base_path = 'official_releases/qt-installer-framework'
+# Qt moves superseded versions out of official_releases; archive keeps them all.
+base_path = 'archive/qt-installer-framework'
 file_name_base = 'QtInstallerFramework'
 file_platform = { macos = 'macOS-x64', ubuntu = 'linux-x64', windows = 'windows-x64' }
 file_ext = { macos = 'dmg', ubuntu = 'run', windows = 'exe' }

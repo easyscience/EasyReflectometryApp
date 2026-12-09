@@ -1,4 +1,0 @@
-module Globals
-
-singleton Constants 1.0 Constants.qml
-singleton Variables 1.0 Variables.qml

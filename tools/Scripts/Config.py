@@ -58,6 +58,7 @@ class Config:
         # Artifacts
         self.setup_zip_path_short = self.setupZipPathShort()
         self.setup_zip_path = self.setupZipPath()
+        self.setup_zip_name = os.path.basename(self.setup_zip_path)
         # self.video_tutorial_path = self.videoTutorialPath()
 
         # Application repository
@@ -65,6 +66,7 @@ class Config:
 
         # Project
         self.package_name = self.__dict__['project']['name']
+        self.package_path = os.path.join('src', self.package_name)  # where the package's sources are
         self.license_file = self.__dict__['ci']['project']['license_file']
 
     def __getitem__(self, key):

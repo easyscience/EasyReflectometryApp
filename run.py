@@ -7,7 +7,7 @@ import runpy
 import sys
 from pathlib import Path
 
-MAIN = Path(__file__).resolve().parent / 'EasyReflectometryApp' / 'main.py'
+MAIN = Path(__file__).resolve().parent / 'src' / 'easyreflectometry_app' / 'main.py'
 
 # main.py imports `Backends.Py` relative to its own folder, as when it is run directly.
 sys.path.insert(0, str(MAIN.parent))
