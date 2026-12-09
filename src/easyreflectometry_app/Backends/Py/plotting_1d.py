@@ -46,6 +46,9 @@ class Plotting1d(QObject):
     sldChartRangesChanged = Signal()
     sampleChartRangesChanged = Signal()
     experimentChartRangesChanged = Signal()
+    # The Analysis and residual chart ranges: they follow the models, the plot mode and
+    # the experiments drawn.
+    analysisChartRangesChanged = Signal()
     experimentDataChanged = Signal()
     samplePageDataChanged = Signal()  # Signal for QML to refresh sample page charts
     samplePageResetAxes = Signal()  # Signal for QML to reset chart axes after data load
@@ -123,6 +126,8 @@ class Plotting1d(QObject):
         self._scale_shown = False
         self._bkg_shown = False
         self._residual_range_cache = None
+        # (key, range) of the Analysis chart; see _get_analysis_range.
+        self._analysis_range_cache = None
 
         # Magnetic profile curves shown on the SLD chart (both pages share it).
         self._visible_sld_curves = frozenset({'spin_up', 'spin_down'})
@@ -192,6 +197,7 @@ class Plotting1d(QObject):
         self._magnetic_profile_cache = {}
         self._model_channel_cache = {}
         self._volume_fraction_cache = {}
+        self._analysis_range_cache = None
         console.debug(IO.formatMsg('sub', 'Sample and SLD data cleared'))
 
     def _apply_rq4(self, x, y):
@@ -294,6 +300,7 @@ class Plotting1d(QObject):
         # Refresh all charts with new mode
         self.sampleChartRangesChanged.emit()
         self.experimentChartRangesChanged.emit()
+        self.analysisChartRangesChanged.emit()
         self.samplePageDataChanged.emit()
         # Notify QML to re-read posterior predictive properties
         # so transforms are re-applied with the new plot mode.
@@ -809,11 +816,103 @@ class Plotting1d(QObject):
         self._residual_range_cache = result
         return result
 
+    # Analysis ranges
+    def _analysis_uses_dynamic_series(self) -> bool:
+        """Whether the Analysis chart draws per-experiment (or per-channel) series.
+
+        Mirrors CombinedView.qml's `useDynamicSeries`. Those series draw the measured
+        points and the calculated curve on the measured q only.
+        """
+        return self.is_multi_experiment_mode or self._analysis_uses_channel_series()
+
+    def _analysis_range_key(self) -> tuple:
+        """What the analysis range depends on besides the plot caches (see `_get_analysis_range`)."""
+        return (
+            tuple(self._selection.drawn_indices),
+            self.is_multi_experiment_mode,
+            frozenset(getattr(self, '_visible_channels', ())),
+            self._plot_rq4,
+            self._y_axis_log,
+            self._project_lib.q_min,
+            self._project_lib.q_max,
+        )
+
+    def _get_analysis_range(self) -> tuple:
+        """``(min_x, max_x, min_y, max_y)`` of what the Analysis chart draws.
+
+        The per-experiment series cover the measured q only, and the models' own q grid
+        can start well below it (the DSPC example's data start at 0.05 Å⁻¹, its models
+        at 0.001 Å⁻¹): the range is then that of the drawn points. The single-experiment
+        chart draws the calculated curve on the model's q grid, so it keeps the models'
+        range, as does a selection that draws nothing.
+
+        Cached until the plot caches are dropped; the key covers selection and plot mode.
+        """
+        key = self._analysis_range_key()
+        cached = getattr(self, '_analysis_range_cache', None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        result = None
+        if self._analysis_uses_dynamic_series():
+            result = self._analysis_points_range()
+        if result is None:
+            result = tuple(float(value) for value in self._get_all_models_sample_range())
+        self._analysis_range_cache = (key, result)
+        return result
+
+    def _analysis_points_range(self) -> tuple | None:
+        """Range of the measured and calculated points of the drawn series; None without any."""
+        rows = self._individual_experiment_data_list(expand_channels=self._analysis_uses_channel_series())
+        q_values, y_values = [], []
+        for row in rows:
+            try:
+                points = self._get_aligned_analysis_values(row['index'], row['channel'])
+            except Exception as e:
+                console.debug(f'Analysis range: experiment {row["index"]} left out: {e}')
+                continue
+            for point in points:
+                q_values.append(point['q'])
+                y_values.append(point['measured'])
+                if point['has_calculated']:
+                    y_values.append(point['calculated'])
+        if not q_values:
+            return None
+        # The points are already R·q⁴ where that mode is on: only the axis transform is left.
+        y = np.asarray(y_values, dtype=float)
+        y = y[y > 0] if self._y_axis_log else y[np.isfinite(y)]
+        if y.size:
+            min_y, max_y = float(self._axis_y(y.min())), float(self._axis_y(y.max()))
+        else:
+            min_y, max_y = (LOG_FLOOR, 0.0) if self._y_axis_log else (0.0, 1.0)
+        return (float(min(q_values)), float(max(q_values)), min_y, max_y)
+
+    @Property(float, notify=analysisChartRangesChanged)
+    def analysisMinX(self) -> float:
+        return self._get_analysis_range()[0]
+
+    @Property(float, notify=analysisChartRangesChanged)
+    def analysisMaxX(self) -> float:
+        return self._get_analysis_range()[1]
+
+    @Property(float, notify=analysisChartRangesChanged)
+    def analysisMinY(self) -> float:
+        return self._get_analysis_range()[2]
+
+    @Property(float, notify=analysisChartRangesChanged)
+    def analysisMaxY(self) -> float:
+        return self._get_analysis_range()[3]
+
+    @Slot()
+    def refreshAnalysisRanges(self) -> None:
+        """Announce the analysis and residual ranges again: the drawn experiments changed."""
+        self._invalidate_residual_range_cache()
+        self.analysisChartRangesChanged.emit()
+
     def _residual_analysis_x_range(self) -> tuple:
         """``(min_x, max_x)`` of the analysis chart, or ``(inf, -inf)`` when it has none."""
         no_range = float('inf'), float('-inf')
         try:
-            min_x, max_x = self._get_all_models_sample_range()[0:2]
+            min_x, max_x = self._get_analysis_range()[0:2]
         except Exception as e:
             console.debug(f'Error getting analysis x range for residuals: {e}')
             return no_range
@@ -856,19 +955,19 @@ class Plotting1d(QObject):
                 if item['has_calculated']:
                     yield item['q'], self._compute_residual(item['calculated'], item['measured'], item['sigma'])
 
-    @Property(float, notify=sampleChartRangesChanged)
+    @Property(float, notify=analysisChartRangesChanged)
     def residualMinX(self) -> float:
         return self._get_residual_range()[0]
 
-    @Property(float, notify=sampleChartRangesChanged)
+    @Property(float, notify=analysisChartRangesChanged)
     def residualMaxX(self) -> float:
         return self._get_residual_range()[1]
 
-    @Property(float, notify=sampleChartRangesChanged)
+    @Property(float, notify=analysisChartRangesChanged)
     def residualMinY(self) -> float:
         return self._get_residual_range()[2]
 
-    @Property(float, notify=sampleChartRangesChanged)
+    @Property(float, notify=analysisChartRangesChanged)
     def residualMaxY(self) -> float:
         return self._get_residual_range()[3]
 
@@ -903,6 +1002,9 @@ class Plotting1d(QObject):
         and calculated curve exist per channel, so the single measured/
         calculated pair of the ordinary path cannot represent it.
         """
+        return self._analysis_uses_channel_series()
+
+    def _analysis_uses_channel_series(self) -> bool:
         try:
             return any(self._project_lib.experiment_is_polarized_at_index(index) for index in self._selection.indices)
         except Exception as exception:  # noqa: BLE001 - a chart flag must never raise into QML
@@ -1593,6 +1695,7 @@ class Plotting1d(QObject):
         """
         if self._renormalize_visible_channels():
             self.channelSelectionChanged.emit()
+            self.refreshAnalysisRanges()
         self.experimentChannelsChanged.emit()
 
     def _renormalize_visible_channels(self) -> bool:
@@ -1645,6 +1748,7 @@ class Plotting1d(QObject):
             self.channelSelectionChanged.emit()
             self.experimentChannelsChanged.emit()
             self.experimentDataChanged.emit()
+            self.refreshAnalysisRanges()
 
     def _get_experiment_model_index(self, experiment_index: int, experiment) -> int | None:
         """Index of the model `experiment` is paired with, or None when it is paired with none.
@@ -1836,6 +1940,7 @@ class Plotting1d(QObject):
         # Emit signals to update ranges and trigger QML refresh
         self.sampleChartRangesChanged.emit()
         self.sldChartRangesChanged.emit()
+        self.analysisChartRangesChanged.emit()
         self.samplePageDataChanged.emit()
 
     def refreshExperimentPage(self):
@@ -1844,8 +1949,10 @@ class Plotting1d(QObject):
     def refreshAnalysisPage(self):
         self._model_data = {}
         self._invalidate_residual_range_cache()
+        self._analysis_range_cache = None
         self.drawCalculatedAndMeasuredOnAnalysisChart()
         self.sampleChartRangesChanged.emit()
+        self.analysisChartRangesChanged.emit()
 
     def refreshFitPreview(self):
         """Redraw the Analysis page from a running fit's best point, while the fit waits.

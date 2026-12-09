@@ -452,6 +452,8 @@ class PyBackend(QObject):
         self._analysis.parametersChanged.connect(self._status.statusChanged)
         # Connect multi-experiment selection changes
         self._analysis.experimentsChanged.connect(self.multiExperimentSelectionChanged)
+        # The Analysis chart spans the experiments it draws.
+        self.multiExperimentSelectionChanged.connect(self._plotting_1d.refreshAnalysisRanges)
 
     def _relay_project_page_name(self):
         self._status.statusChanged.emit()

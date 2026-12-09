@@ -270,6 +270,9 @@ class StubPlotting(QObject):
     def refreshAnalysisPage(self):
         self.refresh_calls['analysis'] += 1
 
+    def refreshAnalysisRanges(self):
+        self.analysis_range_refreshes = getattr(self, 'analysis_range_refreshes', 0) + 1
+
     def refreshFitPreview(self):
         self.refresh_calls['preview'] = self.refresh_calls.get('preview', 0) + 1
 

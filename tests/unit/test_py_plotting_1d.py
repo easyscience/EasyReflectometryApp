@@ -734,6 +734,47 @@ class TestGetResidualRange:
         assert pytest.approx(rng_linear, rel=1e-6) == rng_rq4
 
 
+# ---------------------------------------------------------------------------
+# _get_analysis_range
+# ---------------------------------------------------------------------------
+
+def _make_analysis_range_stub(selected, q_min=0.001, q_max=0.3):
+    """Data at q 0.05-0.3, models calculated from 0.001: the DSPC example's layout."""
+    q = np.array([0.05, 0.10, 0.30])
+    proj = _make_project_stub(q, np.array([1e-4, 1e-5, 1e-6]), np.array([2e-4, 2e-5, 2e-6]), q_min=q_min, q_max=q_max)
+    proj.experiment_is_polarized_at_index.return_value = False
+    p = _make_plotting_stub(proj)
+    p._selection = ExperimentSelection(selected)
+    p._experiments_logic = SimpleNamespace(available=lambda: ['A', 'B'])
+    return p
+
+
+class TestGetAnalysisRange:
+    def test_selection_of_several_spans_the_drawn_points_not_the_model_grid(self):
+        p = _make_analysis_range_stub([0, 1])
+        min_x, max_x, min_y, max_y = p._get_analysis_range()
+        assert (min_x, max_x) == pytest.approx((0.05, 0.30))
+        # measured down to 1e-6, calculated up to 2e-4 (log10 axis)
+        assert (min_y, max_y) == pytest.approx((-6.0, np.log10(2e-4)))
+
+    def test_residual_x_range_follows_the_analysis_chart(self):
+        p = _make_analysis_range_stub([0, 1])
+        assert p._get_residual_range()[0:2] == pytest.approx((0.05, 0.30))
+
+    def test_single_experiment_keeps_the_model_range(self):
+        # The single-experiment chart draws the calculated curve on the model's q grid.
+        p = _make_analysis_range_stub([0])
+        assert p._get_analysis_range()[0:2] == pytest.approx((0.001, 0.3))
+
+    def test_hiding_experiments_changes_the_range(self):
+        p = _make_analysis_range_stub([0, 1])
+        p._get_analysis_range()
+        p._selection.set_shown(0, False)
+        p._selection.set_shown(1, False)
+        # Nothing drawn: the models' range, not a stale cached one.
+        assert p._get_analysis_range()[0:2] == pytest.approx((0.001, 0.3))
+
+
 
 # Volume fraction chart: cache, refreshes and fits
 
