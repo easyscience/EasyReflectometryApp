@@ -432,21 +432,33 @@ class Plotting1d(QObject):
             return []
         return self._get_reference_line_data('scale', 0.0, use_analysis_range=True)
 
+    def _sample_data_for_model(self, idx: int) -> DataSet1D:
+        """A model's reflectivity curve, calculated once until the plot caches are dropped.
+
+        The charts read their ranges through four properties per axis pair and each chart
+        binds them, so without this every notification calculated every model's curve
+        dozens of times. Raises as the library does for an index that names no model.
+        """
+        data = self._sample_data.get(idx)
+        if data is None:
+            data = self._project_lib.sample_data_for_model_at_index(idx)
+            self._sample_data[idx] = data
+        return data
+
+    def _sld_data_for_model(self, idx: int) -> DataSet1D:
+        """A model's SLD profile, calculated once until the plot caches are dropped."""
+        data = self._sld_data.get(idx)
+        if data is None:
+            data = self._project_lib.sld_data_for_model_at_index(idx)
+            self._sld_data[idx] = data
+        return data
+
     @property
     def sample_data(self) -> DataSet1D:
-        idx = self._project_lib.current_model_index
-        if idx in self._sample_data and self._sample_data[idx] is not None:
-            return self._sample_data[idx]
         try:
-            data = self._project_lib.sample_data_for_model_at_index(idx)
+            return self._sample_data_for_model(self._project_lib.current_model_index)
         except IndexError:
-            data = DataSet1D(
-                name='Sample Data empty',
-                x=np.empty(0),
-                y=np.empty(0),
-            )
-        self._sample_data[idx] = data
-        return data
+            return DataSet1D(name='Sample Data empty', x=np.empty(0), y=np.empty(0))
 
     @property
     def model_data(self) -> DataSet1D:
@@ -486,19 +498,10 @@ class Plotting1d(QObject):
 
     @property
     def sld_data(self) -> DataSet1D:
-        idx = self._project_lib.current_model_index
-        if idx in self._sld_data and self._sld_data[idx] is not None:
-            return self._sld_data[idx]
         try:
-            data = self._project_lib.sld_data_for_model_at_index(idx)
+            return self._sld_data_for_model(self._project_lib.current_model_index)
         except IndexError:
-            data = DataSet1D(
-                name='SLD Data empty',
-                x=np.empty(0),
-                y=np.empty(0),
-            )
-        self._sld_data[idx] = data
-        return data
+            return DataSet1D(name='SLD Data empty', x=np.empty(0), y=np.empty(0))
 
     @property
     def experiment_data(self) -> DataSet1D:
@@ -603,7 +606,7 @@ class Plotting1d(QObject):
 
         for idx in self._model_indices(models):
             try:
-                data = self._project_lib.sample_data_for_model_at_index(idx)
+                data = self._sample_data_for_model(idx)
                 if data.x.size > 0:
                     min_x = min(min_x, data.x.min())
                     max_x = max(max_x, data.x.max())
@@ -677,7 +680,7 @@ class Plotting1d(QObject):
 
         for idx in self._model_indices(models):
             try:
-                datasets = [self._project_lib.sld_data_for_model_at_index(idx)]
+                datasets = [self._sld_data_for_model(idx)]
                 # The magnetic curves are drawn on the same axes and rho + rhoM
                 # exceeds rho, so they must be part of the range or they end up
                 # silently clipped. theta_m lives on its own right-hand axis.
@@ -933,7 +936,7 @@ class Plotting1d(QObject):
     def getSampleDataPointsForModel(self, model_index: int) -> list:
         """Get sample data points for a specific model for plotting."""
         try:
-            return self._reflectivity_points(self._project_lib.sample_data_for_model_at_index(model_index))
+            return self._reflectivity_points(self._sample_data_for_model(model_index))
         except Exception as e:
             console.debug(f'Error getting sample data points for model {model_index}: {e}')
             return []
@@ -942,7 +945,7 @@ class Plotting1d(QObject):
     def getSldDataPointsForModel(self, model_index: int) -> list:
         """Get SLD data points for a specific model for plotting."""
         try:
-            data = self._project_lib.sld_data_for_model_at_index(model_index)
+            data = self._sld_data_for_model(model_index)
             points = []
             for point in data.data_points():
                 points.append({'x': float(point[0]), 'y': float(point[1])})

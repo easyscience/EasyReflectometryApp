@@ -614,10 +614,10 @@ def _make_analysis_with_experiments(monkeypatch, count):
     return analysis, project
 
 
-def test_selection_starts_with_the_first_experiment(monkeypatch, qcore_application):
+def test_selection_starts_with_every_experiment(monkeypatch, qcore_application):
     analysis, _project = _make_analysis_with_experiments(monkeypatch, 3)
 
-    assert analysis.selectedExperimentIndices == [0]
+    assert analysis.selectedExperimentIndices == [0, 1, 2]
 
 
 def test_set_selected_experiments_makes_the_first_one_current(monkeypatch, qcore_application):
@@ -713,10 +713,25 @@ def test_prune_drops_experiments_removed_elsewhere(monkeypatch, qcore_applicatio
     assert project._current_experiment_index == 1
 
 
-def test_reset_selects_only_the_current_experiment(monkeypatch, qcore_application):
+def test_reset_selects_every_experiment_and_keeps_the_current_one(monkeypatch, qcore_application):
     analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
-    analysis.setSelectedExperimentIndices([0, 1, 2])
+    analysis.setSelectedExperimentIndices([2])
     project._current_experiment_index = 1
 
     assert analysis.reset_selected_experiments() is True
-    assert analysis.selectedExperimentIndices == [1]
+    assert analysis.selectedExperimentIndices == [0, 1, 2]
+    assert project._current_experiment_index == 1
+
+
+def test_an_imported_experiment_is_current_and_shown_with_the_rest(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    analysis.setSelectedExperimentIndices([0])
+    emitted = []
+    analysis.experimentsChanged.connect(lambda: emitted.append('experiments'))
+    analysis.externalExperimentChanged.connect(lambda: emitted.append('external'))
+
+    analysis.showImportedExperiment(2)
+
+    assert analysis.selectedExperimentIndices == [0, 1, 2]
+    assert project._current_experiment_index == 2
+    assert emitted == ['experiments', 'external']

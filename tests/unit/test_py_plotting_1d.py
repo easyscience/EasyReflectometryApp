@@ -272,6 +272,37 @@ def test_chart_ranges_cover_only_the_shown_models(qcore_application):
     assert plotting.sampleRangeForModels([1]) == pytest.approx([0.05, 0.4, np.log10(3.0), np.log10(4.0)])
 
 
+def test_a_models_curves_are_calculated_once_until_the_caches_are_dropped(qcore_application):
+    # Each chart binds four range properties per axis pair and asks for the points as well;
+    # calculating every model's curve for each of them made selecting an experiment take seconds.
+    plotting, project = _make_plotting()
+    calls = {'sample': 0, 'sld': 0}
+    sample, sld = project.sample_data_for_model_at_index, project.sld_data_for_model_at_index
+
+    def count(kind, read):
+        def counted(index):
+            calls[kind] += 1
+            return read(index)
+
+        return counted
+
+    project.sample_data_for_model_at_index = count('sample', sample)
+    project.sld_data_for_model_at_index = count('sld', sld)
+
+    for _ in range(3):
+        _ = (plotting.sampleMinX, plotting.sampleMaxX, plotting.sampleMinY, plotting.sampleMaxY)
+        _ = (plotting.sldMinX, plotting.sldMaxX, plotting.sldMinY, plotting.sldMaxY)
+        _ = (plotting.getSampleDataPointsForModel(1), plotting.getSldDataPointsForModel(1))
+        _ = (plotting.sample_data, plotting.sld_data)
+    assert calls == {'sample': 2, 'sld': 2}  # once per model
+
+    # A changed parameter drops the caches, and the curves are calculated again.
+    project._sample[1] = FakeData(x=[0.05, 0.8], y=[3.0, 4.0])
+    plotting.reset_data()
+    assert plotting.sampleMaxX == pytest.approx(0.8)
+    assert calls['sample'] == 4
+
+
 def test_plotting_multi_experiment_mode_refreshes_via_signal(qcore_application):
     plotting, _project = _make_plotting(selected=[0, 1])
     count = {'changed': 0}

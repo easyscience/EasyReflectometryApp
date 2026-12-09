@@ -170,20 +170,21 @@ def test_experiment_chart_shows_only_the_new_project_after_a_reset(tmp_path):
     steps = json.loads(completed.stdout.split('RESULT ', 1)[1].splitlines()[0])
     assert len(steps) == 8
 
-    def check(result, points):
+    def check(result, points, experiments):
         series = result['series']
-        # One measured series and its two error bounds, all from the current project.
-        assert len(series) == 3, (result['after'], series)
+        # Every experiment is shown by default: per experiment one measured series and its two
+        # error bounds, all from the current project.
+        assert len(series) == 3 * experiments, (result['after'], series)
         for serie in series:
             assert serie['count'] == points, (result['after'], serie)
             # Nearly every point in view (an error bound at the reflectivity edge may overshoot);
             # axes left on the previous data's range lose a sizeable part.
             assert serie['inside'] >= 0.98 * serie['count'], (result['after'], serie)
 
-    check(steps[0], FILM_POINTS)      # load film
-    check(steps[2], FILM_POINTS)      # log q on
+    check(steps[0], FILM_POINTS, 3)      # load film: three contrasts
+    check(steps[2], FILM_POINTS, 3)      # log q on
     assert steps[3]['series'] == [], steps[3]  # reset: no data, and nothing of the film left
-    check(steps[4], POLYMER_POINTS)   # load polymer, on the log q axis
-    check(steps[5], POLYMER_POINTS)   # log q off
+    check(steps[4], POLYMER_POINTS, 1)   # load polymer, on the log q axis
+    check(steps[5], POLYMER_POINTS, 1)   # log q off
     assert steps[6]['series'] == [], steps[6]
-    check(steps[7], FILM_POINTS)      # load film, on the linear q axis
+    check(steps[7], FILM_POINTS, 3)      # load film, on the linear q axis

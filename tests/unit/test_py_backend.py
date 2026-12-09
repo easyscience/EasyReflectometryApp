@@ -161,8 +161,8 @@ class StubAnalysis(QObject):
         self.received_indices = indices
         self._selected = list(indices)
 
-    def selectExperimentAtIndex(self, index):
-        self.setSelectedExperimentIndices([index])
+    def showImportedExperiment(self, index):
+        self.imported_index = index
 
     def _clearCacheAndEmitParametersChanged(self):
         self.clear_calls += 1
@@ -260,6 +260,9 @@ class StubPlotting(QObject):
 
     def refreshSamplePage(self):
         self.refresh_calls['sample'] += 1
+        # as Plotting1d does: the refresh announces the sample and SLD ranges itself
+        self.sampleChartRangesChanged.emit()
+        self.sldChartRangesChanged.emit()
 
     def refreshExperimentPage(self):
         self.refresh_calls['experiment'] += 1
@@ -381,6 +384,33 @@ def test_analysis_selection_bridge_updates_analysis_and_emits_signal(monkeypatch
     assert count['changed'] == 1
 
 
+def test_one_action_changing_experiment_and_model_refreshes_once(monkeypatch, qcore_application):
+    # Selecting an experiment row also makes its model current: two signals asking for the
+    # same refresh, which recalculated every curve and rebuilt the parameter table twice.
+    backend = _make_backend(monkeypatch)
+    backend._analysis.modelIndexForExperiment = 1
+    backend._analysis.setExperimentCurrentIndex = lambda index: None
+    backend._sample.setCurrentModelIndex = lambda index: (
+        backend._sample.externalRefreshPlot.emit(),
+        backend._sample.externalSampleChanged.emit(),
+    )
+    backend._analysis.setSelectedExperimentIndices = lambda indices: backend._analysis.externalExperimentChanged.emit()
+    plotting = backend._plotting_1d
+    status = []
+    backend._status.statusChanged.connect(lambda: status.append(plotting.reset_calls))
+
+    backend.analysisSelectExperiments([1])
+
+    assert plotting.reset_calls == 1
+    assert plotting.refresh_calls == {'sample': 1, 'experiment': 1, 'analysis': 1}
+    assert backend._analysis.clear_calls == 1  # the parameter table, rebuilt once
+    assert len(status) == 1
+
+    # Outside such an action every signal is still handled as it arrives.
+    backend._sample.externalRefreshPlot.emit()
+    assert plotting.reset_calls == 2
+
+
 def test_backend_relay_project_changed_triggers_refresh_chain(monkeypatch, qcore_application):
     backend = _make_backend(monkeypatch)
     counts = {'status': 0, 'summary': 0, 'axes': 0}
@@ -476,13 +506,13 @@ def test_backend_refresh_plots_emits_ranges_and_multi_signal(monkeypatch, qcore_
 
 
 def test_backend_imported_experiment_is_selected_and_channels_renotified(monkeypatch, qcore_application):
-    # A freshly imported experiment must become the current selection, and the
+    # A freshly imported experiment must become the current one, shown with the rest, and the
     # channel state must be re-published so the selector/chart follow it.
     backend = _make_backend(monkeypatch)
 
     backend._experiment.experimentLoaded.emit(2)
 
-    assert backend._analysis.received_indices == [2]
+    assert backend._analysis.imported_index == 2
 
     backend._experiment.externalExperimentChanged.emit()
     assert backend._plotting_1d.channel_notifications >= 1

@@ -446,6 +446,15 @@ QtObject {
             console.warn("Failed to set selected experiment indices:", e)
         }
     }
+    // Selects the experiments and makes the first one's model the current model,
+    // with one refresh of the charts for both.
+    function analysisSelectExperiments(value) {
+        try {
+            activeBackend.analysisSelectExperiments(value)
+        } catch (e) {
+            console.warn("Failed to select experiments:", e)
+        }
+    }
 
     function analysisSetModelOnExperiment(index, modelIndex) { activeBackend.analysis.setModelOnExperiment(index, modelIndex) }
     // Per experiment: its model's index (-1 when it has none) and whether the next fit includes it

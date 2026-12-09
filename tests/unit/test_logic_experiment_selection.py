@@ -64,11 +64,15 @@ def test_prune_drops_experiments_that_are_gone():
     assert selection.prune(available_count=2) is False
 
 
-def test_reset_selects_only_the_current_experiment():
-    selection = ExperimentSelection([0, 1, 2])
+def test_reset_selects_every_experiment():
+    # A loaded project shows all its data by default
+    selection = ExperimentSelection([1])
 
-    assert selection.reset(current_index=1, available_count=3) is True
-    assert selection.indices == [1]
+    assert selection.reset(available_count=3) is True
+    assert selection.indices == [0, 1, 2]
+    assert selection.reset(available_count=3) is False
+    assert selection.reset(available_count=0) is True
+    assert selection.indices == []
 
 
 def test_indices_are_a_copy():
@@ -125,5 +129,5 @@ def test_hidden_experiments_follow_removals_and_are_cleared_on_reset():
     assert [selection.is_shown(index) for index in range(3)] == [True, True, True]
 
     selection.set_shown(0, False)
-    selection.reset(0, available_count=2)
+    selection.reset(available_count=2)
     assert selection.is_shown(0) is True

@@ -15,9 +15,8 @@ EaElements.GroupBox {
     visible: true
     collapsed: false
 
-    // Track selection state locally and keep backend in sync
-    property var selectedExperimentIndices: []
-    property bool wasMultiSelected: false
+    // The backend's selection, shared with the Experiment page; all experiments by default
+    readonly property var selectedExperimentIndices: Globals.BackendWrapper.analysisSelectedExperimentIndices
     // The Show column, while several experiments are selected; it takes its width from Name
     readonly property bool showColumnVisible: selectedExperimentIndices.length > 1
 
@@ -92,12 +91,7 @@ EaElements.GroupBox {
                 fontIcon: "times"
                 ToolTip.text: qsTr("Clear selection")
                 enabled: selectedExperimentIndices.length > 1
-                onClicked: {
-                    clearAllSelections()
-                    if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
-                        selectSingleExperiment(0)
-                    }
-                }
+                onClicked: selectSingleExperiment(0)
             }
 
             EaElements.Label {
@@ -154,28 +148,8 @@ EaElements.GroupBox {
             EaComponents.TableView {
                 id: dataTable
                 defaultInfoText: qsTr("No Experiments Loaded")
+                // The backend keeps the selection to the experiments that exist
                 model: Globals.BackendWrapper.analysisExperimentsAvailable.length
-
-                onModelChanged: {
-                    if (model === 0) {
-                        clearAllSelections()
-                    } else {
-                        var validSelection = []
-                        for (var i = 0; i < selectedExperimentIndices.length; i++) {
-                            if (selectedExperimentIndices[i] < model) {
-                                validSelection.push(selectedExperimentIndices[i])
-                            }
-                        }
-                        if (validSelection.length !== selectedExperimentIndices.length) {
-                            selectedExperimentIndices = validSelection
-                            if (validSelection.length === 0 && model > 0) {
-                                selectSingleExperiment(0)
-                            } else {
-                                updateBackendWithSelectedExperiments()
-                            }
-                        }
-                    }
-                }
 
                 header: EaComponents.TableViewHeader {
                     EaComponents.TableViewLabel {
@@ -305,7 +279,7 @@ EaElements.GroupBox {
     }
 
     function toggleExperimentSelection(experimentIndex) {
-        var currentSelection = selectedExperimentIndices.slice()
+        var currentSelection = Array.from(selectedExperimentIndices)
         var indexPos = currentSelection.indexOf(experimentIndex)
 
         if (indexPos !== -1) {
@@ -313,18 +287,14 @@ EaElements.GroupBox {
         } else {
             currentSelection.push(experimentIndex)
         }
-
-        if (currentSelection.length > 1) {
-            wasMultiSelected = true
+        // Ctrl+click on the last selected experiment leaves it selected
+        if (currentSelection.length > 0) {
+            selectExperiments(currentSelection)
         }
-
-        selectedExperimentIndices = currentSelection
-        updateBackendWithSelectedExperiments()
     }
 
     function selectSingleExperiment(experimentIndex) {
-        selectedExperimentIndices = [experimentIndex]
-        updateBackendWithSelectedExperiments()
+        selectExperiments([experimentIndex])
     }
 
     function selectAllExperiments() {
@@ -332,52 +302,16 @@ EaElements.GroupBox {
         for (var i = 0; i < Globals.BackendWrapper.analysisExperimentsAvailable.length; i++) {
             allIndices.push(i)
         }
-        wasMultiSelected = true
-        selectedExperimentIndices = allIndices
-        updateBackendWithSelectedExperiments()
+        selectExperiments(allIndices)
     }
 
-    function clearAllSelections() {
-        wasMultiSelected = false
-        selectedExperimentIndices = []
-        // Don't send empty array to backend - let subsequent selection handle it
+    function selectExperiments(indices) {
+        // One call: the first selected experiment becomes the current one and its model the
+        // current model (one without a model leaves the current model alone), and the charts
+        // are refreshed once for all of it.
+        Globals.BackendWrapper.analysisSelectExperiments(indices)
     }
 
-    function updateBackendWithSelectedExperiments() {
-        if (selectedExperimentIndices.length === 0) {
-            return
-        }
-
-        // console.log(`📊 Updating backend with selection: [${selectedExperimentIndices.join(', ')}]`)
-        Globals.BackendWrapper.analysisSetSelectedExperimentIndices(selectedExperimentIndices)
-
-        var primaryIndex = selectedExperimentIndices[0]
-
-        if (selectedExperimentIndices.length === 1) {
-            if (wasMultiSelected) {
-                var tempIndex = (primaryIndex === 0) ? 1 : 0
-                if (tempIndex < Globals.BackendWrapper.analysisExperimentsAvailable.length) {
-                    Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(tempIndex)
-                }
-                wasMultiSelected = false
-            }
-            Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(primaryIndex)
-        } else {
-            wasMultiSelected = true
-            Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(primaryIndex)
-        }
-
-        // Follow the experiment's model; one without a model leaves the current model alone.
-        var modelIndexFromExperiment = Globals.BackendWrapper.analysisModelForExperiment
-        if (modelIndexFromExperiment >= 0) {
-            Globals.BackendWrapper.sampleSetCurrentModelIndex(modelIndexFromExperiment)
-        }
-    }
-
-    Component.onCompleted: {
-        if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
-            selectSingleExperiment(0)
-        }
-        Qt.callLater(layoutColumns)
-    }
+    // Opening the page keeps the backend's selection: all experiments unless the user chose
+    Component.onCompleted: Qt.callLater(layoutColumns)
 }
