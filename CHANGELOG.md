@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.8.0 (10 Dec 2026)
 
 - All experiments are selected by default in the **Data Explorer**, so the
   charts show all the data: after a project or example is loaded, and after

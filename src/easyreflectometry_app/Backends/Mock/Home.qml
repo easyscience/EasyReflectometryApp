@@ -7,8 +7,8 @@ QtObject {
     property bool created: false
 
     readonly property var version: {
-        'number': '1.7.0',
-        'date': '2 Dec 2026',
+        'number': '1.8.0',
+        'date': '10 Dec 2026',
     }
 
     readonly property var urls: {

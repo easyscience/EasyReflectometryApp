@@ -122,7 +122,7 @@ jobs:
 
       # The installer zip is uploaded as-is (archive: false), not wrapped in a second
       # zip. The artifact is then named after the file, e.g.
-      # EasyReflectometryApp_v1.7.0_windows-2022_<branch>.zip, and downloads as that zip.
+      # EasyReflectometryApp_v1.8.0_windows-2022_<branch>.zip, and downloads as that zip.
       # The zip itself is still needed: the macOS installer is an .app directory, and
       # the zip keeps the executable bit of the Linux installer.
       - name: Upload zipped offline app installer for the next job step
