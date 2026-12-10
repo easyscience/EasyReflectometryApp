@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 from EasyApplication.Logic.Logging import LoggerLevelHandler
 from easyreflectometry import Project as ProjectLib
 from PySide6.QtCore import Property
@@ -97,6 +99,11 @@ class PyBackend(QObject):
 
         self._logger = LoggerLevelHandler(self)
 
+        # Cross-page handlers held back while one user action emits several signals
+        # (see _coalesced), in the order they were first asked for.
+        self._coalescing = 0
+        self._held_back = []
+
         # Wire cross-cutting references before connecting signals
         self._status._status_logic.set_minimizers_logic(self._analysis._minimizers_logic)
 
@@ -166,6 +173,53 @@ class PyBackend(QObject):
 
         # Emit our local signal to notify QML properties
         self.multiExperimentSelectionChanged.emit()
+
+    @Slot('QVariantList')
+    def analysisSelectExperiments(self, indices) -> None:
+        """Select experiments in the Analysis page's Data Explorer.
+
+        The first one becomes the current experiment and its model the current model (an
+        experiment without a model leaves the current model alone). Both changes ask for
+        the same refresh of every chart and table; it is done once.
+        """
+        python_indices = list(indices) if hasattr(indices, '__iter__') else []
+        with self._coalesced():
+            self._analysis.setSelectedExperimentIndices(python_indices)
+            if python_indices:
+                # Already so after a changed selection; an unchanged one may have lost it.
+                self._analysis.setExperimentCurrentIndex(int(python_indices[0]))
+            model_index = self._analysis.modelIndexForExperiment
+            if model_index >= 0:
+                self._sample.setCurrentModelIndex(model_index)
+        self.multiExperimentSelectionChanged.emit()
+
+    @contextmanager
+    def _coalesced(self):
+        """Run the cross-page handlers once for everything changed inside the block.
+
+        A click that changes both the experiment and the model emits a signal for each, and
+        each one recalculated every curve and rebuilt the parameter table.
+        """
+        self._coalescing += 1
+        try:
+            yield
+        finally:
+            self._coalescing -= 1
+            if not self._coalescing:
+                held_back, self._held_back = self._held_back, []
+                # The experiment relay does everything the sample relay does.
+                if self._relay_experiment_page_experiment_changed in held_back:
+                    held_back = [h for h in held_back if h != self._relay_sample_page_sample_changed]
+                for handler in held_back:
+                    handler()
+
+    def _hold_back(self, handler) -> bool:
+        """Whether `handler` must wait for the end of a _coalesced block (it is then noted)."""
+        if not self._coalescing:
+            return False
+        if handler not in self._held_back:
+            self._held_back.append(handler)
+        return True
 
     # Plotting properties for multi-experiment support
     @Property(bool, notify=multiExperimentSelectionChanged)
@@ -303,7 +357,7 @@ class PyBackend(QObject):
         # before every save and rebuilt after every load/reset (see Sample.store_constraint_metadata).
         self._project.add_pre_save_hook(self._sample.store_constraint_metadata)
         self._project.add_post_load_hook(self._sample.reload_constraint_states)
-        # A loaded or reset project starts with only its current experiment selected.
+        # A loaded or reset project starts with every experiment selected: all its data on the charts.
         self._project.add_post_load_hook(self._analysis.reset_selected_experiments)
         # Every part is built and every hook is in place: this is what a new project holds.
         self._project.record_default_content()
@@ -357,9 +411,9 @@ class PyBackend(QObject):
         # Loading/removing an experiment can change whether the current one is
         # polarized and which channels it has.
         self._experiment.externalExperimentChanged.connect(self._plotting_1d.notifyExperimentChannelsChanged)
-        # A freshly imported experiment becomes the current (and only selected)
-        # one, so the charts show what was just loaded.
-        self._experiment.experimentLoaded.connect(self._analysis.selectExperimentAtIndex)
+        # A freshly imported experiment becomes the current one, and every experiment is
+        # selected, so the charts show what was just loaded next to the rest.
+        self._experiment.experimentLoaded.connect(self._analysis.showImportedExperiment)
         if hasattr(self._experiment, 'qRangeUpdated') and hasattr(self._sample, 'qRangeChanged'):
             self._experiment.qRangeUpdated.connect(self._sample.qRangeChanged)
 
@@ -398,6 +452,8 @@ class PyBackend(QObject):
         self._analysis.parametersChanged.connect(self._status.statusChanged)
         # Connect multi-experiment selection changes
         self._analysis.experimentsChanged.connect(self.multiExperimentSelectionChanged)
+        # The Analysis chart spans the experiments it draws.
+        self.multiExperimentSelectionChanged.connect(self._plotting_1d.refreshAnalysisRanges)
 
     def _relay_project_page_name(self):
         self._status.statusChanged.emit()
@@ -431,6 +487,8 @@ class PyBackend(QObject):
         self._refresh_plots()
 
     def _relay_sample_page_sample_changed(self):
+        if self._hold_back(self._relay_sample_page_sample_changed):
+            return
         # Non-plot consequences of a sample edit only. Every edit that changes
         # a curve also emits externalRefreshPlot (handled by _refresh_plots,
         # which invalidates and recomputes everything once); when this relay
@@ -441,6 +499,8 @@ class PyBackend(QObject):
         self._summary.summaryChanged.emit()
 
     def _relay_experiment_page_experiment_changed(self):
+        if self._hold_back(self._relay_experiment_page_experiment_changed):
+            return
         # The Instrumental parameters show the selected experiment's model: another
         # selection, or another model for it, changes what they show.
         self._experiment.experimentChanged.emit()
@@ -465,6 +525,8 @@ class PyBackend(QObject):
         self._sample.magnetismChanged.emit()
 
     def _refresh_plots(self):
+        if self._hold_back(self._refresh_plots):
+            return
         # The single invalidate-and-recompute pass: drop every plot cache
         # first, then notify each chart exactly once.
         self._plotting_1d.reset_data()
@@ -473,9 +535,8 @@ class PyBackend(QObject):
         # refreshed wherever the ordinary plots are.
         self._plotting_1d.notifyMagneticProfileChanged()
         self._plotting_1d.notifySpinAsymmetryChanged()
-        self._plotting_1d.sampleChartRangesChanged.emit()
-        self._plotting_1d.sldChartRangesChanged.emit()
         self._plotting_1d.experimentChartRangesChanged.emit()
+        # Announces the sample and SLD chart ranges itself.
         self._plotting_1d.refreshSamplePage()
         self._plotting_1d.refreshExperimentPage()
         self._plotting_1d.refreshAnalysisPage()

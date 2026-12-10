@@ -272,6 +272,37 @@ def test_chart_ranges_cover_only_the_shown_models(qcore_application):
     assert plotting.sampleRangeForModels([1]) == pytest.approx([0.05, 0.4, np.log10(3.0), np.log10(4.0)])
 
 
+def test_a_models_curves_are_calculated_once_until_the_caches_are_dropped(qcore_application):
+    # Each chart binds four range properties per axis pair and asks for the points as well;
+    # calculating every model's curve for each of them made selecting an experiment take seconds.
+    plotting, project = _make_plotting()
+    calls = {'sample': 0, 'sld': 0}
+    sample, sld = project.sample_data_for_model_at_index, project.sld_data_for_model_at_index
+
+    def count(kind, read):
+        def counted(index):
+            calls[kind] += 1
+            return read(index)
+
+        return counted
+
+    project.sample_data_for_model_at_index = count('sample', sample)
+    project.sld_data_for_model_at_index = count('sld', sld)
+
+    for _ in range(3):
+        _ = (plotting.sampleMinX, plotting.sampleMaxX, plotting.sampleMinY, plotting.sampleMaxY)
+        _ = (plotting.sldMinX, plotting.sldMaxX, plotting.sldMinY, plotting.sldMaxY)
+        _ = (plotting.getSampleDataPointsForModel(1), plotting.getSldDataPointsForModel(1))
+        _ = (plotting.sample_data, plotting.sld_data)
+    assert calls == {'sample': 2, 'sld': 2}  # once per model
+
+    # A changed parameter drops the caches, and the curves are calculated again.
+    project._sample[1] = FakeData(x=[0.05, 0.8], y=[3.0, 4.0])
+    plotting.reset_data()
+    assert plotting.sampleMaxX == pytest.approx(0.8)
+    assert calls['sample'] == 4
+
+
 def test_plotting_multi_experiment_mode_refreshes_via_signal(qcore_application):
     plotting, _project = _make_plotting(selected=[0, 1])
     count = {'changed': 0}
@@ -701,6 +732,47 @@ class TestGetResidualRange:
         rng_linear = p_linear._get_residual_range()
         rng_rq4 = p_rq4._get_residual_range()
         assert pytest.approx(rng_linear, rel=1e-6) == rng_rq4
+
+
+# ---------------------------------------------------------------------------
+# _get_analysis_range
+# ---------------------------------------------------------------------------
+
+def _make_analysis_range_stub(selected, q_min=0.001, q_max=0.3):
+    """Data at q 0.05-0.3, models calculated from 0.001: the DSPC example's layout."""
+    q = np.array([0.05, 0.10, 0.30])
+    proj = _make_project_stub(q, np.array([1e-4, 1e-5, 1e-6]), np.array([2e-4, 2e-5, 2e-6]), q_min=q_min, q_max=q_max)
+    proj.experiment_is_polarized_at_index.return_value = False
+    p = _make_plotting_stub(proj)
+    p._selection = ExperimentSelection(selected)
+    p._experiments_logic = SimpleNamespace(available=lambda: ['A', 'B'])
+    return p
+
+
+class TestGetAnalysisRange:
+    def test_selection_of_several_spans_the_drawn_points_not_the_model_grid(self):
+        p = _make_analysis_range_stub([0, 1])
+        min_x, max_x, min_y, max_y = p._get_analysis_range()
+        assert (min_x, max_x) == pytest.approx((0.05, 0.30))
+        # measured down to 1e-6, calculated up to 2e-4 (log10 axis)
+        assert (min_y, max_y) == pytest.approx((-6.0, np.log10(2e-4)))
+
+    def test_residual_x_range_follows_the_analysis_chart(self):
+        p = _make_analysis_range_stub([0, 1])
+        assert p._get_residual_range()[0:2] == pytest.approx((0.05, 0.30))
+
+    def test_single_experiment_keeps_the_model_range(self):
+        # The single-experiment chart draws the calculated curve on the model's q grid.
+        p = _make_analysis_range_stub([0])
+        assert p._get_analysis_range()[0:2] == pytest.approx((0.001, 0.3))
+
+    def test_hiding_experiments_changes_the_range(self):
+        p = _make_analysis_range_stub([0, 1])
+        p._get_analysis_range()
+        p._selection.set_shown(0, False)
+        p._selection.set_shown(1, False)
+        # Nothing drawn: the models' range, not a stale cached one.
+        assert p._get_analysis_range()[0:2] == pytest.approx((0.001, 0.3))
 
 
 

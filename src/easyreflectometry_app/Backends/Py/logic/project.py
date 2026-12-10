@@ -351,6 +351,9 @@ class Project:
         q_max_changed = self._sync_q_max_with_loaded_experiments()
         return self._position_of_experiment(key), q_max_changed
 
+    def experiment_count(self) -> int:
+        return len(ordered_experiment_items(self._project_lib))
+
     def _position_of_experiment(self, key) -> int:
         """Position of an experiment key in the ordered experiment list (-1 if unknown).
 

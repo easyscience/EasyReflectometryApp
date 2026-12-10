@@ -59,6 +59,9 @@ class StubProjectLogic:
     def load_new_experiment(self, path):
         self.loaded_new.append(path)
 
+    def experiment_count(self):
+        return 2 * len(self.loaded_all) + len(self.loaded_new)
+
     def suggest_polarized_channel_assignment(self, paths):
         return {path: ('pp' if '_uu' in path else 'mm' if '_dd' in path else '') for path in paths}
 
@@ -127,11 +130,16 @@ def test_load_routes_single_vs_multi_dataset_paths(monkeypatch, qcore_applicatio
     experiment.experimentChanged.connect(lambda: changed.__setitem__('experiment', changed['experiment'] + 1))
     experiment.externalExperimentChanged.connect(lambda: changed.__setitem__('external', changed['external'] + 1))
 
+    loaded = []
+    experiment.experimentLoaded.connect(loaded.append)
+
     experiment.load('A,B')
 
     assert experiment._project_logic.loaded_all == ['A']
     assert experiment._project_logic.loaded_new == ['B']
     assert changed == {'experiment': 2, 'external': 2}
+    # and the charts are told to show what was loaded, the last new experiment current
+    assert loaded == [2]
 
 
 def test_suggest_polarized_channels_returns_editable_rows(monkeypatch, qcore_application):

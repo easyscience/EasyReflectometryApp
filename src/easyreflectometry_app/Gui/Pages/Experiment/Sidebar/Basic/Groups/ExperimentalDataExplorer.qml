@@ -15,10 +15,8 @@ EaElements.GroupBox {
     visible: true
     collapsed: false
     
-    // Property to track selected experiment indices for multi-selection
-    property var selectedExperimentIndices: []
-    // Property to track if we were in multi-selection mode
-    property bool wasMultiSelected: false
+    // The backend's selection, shared with the Analysis page; all experiments by default
+    readonly property var selectedExperimentIndices: Globals.BackendWrapper.analysisSelectedExperimentIndices
     // The Show column, while several experiments are selected; it takes its width from Name
     readonly property bool showColumnVisible: selectedExperimentIndices.length > 1
 
@@ -103,12 +101,7 @@ EaElements.GroupBox {
                 borderColor: EaStyle.Colors.chartAxis
                 fontIcon: "times"
                 ToolTip.text: qsTr("Clear selection")
-                onClicked: {
-                    clearAllSelections()
-                    if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
-                        selectSingleExperiment(0)
-                    }
-                }
+                onClicked: selectSingleExperiment(0)
                 enabled: selectedExperimentIndices.length > 1
             }
             
@@ -177,30 +170,10 @@ EaElements.GroupBox {
                 id: dataTable
                 objectName: 'experiment.dataExplorer'  // a tutorial target
                 defaultInfoText: qsTr("No Experiments Loaded")
+                // The backend keeps the selection to the experiments that exist
                 model: Globals.BackendWrapper.analysisExperimentsAvailable.length
-                
-                // Watch for model changes and update selection accordingly
-                onModelChanged: {
-                    if (model === 0) {
-                        clearAllSelections()
-                    } else {
-                        // Remove any selected indices that are now out of range
-                        var validSelection = []
-                        for (var i = 0; i < selectedExperimentIndices.length; i++) {
-                            if (selectedExperimentIndices[i] < model) {
-                                validSelection.push(selectedExperimentIndices[i])
-                            }
-                        }
-                        if (validSelection.length !== selectedExperimentIndices.length) {
-                            selectedExperimentIndices = validSelection
-                            if (validSelection.length === 0 && model > 0) {
-                                selectSingleExperiment(0)
-                            } else {
-                                updateBackendWithSelectedExperiments()
-                            }
-                        }
-                    }
-                }            // Headers
+
+            // Headers
             header: EaComponents.TableViewHeader {
 
                 EaComponents.TableViewLabel {
@@ -344,115 +317,47 @@ EaElements.GroupBox {
         }
     }
     
-    /*
-     * MULTI-EXPERIMENT SELECTION IMPLEMENTATION
-     * 
-     * This QML implementation provides the UI for selecting multiple experiments
-     * and concatenating their data for plotting. To complete the functionality,
-     * the following backend methods need to be implemented:
-     * 
-     * 1. Globals.BackendWrapper.analysisSetSelectedExperimentIndices(indices: list)
-     *    - Store the list of selected experiment indices
-     *    - Concatenate data from all selected experiments
-     *    - Update plotting data to show combined datasets
-     * 
-     * 2. Globals.BackendWrapper.analysisExperimentsSelectedCount (property)
-     *    - Return the count of currently selected experiments
-     *    - Used for UI feedback (legend, title, etc.)
-     * 
-     * 3. Backend plotting concatenation logic:
-     *    - Combine q-values, intensities, and errors from selected experiments
-     *    - Handle potential overlapping q-ranges appropriately
-     *    - Maintain proper error propagation for combined datasets
-     *    - Update plot bounds (min/max X/Y) for concatenated data
-     * 
-     * Current behavior:
-     * - Single selection works with existing backend
-     * - Multi-selection logs selected indices to console
-     * - Visual feedback works in UI (selection highlighting, counters)
-     */
-    
-    // Functions to handle multi-selection
     function toggleExperimentSelection(experimentIndex) {
-        var currentSelection = selectedExperimentIndices.slice() // Create a copy
+        var currentSelection = Array.from(selectedExperimentIndices)
         var indexPos = currentSelection.indexOf(experimentIndex)
-        
+
         if (indexPos !== -1) {
-            // Remove from selection
             currentSelection.splice(indexPos, 1)
         } else {
-            // Add to selection
             currentSelection.push(experimentIndex)
         }
-
-        // Track if we now have multiple selections
-        if (currentSelection.length > 1) {
-            wasMultiSelected = true
+        // Ctrl+click on the last selected experiment leaves it selected
+        if (currentSelection.length > 0) {
+            selectExperiments(currentSelection)
         }
-
-        selectedExperimentIndices = currentSelection
-        updateBackendWithSelectedExperiments()
     }
-    
+
     function selectSingleExperiment(experimentIndex) {
-        // console.log("selectSingleExperiment called with index:", experimentIndex)
-        selectedExperimentIndices = [experimentIndex]
-        // console.log("Updated selectedExperimentIndices to:", selectedExperimentIndices)
-        updateBackendWithSelectedExperiments()
+        selectExperiments([experimentIndex])
     }
-    
-    function updateBackendWithSelectedExperiments() {
-        if (selectedExperimentIndices.length === 0) {
-            return
-        }
 
-        // Always notify backend of the current selection (single or multi)
-        Globals.BackendWrapper.analysisSetSelectedExperimentIndices(selectedExperimentIndices)
-
-        if (selectedExperimentIndices.length === 1) {
-            var currentIndex = selectedExperimentIndices[0]
-
-            // If we were in multi-selection mode and now switching to single selection,
-            // force a plot refresh by toggling the current index
-            if (wasMultiSelected) {
-                var tempIndex = (currentIndex === 0) ? 1 : 0
-                if (tempIndex < Globals.BackendWrapper.analysisExperimentsAvailable.length) {
-                    Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(tempIndex)
-                }
-                Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(currentIndex)
-                wasMultiSelected = false
-            } else {
-                // Normal single selection
-                Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(currentIndex)
-            }
-        } else {
-            // Mark that we're in multi-selection mode
-            wasMultiSelected = true
-            Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(selectedExperimentIndices[0])
-        }
-    }
-    
-    function clearAllSelections() {
-        wasMultiSelected = false
-        selectedExperimentIndices = []
-        Globals.BackendWrapper.analysisSetSelectedExperimentIndices([])
-    }
-    
     function selectAllExperiments() {
         var allIndices = []
         for (var i = 0; i < Globals.BackendWrapper.analysisExperimentsAvailable.length; i++) {
             allIndices.push(i)
         }
-        wasMultiSelected = true
-        selectedExperimentIndices = allIndices
-        updateBackendWithSelectedExperiments()
+        selectExperiments(allIndices)
     }
-    
-    // Initialize with first experiment selected by default
-    Component.onCompleted: {
-        if (Globals.BackendWrapper.analysisExperimentsAvailable.length > 0) {
-            selectSingleExperiment(0)
+
+    function selectExperiments(indices) {
+        Globals.BackendWrapper.analysisSetSelectedExperimentIndices(indices)
+        // The first selected experiment is the current one. A changed selection has set it
+        // already (and refreshed the charts); this covers a selection that did not change.
+        Globals.BackendWrapper.analysisSetExperimentsCurrentIndex(indices[0])
+    }
+
+    // Re-sends the selection, so the charts redraw (e.g. for the staggered view)
+    function updateBackendWithSelectedExperiments() {
+        if (selectedExperimentIndices.length > 0) {
+            selectExperiments(Array.from(selectedExperimentIndices))
         }
-        Qt.callLater(layoutColumns)
     }
+
+    // Opening the page keeps the backend's selection: all experiments unless the user chose
+    Component.onCompleted: Qt.callLater(layoutColumns)
 }

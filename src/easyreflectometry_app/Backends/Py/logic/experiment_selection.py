@@ -71,11 +71,15 @@ class ExperimentSelection:
         self._hidden = {index for index in self._hidden if index < available_count}
         return self.set_indices(self._indices, available_count)
 
-    def reset(self, current_index: int, available_count: int) -> bool:
-        """Select only `current_index` and show every experiment, for a newly loaded or reset
-        project."""
+    def reset(self, available_count: int) -> bool:
+        """Select and show every experiment: the default view of a newly loaded or reset
+        project, so all of its data are on the charts."""
         self._hidden = set()
-        return self.set_indices([current_index], available_count)
+        return self.select_all(available_count)
+
+    def select_all(self, available_count: int) -> bool:
+        """Select every experiment. Returns whether the selection changed."""
+        return self.set_indices(list(range(available_count)), available_count)
 
     @property
     def visible_channels(self) -> frozenset:

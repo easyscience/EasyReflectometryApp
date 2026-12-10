@@ -121,6 +121,7 @@ class Experiment(QObject):
             paths = paths.split(',')
 
         q_range_changed = False
+        loaded = False
         for path in paths:
             generalized = IO.generalizePath(path)
             # A file that cannot be read is reported and skipped; the library adds
@@ -134,12 +135,16 @@ class Experiment(QObject):
                 console.error(f'Import of {generalized} failed: {error}')
                 self.loadFailed.emit(f'{os.path.basename(generalized)}: {error}')
                 continue
+            loaded = True
             if changed:
                 q_range_changed = True
             self.experimentChanged.emit()
             self.externalExperimentChanged.emit()
         if q_range_changed:
             self.qRangeUpdated.emit()
+        if loaded:
+            # Show what was just imported next to the rest, the last new experiment the current one.
+            self.experimentLoaded.emit(self._project_logic.experiment_count() - 1)
 
     @Slot('QVariant')
     def appendToCurrent(self, paths) -> None:

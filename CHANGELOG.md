@@ -1,5 +1,19 @@
 # Unreleased
 
+- All experiments are selected by default in the **Data Explorer**, so the
+  charts show all the data: after a project or example is loaded, and after
+  data are imported (the imported experiment becomes the current one).
+  Clicking a row still shows that experiment alone. The `Analysis` and
+  `Experiment` pages now always show the same selection.
+- Selecting an experiment in the **Data Explorer** on the `Analysis` and
+  `Experiment` pages is about ten times faster. Each click calculated every
+  model's reflectivity curve many times over and refreshed all charts
+  several times; the curves are now calculated once and the charts
+  refreshed once.
+- With several experiments shown, the `Analysis` chart and its residuals
+  span the plotted data. Before, they spanned the models' whole q range,
+  which left empty space on the left (and above) when the data start at a
+  higher q, as in the "DSPC monolayer, three contrasts" example.
 - A **Volume fraction** tab next to **SLD** on the `Sample` and `Analysis`
   pages shows how much of the volume each material takes up at each depth:
   one line per material, filled down to zero, in the colour the Structure

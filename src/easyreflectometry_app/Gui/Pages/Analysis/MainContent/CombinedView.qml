@@ -129,6 +129,8 @@ Rectangle {
                     enabled: target !== null
                     function onMultiExperimentSelectionChanged() {
                         analysisChartView.updateMultiExperimentSeries()
+                        // The axes span the drawn experiments (plottingAnalysisMinX & co.)
+                        combinedAnalysisResetAxesTimer.start()
                     }
                 }
 
@@ -139,6 +141,7 @@ Rectangle {
                     function onChannelSelectionChanged() {
                         if (analysisChartView.useDynamicSeries) {
                             analysisChartView.updateMultiExperimentSeries()
+                            combinedAnalysisResetAxesTimer.start()
                         }
                     }
                     function onExperimentChannelsChanged() {

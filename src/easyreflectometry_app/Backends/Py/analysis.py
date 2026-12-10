@@ -164,7 +164,8 @@ class Analysis(QObject):
         self.minimizerChanged.connect(self.inequalityContextChanged)
         # The selected experiments, shared with Plotting1d.
         self._selection = selection if selection is not None else ExperimentSelection()
-        self._selection.set_indices([0], len(self._experiments_logic.available()))
+        # Every experiment by default: all the data on the charts
+        self._selection.select_all(len(self._experiments_logic.available()))
         # A running worker must stop before the app destroys it, or Qt aborts.
         app = QCoreApplication.instance()
         if app is not None:
@@ -1317,13 +1318,22 @@ class Analysis(QObject):
         return self._selection.indices
 
     @Slot(int)
-    def selectExperimentAtIndex(self, index: int) -> None:
-        """Make one experiment the current and only selected one.
+    def showImportedExperiment(self, index: int) -> None:
+        """Select every experiment, the one just imported at `index` the current one.
 
-        Used after an import so the charts show the experiment that was just
-        loaded instead of staying on the previously selected one.
+        All the data are shown by default; without this an imported experiment was only
+        added to the list while the charts stayed on the previous selection.
         """
-        self.setSelectedExperimentIndices([index])
+        count = len(self._experiments_logic.available())
+        changed = self._selection.select_all(count)
+        if 0 <= index < count:
+            changed = self._experiments_logic.set_current_index(index) or changed
+            self._project_lib.current_experiment_index = index
+        elif changed:
+            self._sync_current_experiment_to_selection()
+        if changed:
+            self.experimentsChanged.emit()
+            self.externalExperimentChanged.emit()
 
     @Slot('QVariantList')
     def setSelectedExperimentIndices(self, indices: List[int]) -> None:
@@ -1351,9 +1361,10 @@ class Analysis(QObject):
         return changed
 
     def reset_selected_experiments(self) -> bool:
-        """Select only the current experiment, after a project was loaded, created or reset.
-        Returns whether the selection changed; the caller notifies."""
-        return self._selection.reset(self._experiments_logic.current_index(), len(self._experiments_logic.available()))
+        """Select every experiment, after a project was loaded, created or reset: all the data
+        are shown by default. The current experiment stays the project's own. Returns whether
+        the selection changed; the caller notifies."""
+        return self._selection.reset(len(self._experiments_logic.available()))
 
     def _sync_current_experiment_to_selection(self) -> None:
         """The current experiment is the first selected one."""

@@ -446,6 +446,15 @@ QtObject {
             console.warn("Failed to set selected experiment indices:", e)
         }
     }
+    // Selects the experiments and makes the first one's model the current model,
+    // with one refresh of the charts for both.
+    function analysisSelectExperiments(value) {
+        try {
+            activeBackend.analysisSelectExperiments(value)
+        } catch (e) {
+            console.warn("Failed to select experiments:", e)
+        }
+    }
 
     function analysisSetModelOnExperiment(index, modelIndex) { activeBackend.analysis.setModelOnExperiment(index, modelIndex) }
     // Per experiment: its model's index (-1 when it has none) and whether the next fit includes it
@@ -695,10 +704,10 @@ QtObject {
     readonly property var plottingExperimentMinY: activeBackend.plotting.experimentMinY
     readonly property var plottingExperimentMaxY: activeBackend.plotting.experimentMaxY
 
-    readonly property var plottingAnalysisMinX: activeBackend.plotting.sampleMinX
-    readonly property var plottingAnalysisMaxX: activeBackend.plotting.sampleMaxX
-    readonly property var plottingAnalysisMinY: activeBackend.plotting.sampleMinY
-    readonly property var plottingAnalysisMaxY: activeBackend.plotting.sampleMaxY
+    readonly property var plottingAnalysisMinX: activeBackend.plotting.analysisMinX
+    readonly property var plottingAnalysisMaxX: activeBackend.plotting.analysisMaxX
+    readonly property var plottingAnalysisMinY: activeBackend.plotting.analysisMinY
+    readonly property var plottingAnalysisMaxY: activeBackend.plotting.analysisMaxY
 
     readonly property var plottingResidualMinX: activeBackend.plotting.residualMinX
     readonly property var plottingResidualMaxX: activeBackend.plotting.residualMaxX
