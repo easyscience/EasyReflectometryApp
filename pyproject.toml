@@ -61,7 +61,7 @@ ci = [
 # the plugin system (the tutorial hook) and the theme overrides Material for MkDocs relies on.
 docs = [
     "mkdocs==1.6.1",
-    "mkdocs-material==9.7.6",
+    "mkdocs-material==9.7.7",
     "pymdown-extensions==10.21.3",
 ]
 
