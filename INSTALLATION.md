@@ -19,7 +19,7 @@ On macOS, see the note on unidentified developers in the [README](./README.md#in
 
 When the chosen folder already holds an earlier version, the installer asks whether to remove it first.
 Choose _Yes_ to replace the earlier version with the new one in the same folder.
-Choose _No_ to keep the earlier version; the new one is then installed into a separate folder named after its version, such as `EasyReflectometryApp-1.7.0`.
+Choose _No_ to keep the earlier version; the new one is then installed into a separate folder named after its version, such as `EasyReflectometryApp-1.8.0`.
 Close EasyReflectometry before upgrading; an earlier version that is still running cannot be removed.
 
 Installers of version 1.5.0 and older cannot install over an existing installation, and stop with the message _"The directory you selected already exists and contains an installation"_.
@@ -48,7 +48,7 @@ EasyReflectometry needs Python 3.12 or newer (3.12 and 3.13 are tested).
    The clone checks out the `master` branch, the latest release, which installs the released [easyreflectometry](https://github.com/easyscience/reflectometry-lib) library from PyPI.
 4. Launch **EasyReflectometry**:
    ```
-   python EasyReflectometryApp/main.py
+   python src/easyreflectometry_app/main.py
    ```
 
 On Linux, Qt needs some system libraries that minimal installations may lack. On Ubuntu:

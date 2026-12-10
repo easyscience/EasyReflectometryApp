@@ -1,3 +1,83 @@
+# Version 1.8.0 (10 Dec 2026)
+
+- All experiments are selected by default in the **Data Explorer**, so the
+  charts show all the data: after a project or example is loaded, and after
+  data are imported (the imported experiment becomes the current one).
+  Clicking a row still shows that experiment alone. The `Analysis` and
+  `Experiment` pages now always show the same selection.
+- Selecting an experiment in the **Data Explorer** on the `Analysis` and
+  `Experiment` pages is about ten times faster. Each click calculated every
+  model's reflectivity curve many times over and refreshed all charts
+  several times; the curves are now calculated once and the charts
+  refreshed once.
+- With several experiments shown, the `Analysis` chart and its residuals
+  span the plotted data. Before, they spanned the models' whole q range,
+  which left empty space on the left (and above) when the data start at a
+  higher q, as in the "DSPC monolayer, three contrasts" example.
+- A **Volume fraction** tab next to **SLD** on the `Sample` and `Analysis`
+  pages shows how much of the volume each material takes up at each depth:
+  one line per material, filled down to zero, in the colour the Structure
+  view gives it, on the same z range as the SLD chart. The `Sample` page
+  shows the current model, the `Analysis` page the model of the current
+  experiment. A fraction below 0 or above 1 (very different roughness on
+  the two sides of a thin layer) is drawn as calculated, with a notice in
+  the chart and ⚠ on the tab. **Fill areas** in **Plot control** switches
+  to lines only. **Include volume fraction** in **Export plots** adds the
+  profile to the saved figure, **Export data** writes one volume fraction
+  file per model, and the summary report has a volume fraction figure.
+- **Export plots** on the `Summary` page saves in the format chosen in
+  **Format**. Before, once a folder had been chosen with the folder button
+  or the location typed in, the file kept its earlier extension (`.pdf`)
+  whatever format was picked. The saved figure now stacks its panels, one
+  per row (reflectivity, SLD and, when included, volume fraction, the last
+  two on a shared z axis), instead of side by side, where a long legend
+  squeezed the other panels to slivers.
+- The **Reverse depth (z) axis** box (formerly **Reverse SLD z-axis**) is
+  also in the `Analysis` page's **Plot control** group, and reverses the
+  SLD and volume fraction charts on both pages. Before, the `Analysis`
+  SLD chart was never reversed.
+- A **Show** column in the experiment tables of the `Experiment` and
+  `Analysis` pages, while several experiments are selected: unticking it
+  hides that experiment's curves (and, on the `Analysis` page, its
+  residuals and, unless a shown experiment shares it, its model's SLD
+  profile) without leaving the selection or the fit. Before, a curve could
+  only be hidden by changing the selection. Hiding is a view setting: it is
+  not saved with the project, and a single selected experiment is always
+  drawn.
+- Ticking or unticking **Fit** in the `Analysis` page's experiment table no
+  longer selects that experiment alone: a press on the box toggles it and
+  leaves a multiple selection as it was.
+- The summary report lays out its tables better: on the `Summary` page
+  each unit sits next to its value, and in the PDF the parameter names
+  no longer wrap and the table of models stays on the page.
+- **Export data** on the `Summary` page writes the measured data with the
+  model curves, and the SLD profiles, as text (`.dat` or `.csv`): one file
+  per experiment (per spin channel when polarized) with q, R, σR, σq, the
+  model R at the same q with the dataset's own resolution and the
+  normalised residual, and one file per model with z and the SLD (plus ρM,
+  the spin-up and spin-down SLD and θM for a magnetic model).
+- The summary report gives the date and time it was made, the versions of
+  the app, easyreflectometry and easyscience, each experiment's data
+  file(s) and the calculator's version.
+
+- The residuals chart on the `Analysis` page keeps a usable y-axis (−1 to 1)
+  when there is a model but no measured data to compare it with. Before, its
+  y-range became NaN.
+- The scale and background lines on the `Experiment` and `Analysis` charts
+  follow the R(q)×q⁴ and linear R views. In R(q)×q⁴ a constant becomes
+  value×q⁴, drawn as a curve; before, the line stayed at the plain value.
+  The lines are also redrawn when the view changes; before, they kept the
+  previous view's values until something else redrew them.
+- **Load sample from file** reads binary ORSO files (`.orb`), and its file
+  dialog offers them. Before, an `.orb` file failed with "Failed to load
+  ORSO file".
+- The PDF summary report has the **All Samples** table of the models, as the
+  HTML report does. Before, it was only in the HTML report.
+- The R-hat values in the Bayesian diagnostics are computed from the draws
+  every other plot uses: the part of each chain kept after the automatic
+  burn-in trim, without the outlier chains. Before, they were computed from
+  the whole stored chains, burn-in and outliers included.
+
 # Version 1.7.0 (2 Dec 2026)
 
 - Interactive tutorials: the `Home` page lists tutorials that can be followed

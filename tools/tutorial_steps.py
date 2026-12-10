@@ -1,18 +1,18 @@
 """Reads the interactive tutorial blocks of a documentation page.
 
 A page holds one ```{tutorial}``` block and a sequence of ```{tutorial-step}``` blocks. The
-grammar is deliberately small, so that this parser and MyST read a block the same way:
+grammar is deliberately small:
 
     ```{tutorial-step} Title
     :key: value          one option per line, split at the first ': '
-    :key: value          (MyST reads the options as YAML, so a value cannot start with a
-                         YAML indicator such as # * ' " [ or contain ' #' or ': ')
+    :key: value          (a value cannot start with a YAML indicator such as # * ' " [ or
+                         contain ' #' or ': ', a rule kept from when MyST read the blocks)
                          a blank line
     Body in plain Markdown, without nested fences, directives or images.
     ```
 
 Options of ```{tutorial}```: `id`, `minutes` and `summary` (required); `example`, the project in
-EasyReflectometryApp/Examples it starts from (none: a new, empty project); `data`, the files of
+src/easyreflectometry_app/Examples it starts from (none: a new, empty project); `data`, the files of
 examples/datasets it loads, comma-separated.
 
 Options of ```{tutorial-step}``` (only `id` is required):
@@ -30,8 +30,8 @@ Options of ```{tutorial-step}``` (only `id` is required):
                         remove something (Add material, Add contrast, loading data), which would
                         act a second time on a step the user has partly done by hand.
 
-No Sphinx or Qt dependency: the generator (make_tutorials.py), the Sphinx extension and the
-tests all use this module.
+Standard library only: the generator (make_tutorials.py), the MkDocs hook that renders the
+blocks on the website (docs/hooks/tutorial_blocks.py) and the tests all use this module.
 """
 
 import ast
@@ -65,7 +65,8 @@ class TutorialFormatError(ValueError):
 
 
 def read_blocks(text: str, source: str = '<text>') -> list[dict]:
-    """Every tutorial block of a page, in order: {kind, title, options, body, line}."""
+    """Every tutorial block of a page, in order: {kind, title, options, body, line, end},
+    where `line` and `end` are the numbers (from 1) of its opening and closing fence lines."""
     blocks = []
     lines = text.splitlines()
     number = 0
@@ -83,6 +84,7 @@ def read_blocks(text: str, source: str = '<text>') -> list[dict]:
             line = lines[number]
             number += 1
             if line.strip() == _CLOSING:
+                block['end'] = number
                 break
             if line.lstrip().startswith('```'):
                 raise TutorialFormatError(f'{source}:{number}: a tutorial block cannot hold a fenced block')
@@ -93,8 +95,8 @@ def read_blocks(text: str, source: str = '<text>') -> list[dict]:
                     raise TutorialFormatError(f'{source}:{number}: option "{key}" given twice')
                 if value.startswith(_YAML_INDICATORS) or ' #' in value or ': ' in value:
                     raise TutorialFormatError(
-                        f'{source}:{number}: MyST would read the value of "{key}" differently '
-                        "(it cannot start with # * ' \" [ and the like, or contain ' #' or ': ')"
+                        f'{source}:{number}: the value of "{key}" cannot start with '
+                        "# * ' \" [ and the like, or contain ' #' or ': '"
                     )
                 block['options'][key] = value
                 continue
@@ -144,7 +146,7 @@ def condition_names(expression: str) -> set[str]:
 def parse_page(text: str, doc_name: str, source: str = '<text>') -> dict | None:
     """The tutorial of a page, checked and normalised, or None if the page has no tutorial.
 
-    `doc_name` is the page's path in docs/src without the suffix ('tutorials/simple_fitting'),
+    `doc_name` is the page's path in docs/docs without the suffix ('tutorials/simple_fitting'),
     used to turn the `more` options into documentation URLs.
     """
     blocks = read_blocks(text, source)

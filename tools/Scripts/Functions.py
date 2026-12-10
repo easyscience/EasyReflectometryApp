@@ -66,11 +66,13 @@ def downloadFile(url, destination):
         return
     try:
         message = f'download from {url}'
-        file = requests.get(url, allow_redirects=True)
+        file = requests.get(url, allow_redirects=True, timeout=300)
+        # A mirror's error page must not be saved as the file.
+        file.raise_for_status()
         open(destination, 'wb').write(file.content)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -81,7 +83,7 @@ def attachDmg(file):
         run('hdiutil', 'attach', file)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -95,7 +97,7 @@ def installSilently(installer, silent_script, sudo=False):
         run(*args)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -136,7 +138,7 @@ def setEnvironmentVariable(name, value):
         os.environ[name] = value
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -147,7 +149,7 @@ def addReadPermission(file):
         run('chmod', 'a+x', file)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -162,7 +164,7 @@ def createFile(path, content):
             file.write(content)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -191,7 +193,7 @@ def removeFile(path):
         os.remove(path)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -205,7 +207,7 @@ def createDir(path):
         os.makedirs(path)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -220,7 +222,7 @@ def copyDir(source, destination):
         shutil.copytree(source, destination, dirs_exist_ok=True)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -235,7 +237,7 @@ def moveDir(source, destination):
         shutil.move(source, destination)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -288,7 +290,7 @@ def unzip(archive_path, destination_dir):
             zip_ref.extractall(destination_dir)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)
 
@@ -304,7 +306,7 @@ def zip(source, destination):
     # Check if src exists
     if not os.path.exists(source):
         printFailMessage(f"zip file/directory (it doesn't exist): {source}")
-        sys.exit()
+        sys.exit(1)
         return
     # create a ZipFile object
     try:
@@ -326,9 +328,9 @@ def zip(source, destination):
                         zf.write(filepath, arcpath)
             else:
                 printFailMessage(message + ': It is a special file (socket, FIFO, device file)')
-                sys.exit()
+                sys.exit(1)
     except Exception as exception:
         printFailMessage(message, exception)
-        sys.exit()
+        sys.exit(1)
     else:
         printSuccessMessage(message)

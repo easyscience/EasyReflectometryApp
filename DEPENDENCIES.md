@@ -12,14 +12,13 @@ EasyReflectometry is built on the following open source projects. If there are a
 
 * [refnx](https://refnx.readthedocs.io/en/latest/): [BSD-3-Clause](https://github.com/refnx/refnx/blob/master/LICENSE)
 * [refl1d](https://refl1d.readthedocs.io/en/latest/): [BSD](https://github.com/reflectometry/refl1d/blob/master/LICENSE.txt)
-* [orsopy](https://github.com/reflectivity/orsopy) (ORSO file format): MIT
 
 ## Fitting and sampling
 
 * [bumps](https://github.com/bumps/bumps): Public Domain, with component-specific licenses (including DREAM, the sampler used for Bayesian analysis); see [LICENSE.txt](https://github.com/bumps/bumps/blob/master/LICENSE.txt)
 * [lmfit](https://lmfit.github.io/lmfit-py): [BSD-3-Clause](https://github.com/lmfit/lmfit-py/blob/master/LICENSE)
 * [DFO-LS](https://github.com/numericalalgorithmsgroup/dfols): [GNU General Public License v3 or later (GPLv3+)](https://github.com/numericalalgorithmsgroup/dfols/blob/master/LICENSE.txt)
-* [ArviZ](https://www.arviz.org): [Apache-2.0](https://github.com/arviz-devs/arviz/blob/main/LICENSE)
+
 
 ## Scientific Python
 
@@ -32,6 +31,8 @@ EasyReflectometry is built on the following open source projects. If there are a
 * [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/): [LGPL-3.0 / GPL-2.0 / GPL-3.0](https://doc.qt.io/qtforpython-6/licenses.html)
 * [Matplotlib](https://matplotlib.org): [Matplotlib License (PSF-based)](https://matplotlib.org/stable/project/license.html)
 * [Plotly](https://plotly.com/python/): [MIT](https://github.com/plotly/plotly.py/blob/main/LICENSE.txt)
+* [ArviZ](https://www.arviz.org): [Apache-2.0](https://github.com/arviz-devs/arviz/blob/main/LICENSE)
+* [orsopy](https://github.com/reflectivity/orsopy) (ORSO file format): MIT
 
 ## Fonts
 

@@ -14,9 +14,6 @@ Many features need changes in more than one repository:
 - [`core`](https://github.com/easyscience/core) (the `easyscience` package): parameters, constraints and minimizers.
 - [`gui-components`](https://github.com/easyscience/gui-components) (the `EasyApplication` package): shared QML components and styling.
 
-The app depends on the `core-3.0` branch of `reflectometry-lib` (see `pyproject.toml`), which is built on `easyscience` 3; switch back to `develop` once that branch is merged there.
-When a change spans repositories, install local checkouts of them in editable mode, and open a pull request in each repository.
-Merge the library change first, so the app's CI, which installs the library from GitHub, can pass.
 
 ## Feature and bug-fix contributions
 
@@ -44,12 +41,18 @@ Before opening a pull request:
 - Add or update tests for the behaviour you changed.
 - Check the code style with [ruff](https://docs.astral.sh/ruff/) (`pip install ruff`), configured in `pyproject.toml`:
   ```
-  ruff check EasyReflectometryApp tests
+  ruff check src tests
   ```
 - Add a line describing the change to the `Unreleased` section of [CHANGELOG.md](./CHANGELOG.md).
-- Update the user documentation in `docs/` if the change is visible to users.
-- If you edited a `{tutorial-step}` block in `docs/src` (the interactive tutorials), regenerate
-  the app's copy with `python tools/make_tutorials.py`; `tests/test_tutorials.py` fails until
+- Update the user documentation in `docs/docs` if the change is visible to users. To preview the
+  site while you edit it, and to build and check it as CI does:
+  ```bash
+  pip install -e ".[docs]"
+  mkdocs serve -f docs/mkdocs.yml    # http://127.0.0.1:8000/
+  python tools/build_docs.py         # strict build into docs/site, then checks the Read more links
+  ```
+- If you edited a `{tutorial-step}` block in `docs/docs` (the interactive tutorials), regenerate
+  the app's copy with `python tools/make_tutorials.py`; `tests/integration/test_tutorials.py` fails until
   you do. A renamed control that a tutorial points at (its `objectName`) fails the same test.
   The step format is described in the docstring of `tools/tutorial_steps.py`.
 
