@@ -1,0 +1,228 @@
+/*************/
+/* Variables */
+/*************/
+
+:root {
+  --sz-link-color--lightmode:             #0184c7;
+  --sz-hovered-link-color--lightmode:     #37bdf9;
+  --sz-body-background-color--lightmode:  #fafafa;
+  --sz-body-text-color--lightmode:        #525252;
+  --sz-body-heading-color--lightmode:     #434343;
+  --sz-code-background-color--lightmode:  #ececec;
+
+  --sz-link-color--darkmode:              #37bdf9;
+  --sz-hovered-link-color--darkmode:      #2890c0;
+  --sz-body-background-color--darkmode:   #262626;
+  --sz-body-text-color--darkmode:         #a3a3a3;
+  --sz-body-heading-color--darkmode:      #e5e5e5;
+  --sz-code-background-color--darkmode:   #212121;
+}
+
+/****************/
+/* Color styles */
+/****************/
+
+/* Default styles https://github.com/squidfunk/mkdocs-material/blob/master/src/assets/stylesheets/main/_typeset.scss */
+
+/* Light mode */
+
+/* Default light mode https://github.com/squidfunk/mkdocs-material/blob/master/src/assets/stylesheets/main/_colors.scss */
+
+[data-md-color-scheme="default"] {
+
+  /* Primary color shades */
+  --md-primary-fg-color:            var(--sz-body-background-color--lightmode);  /* Navigation background */
+  --md-primary-bg-color:            var(--sz-body-text-color--lightmode);        /* E.g., Header title and icons */
+  --md-primary-bg-color--light:     var(--sz-body-text-color--lightmode);        /* E.g., Header search */
+
+  /* Accent color shades */
+  --md-accent-fg-color:             var(--sz-hovered-link-color--lightmode);     /* E.g., Hovered `a` elements & copy icon in code */
+
+  /* Default color shades */
+  --md-default-fg-color:            var(--sz-body-text-color--lightmode);
+  --md-default-fg-color--light:     var(--sz-body-heading-color--lightmode);     /* E.g., `h1` color & TOC viewed items & `$` in code */
+  --md-default-fg-color--lighter:   var(--sz-body-text-color--lightmode);        /* E.g., `¶` sign near `h1-h8` */
+  --md-default-fg-color--lightest:  var(--sz-body-text-color--lightmode);        /* E.g., Copy icon in code */
+  --md-default-bg-color:            var(--sz-body-background-color--lightmode);
+
+  /* Code color shades */
+  --md-code-bg-color:               var(--sz-code-background-color--lightmode);
+
+  /* Typeset color shades */
+  --md-typeset-color:               var(--sz-body-text-color--lightmode);
+
+  /* Typeset `a` color shades */
+  --md-typeset-a-color:             var(--sz-link-color--lightmode);
+
+  /* Footer color shades */
+  --md-footer-fg-color:             var(--sz-body-text-color--lightmode);        /* E.g., Next -> */
+  --md-footer-fg-color--light:      var(--sz-body-text-color--lightmode);        /* E.g., © 2022 EasyDiffraction, Material for MkDocs */
+  --md-footer-fg-color--lighter:    var(--sz-body-text-color--lightmode);        /* E.g. Made with */
+  --md-footer-bg-color:             hsla(0, 0%, 0%, 0.0);                        /* Space with, e.g., Next -> */
+  --md-footer-bg-color--dark:       hsla(0, 0%, 0%, 0.0);                        /* Space with, e.g., © 2022 EasyDiffraction */
+
+  /* Custom colors */
+  --sz-red-color:                   #F44336;
+  --sz-blue-color:                  #03A9F4;
+  --sz-green-color:                 #4CAF50;
+  --sz-orange-color:                #FF9800;
+
+  /* Logo display */
+  --md-footer-logo-dark-mode:       none;
+  --md-footer-logo-light-mode:      block;
+}
+
+/* Dark mode */
+
+/* Default dark mode: https://github.com/squidfunk/mkdocs-material/blob/master/src/assets/stylesheets/palette/_scheme.scss */
+
+[data-md-color-scheme="slate"] {
+
+  /* Primary color shades */
+  --md-primary-fg-color:            var(--sz-body-background-color--darkmode);   /* Navigation background */
+  --md-primary-bg-color:            var(--sz-body-text-color--darkmode);         /* E.g., Header title and icons */
+  --md-primary-bg-color--light:     var(--sz-body-text-color--darkmode);         /* E.g., Header search */
+
+  /* Accent color shades */
+  --md-accent-fg-color:             var(--sz-hovered-link-color--darkmode);      /* E.g., Hovered `a` elements & copy icon in code */
+
+  /* Default color shades */
+  --md-default-fg-color:            var(--sz-body-text-color--darkmode);
+  --md-default-fg-color--light:     var(--sz-body-heading-color--darkmode);      /* E.g., `h1` color & TOC viewed items & `$` in code */
+  --md-default-fg-color--lighter:   var(--sz-body-text-color--darkmode);         /* E.g., `¶` sign near `h1-h8` */
+  --md-default-fg-color--lightest:  var(--sz-body-text-color--darkmode);         /* E.g., Copy icon in code */
+  --md-default-bg-color:            var(--sz-body-background-color--darkmode);
+
+  /* Code color shades */
+  --md-code-bg-color:               var(--sz-code-background-color--darkmode);
+
+  /* Typeset color shades */
+  --md-typeset-color:               var(--sz-body-text-color--darkmode);
+
+  /* Typeset `a` color shades */
+  --md-typeset-a-color:             var(--sz-link-color--darkmode);
+
+  /* Footer color shades */
+  --md-footer-fg-color:             var(--sz-body-text-color--darkmode);         /* E.g., Next -> */
+  --md-footer-fg-color--light:      var(--sz-body-text-color--darkmode);         /* E.g., © 2022 EasyDiffraction, Material for MkDocs */
+  --md-footer-fg-color--lighter:    var(--sz-body-text-color--darkmode);         /* E.g. Made with */
+  --md-footer-bg-color:             hsla(0, 0%, 0%, 0.0);                        /* Space with, e.g., Next -> */
+  --md-footer-bg-color--dark:       hsla(0, 0%, 0%, 0.0);                        /* Space with, e.g., © 2022 EasyDiffraction */
+
+  /* Custom colors */
+  --sz-red-color:                   #EF9A9A;
+  --sz-blue-color:                  #81D4FA;
+  --sz-green-color:                 #A5D6A7;
+  --sz-orange-color:                #FFCC80;
+
+  /* Logo display */
+  --md-footer-logo-dark-mode:       block;
+  --md-footer-logo-light-mode:      none;
+}
+
+/*****************/
+/* Custom styles */
+/*****************/
+
+/* Logo */
+
+#logo_light_mode {
+  display: var(--md-footer-logo-light-mode);
+}
+
+#logo_dark_mode {
+  display: var(--md-footer-logo-dark-mode);
+}
+
+/* Customize default styles of MkDocs Material */
+
+/* Hide navigation title */
+label.md-nav__title[for="__drawer"] {
+  height: 0;
+}
+
+/* Hide site title (first topic) while keeping page title and version selector */
+.md-header__topic:first-child .md-ellipsis {
+  display: none;
+}
+
+/* Increase logo size */
+.md-logo :is(img, svg) {
+  height: 1.8rem !important;
+}
+
+/* Hide GH repo with counts (top right page corner) */
+.md-header__source {
+  display: none;
+}
+
+/* Hide GH repo with counts (navigation bar in mobile view) */
+.md-nav__source {
+  display: none;
+}
+
+/* Ensure all horizontal lines in the navigation list are removed or hidden */
+.md-nav__item {
+  /* Removes any border starting from the second level */
+  border: none !important;
+  /* Modifies the background color to hide the first horizontal line */
+  background-color: var(--md-default-bg-color);
+}
+
+/* Increase TOC (on the right) width */
+.md-nav--secondary {
+  margin-left: -10px;
+  margin-right: -4px;
+}
+
+/* */
+.md-nav__item > .md-nav__link {
+    padding-left: 0.5em; /* Default */
+}
+
+/* Change line height of the tabel cells */
+.md-typeset td,
+.md-typeset th {
+  line-height: 1.25 !important;
+}
+
+/* Change vertical alignment of the icon inside the tabel cells */
+.md-typeset td .twemoji {
+  vertical-align: sub !important;
+}
+
+/* Change the width of the primary sidebar */
+/*
+.md-sidebar--primary {
+  width: 240px;
+}
+*/
+
+/* Change the overall width of the page */
+.md-grid {
+  max-width: 1280px;
+}
+
+/*******************************************************/
+/* Tutorial steps (docs/hooks/tutorial_blocks.py)       */
+/* A custom admonition: !!! tutorial-step "Step N: …"  */
+/*******************************************************/
+
+:root {
+  /* Material Design icon "stairs-up" */
+  --md-admonition-icon--tutorial-step: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M15 6h7v3h-4v4h-4v4h-4v4H3v-3h4v-4h4v-4h4zm-4.83.66-5.51 5.51-1.83-1.83 5.51-5.51L6.5 3H12v5.5z"/></svg>');
+}
+
+.md-typeset .admonition.tutorial-step {
+  border-color: var(--md-typeset-a-color);
+}
+
+.md-typeset .tutorial-step > .admonition-title {
+  background-color: color-mix(in srgb, var(--md-typeset-a-color) 10%, transparent);
+}
+
+.md-typeset .tutorial-step > .admonition-title::before {
+  background-color: var(--md-typeset-a-color);
+  -webkit-mask-image: var(--md-admonition-icon--tutorial-step);
+          mask-image: var(--md-admonition-icon--tutorial-step);
+}
