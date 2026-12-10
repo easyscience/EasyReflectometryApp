@@ -62,7 +62,7 @@ ci = [
 docs = [
     "mkdocs==1.6.1",
     "mkdocs-material==9.7.6",
-    "pymdown-extensions==10.21.3",
+    "pymdown-extensions==11.0.1",
 ]
 
 [release]
