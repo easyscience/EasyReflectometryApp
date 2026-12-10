@@ -63,10 +63,15 @@ Every push also builds the installers; a branch's builds are attached to a draft
 
 Periodically, or after major new features, a stable release of `EasyReflectometryApp` is made:
 
-1. On `develop`, bump the version and update the release information:
-    - `version` in the `[project]` section of `pyproject.toml`;
-    - `release_date` in the `[release]` section of `pyproject.toml` (shown on the app's Home page);
-    - in [CHANGELOG.md](./CHANGELOG.md), rename the `Unreleased` section to `Version <version-number> (<date>)`.
+1. On `develop`, bump the version:
+    ```bash
+    python tools/bump_version.py <version-number>                    # released today
+    python tools/bump_version.py <version-number> --date "12 Dec 2026"
+    ```
+    This sets `version` and `release_date` in `pyproject.toml`, and renames the `Unreleased` section of
+    [CHANGELOG.md](./CHANGELOG.md) to `Version <version-number> (<date>)`. Nothing else names the version:
+    the app, the installer scripts and the documentation (`{{ app_version }}` in `docs/docs`) read it from
+    `pyproject.toml`, and `tests/unit/test_version.py` fails if a copy creeps in.
 
     If the release needs a released version of `reflectometry-lib`, change its dependency in `pyproject.toml` from the `develop` branch to that version.
     Let CI build the installers for `develop` and test them.

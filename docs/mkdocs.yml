@@ -31,6 +31,8 @@ validation:
 # Renders the ```{tutorial}``` and ```{tutorial-step}``` blocks of the tutorial pages
 hooks:
   - hooks/tutorial_blocks.py
+  # Writes the version from pyproject.toml where a page says {{ app_version }}
+  - hooks/app_version.py
 
 # Sets the theme and theme-specific configuration
 theme:
