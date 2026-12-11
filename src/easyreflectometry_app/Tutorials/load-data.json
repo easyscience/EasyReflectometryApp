@@ -103,7 +103,7 @@
     {
       "id": "instrumental",
       "title": "The instrumental parameters",
-      "body": "These belong to the model the dataset is fitted with. **Background** starts at the lowest\nmeasured reflectivity, `9.27e-8`. **Resolution** shows `Spline`: the file has a resolution\ncolumn, so each point is smeared with its own measured resolution.",
+      "body": "These belong to the model the dataset is fitted with. **Background** starts at the lowest\nmeasured reflectivity, `9.27e-8`. **Resolution** shows *From data*: the file has a\nresolution column, so each point is smeared with its own measured resolution. *Constant\ndq/q* would use the model's percentage instead, which can be fitted.",
       "page": "experiment",
       "sidebarTab": "basic",
       "target": "experiment.instrumentalParameters",
@@ -177,7 +177,7 @@
     {
       "id": "analysis",
       "title": "Open the Analysis page",
-      "body": "The scale and background are listed in the parameter table of the `Analysis` page, where\nthey can be fitted. Select the `Analysis` page to finish.",
+      "body": "The scale and background are listed in the parameter table of the `Analysis` page, where\nthey can be fitted, and so is the constant resolution. Select the `Analysis` page to finish.",
       "page": "",
       "sidebarTab": "",
       "target": "appbar.analysisTab",

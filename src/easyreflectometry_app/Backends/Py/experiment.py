@@ -85,6 +85,20 @@ class Experiment(QObject):
     def resolution(self) -> str:
         return self._model_logic.resolution_at(self._instrument_model_index())
 
+    @Property(str, notify=experimentChanged)
+    def resolutionKind(self) -> str:
+        """'constant' (the model's percentage), 'data' (the measured one), 'other' (neither,
+        see `resolutionDescription`), or '' without a selected experiment with a model."""
+        return self._model_logic.resolution_kind
+
+    @Property(str, notify=experimentChanged)
+    def resolutionDescription(self) -> str:
+        return self._model_logic.resolution_description
+
+    @Property(bool, notify=experimentChanged)
+    def resolutionFromDataAvailable(self) -> bool:
+        return self._model_logic.has_measured_resolution
+
     @Property(bool, notify=experimentChanged)
     def experimentalData(self) -> bool:
         return self._model_logic.current_experiment_model_index is not None
@@ -109,6 +123,12 @@ class Experiment(QObject):
     @Slot(str)
     def setResolution(self, new_value: str) -> None:
         if self._model_logic.set_resolution_at(self._instrument_model_index(), new_value):
+            self.experimentChanged.emit()
+            self.externalExperimentChanged.emit()
+
+    @Slot(bool)
+    def setResolutionFromData(self, from_data: bool) -> None:
+        if self._model_logic.set_resolution_from_data(from_data):
             self.experimentChanged.emit()
             self.externalExperimentChanged.emit()
 

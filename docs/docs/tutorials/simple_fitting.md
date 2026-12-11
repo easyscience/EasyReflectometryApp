@@ -63,7 +63,8 @@ The field and the two drop-downs above the table choose which parameters it list
 - **Filter by name**: `All names`, `Model`, `Experiment` or `Background`, or type part of a
   name in the field to its left. `All names`, `Model` and `Experiment` show how many
   parameters they match. `Model` and `Experiment` go by what owns the parameter: only a
-  model's scale and background are experiment parameters, whatever the others are called.
+  model's scale, background and constant resolution are experiment parameters, whatever
+  the others are called.
 - **Filter by variability**, each with the number of parameters it matches:
 
 | Choice | Lists |

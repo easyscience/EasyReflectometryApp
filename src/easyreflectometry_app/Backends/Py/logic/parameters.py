@@ -10,6 +10,7 @@ from typing import Tuple
 from easyreflectometry import Project as ProjectLib
 from easyreflectometry.limits import SCALE_LIMITS
 from easyreflectometry.limits import SLD_LIMITS
+from easyreflectometry.model.resolution_functions import RESOLUTION_PERCENTAGE_MAX
 from easyreflectometry.sample import Layer
 from easyreflectometry.sample import LayerMagnetism
 from easyreflectometry.sample.labels import layer_labels
@@ -61,7 +62,17 @@ class Parameters:
         return [parameter for parameter in parameters if self._parameter_matches_filters(parameter)]
 
     def all_parameters(self) -> list[dict[str, Any]]:
-        return _from_parameters_to_list_of_dicts(self._project_lib.parameters, self._project_lib._models)
+        models = self._project_lib._models
+        # A model's resolution percentage no dataset follows (each uses its measured one).
+        # Without any data the percentage is what simulations use, so it stays editable.
+        unused_resolutions = {
+            id(model.resolution)
+            for index, model in enumerate(models)
+            if getattr(model, 'resolution', None) is not None
+            and self._project_lib.experiments_for_model(index)
+            and not self._project_lib.model_resolution_in_use(index)
+        }
+        return _from_parameters_to_list_of_dicts(self._project_lib.parameters, models, unused_resolutions)
 
     @property
     def name_filter_criteria(self) -> str:
@@ -298,8 +309,13 @@ def _matches_variability(parameter: dict[str, Any], criteria: str) -> bool:
     return True  # 'active'
 
 
-def _from_parameters_to_list_of_dicts(parameters: List[Parameter], models) -> list[dict[str, Any]]:
+def _from_parameters_to_list_of_dicts(
+    parameters: List[Parameter], models, unused_resolutions: frozenset[int] | set[int] = frozenset()
+) -> list[dict[str, Any]]:
     """Convert parameters to list of dictionaries with simplified logic.
+
+    `unused_resolutions` holds the ids of models' resolution percentages that no dataset
+    follows; their rows are inactive.
 
     Layer parameters (thickness, roughness, magnetism) are named after their layer and, when
     one model alone holds them, prefixed with that model's name (e.g. ``M1 Film thickness``);
@@ -318,6 +334,7 @@ def _from_parameters_to_list_of_dicts(parameters: List[Parameter], models) -> li
         # Materials some layer takes its rho_m from: only their moment acts.
         coupled_materials=coupled_material_ids(models),
         layer_labels=layer_labels(models),
+        unused_resolutions=unused_resolutions,
     )
 
     parameter_list = []
@@ -374,6 +391,8 @@ class _RowContext(NamedTuple):
     #: ``{id(layer): what its parameters are called}``: the library's ``layer_labels``
     #: (#394), so renaming an assembly in the Model Editor renames its rows.
     layer_labels: dict[int, str]
+    #: Ids of the models' resolution percentages that no dataset follows.
+    unused_resolutions: frozenset[int] | set[int] = frozenset()
 
 
 def _number_repeated_names(rows: list[dict[str, Any]]) -> None:
@@ -452,7 +471,8 @@ def _build_row(parameter: Parameter, path: list, model_idx: int, context: _RowCo
     # while no layer is coupled to it — hidden by the default 'active'
     # filter, shown greyed with a note under 'all' (enabled must stay
     # True: _parameter_matches_filters drops enabled=False rows always).
-    inactive_note = _inactive_note(parameter, path, context.coupled_materials)
+    inactive_note = _UNUSED_RESOLUTION_NOTE if id(parameter) in context.unused_resolutions else None
+    inactive_note = inactive_note or _inactive_note(parameter, path, context.coupled_materials)
     is_inactive = inactive_note is not None
     read_only = is_derived or is_inactive
 
@@ -617,6 +637,9 @@ _DISPLAY_NAMES = {'magnetic_sld': 'material rho_m'}
 # What the 'magnetic' name filter shows.
 MAGNETIC_PARAMETER_NAMES = ('rho_m', 'theta_m', 'magnetic_moment', 'magnetic_sld', 'guide_field_angle', 'applied_field')
 
+#: A resolution percentage (FWHM of q) beyond 100 % smears more than the curve spans.
+RESOLUTION_LIMITS = (0.0, RESOLUTION_PERCENTAGE_MAX)
+
 #: Parameters whose physical scale is an SLD's, by library name: the window the
 #: library opens around a new one is the same.
 _SLD_PARAMETER_NAMES = ('sld', 'isld', 'rho_m', 'magnetic_sld')
@@ -631,6 +654,8 @@ def physical_range(parameter: Parameter, path, model) -> Tuple[float, float]:
     """
     if parameter is model.scale:
         return SCALE_LIMITS
+    if parameter is getattr(model, 'resolution', None):
+        return RESOLUTION_LIMITS
     owner = path[-2] if path is not None and len(path) >= 2 else None
     if isinstance(owner, Layer) and (parameter is owner.thickness or parameter is owner.roughness):
         return 0.0, math.inf
@@ -646,6 +671,7 @@ def _is_unphysical(bound: float, low: float, high: float) -> bool:
 
 _INACTIVE_KNOB_NOTE = 'unused (SLD is fitted directly)'
 _UNUSED_MOMENT_NOTE = 'unused (no layer takes ρM from this material)'
+_UNUSED_RESOLUTION_NOTE = 'unused (resolution from data)'
 
 
 def _inactive_note(parameter: Parameter, path, coupled_materials: set[int]):
@@ -746,5 +772,7 @@ def _build_param_object_paths(model) -> dict:
 
 
 def _is_experiment_parameter(parameter: Parameter, model) -> bool:
-    """True for the model's instrument-side parameters (scale, background), as opposed to the sample's."""
-    return parameter is model.scale or parameter is model.background
+    """True for the model's instrument-side parameters (scale, background, the resolution
+    percentage), as opposed to the sample's. ``model.resolution`` is None for a measured
+    model resolution, which no parameter is."""
+    return parameter is model.scale or parameter is model.background or parameter is getattr(model, 'resolution', None)

@@ -1,3 +1,4 @@
+import math
 from collections import Counter
 from typing import Union
 
@@ -8,6 +9,7 @@ from easyreflectometry.contrasts import substitution_candidates
 from easyreflectometry.model import Model
 from easyreflectometry.model import ModelCollection
 from easyreflectometry.model.resolution_functions import PercentageFwhm
+from easyreflectometry.model.resolution_functions import Pointwise
 from easyreflectometry.project import ModelRemoval
 
 from .experiments import ordered_experiment_items
@@ -50,6 +52,15 @@ class Models:
         return self._models[self.index].name
 
     @property
+    def current_experiment_key(self):
+        """The project key of the selected experiment, or None without one."""
+        items = ordered_experiment_items(self._project_lib)
+        position = self._project_lib.current_experiment_index
+        if not items or position is None or not 0 <= position < len(items):
+            return None
+        return items[position][0]
+
+    @property
     def current_experiment_model_index(self) -> int | None:
         """The model of the selected experiment, or None without one (or when it has no model).
 
@@ -57,11 +68,8 @@ class Models:
         those of the model the selected experiment is fitted with: with several contrasts,
         each experiment has its own.
         """
-        items = ordered_experiment_items(self._project_lib)
-        position = self._project_lib.current_experiment_index
-        if not items or position is None or not 0 <= position < len(items):
-            return None
-        return self._project_lib.model_index_for_experiment(items[position][0])
+        key = self.current_experiment_key
+        return None if key is None else self._project_lib.model_index_for_experiment(key)
 
     def scaling_at(self, index: int) -> float:
         return self._models[index].scale.value
@@ -74,6 +82,56 @@ class Models:
         if isinstance(self._models[index].resolution_function, PercentageFwhm):
             return str(self._models[index].resolution_function.constant)
         return '-'
+
+    # The selected experiment's resolution: its model's percentage or its measured one.
+
+    @property
+    def resolution_kind(self) -> str:
+        """``'constant'``, ``'data'`` or ``'other'`` for the selected experiment (see
+        `Project.experiment_resolution_kind`); ``''`` without one or without a model."""
+        key = self.current_experiment_key
+        if key is None or self.current_experiment_model_index is None:
+            return ''
+        return self._project_lib.experiment_resolution_kind(key)
+
+    @property
+    def resolution_description(self) -> str:
+        """What smears the selected experiment when it is neither choice ('other'): a
+        resolution of its own from an older project, a measured model resolution, or
+        channels that differ."""
+        if self.resolution_kind != 'other':
+            return ''
+        experiment = self._project_lib._experiments[self.current_experiment_key]
+        channels = getattr(experiment, 'available_channels', None)
+        datasets = [experiment] if channels is None else [experiment[channel] for channel in channels]
+        effective = [dataset.resolution_function or experiment.model.resolution_function for dataset in datasets]
+        if len({type(resolution) for resolution in effective}) > 1:
+            return 'Mixed'
+        resolution = effective[0]
+        if isinstance(resolution, PercentageFwhm):
+            if len({resolution.constant for resolution in effective}) > 1:
+                return 'Mixed'
+            return f'{resolution.constant:g} % (own)'
+        if isinstance(resolution, Pointwise):
+            return 'Measured (model)'
+        return 'Spline'
+
+    @property
+    def has_measured_resolution(self) -> bool:
+        """Whether every dataset (each channel) of the selected experiment stores measured widths."""
+        key = self.current_experiment_key
+        return key is not None and self._project_lib.experiment_has_measured_resolution(key)
+
+    def set_resolution_from_data(self, from_data: bool) -> bool:
+        """Smear the selected experiment with its measured resolution, or with its model's
+        percentage; False when there is nothing to change or the library refuses."""
+        kind = self.resolution_kind
+        if not kind or kind == ('data' if from_data else 'constant'):
+            return False
+        if from_data and not self.has_measured_resolution:
+            return False
+        self._project_lib.set_experiment_resolution_from_data(self.current_experiment_key, from_data)
+        return True
 
     @property
     def models(self) -> list[dict[str, str]]:
@@ -107,11 +165,18 @@ class Models:
         return _set_model_parameter(self._models[index].background, new_value)
 
     def set_resolution_at(self, index: int, new_value: str) -> bool:
+        """Set the model's percentage; False for no change, a negative or non-finite value, a
+        measured resolution, or a constrained percentage. A value past its fit window widens
+        it (the library's `PercentageFwhm.constant` does), as for scale and background."""
         resolution = self._models[index].resolution_function
-        if isinstance(resolution, PercentageFwhm) and resolution.constant != float(new_value):
-            resolution.constant = float(new_value)
-            return True
-        return False
+        value = float(new_value)
+        if not isinstance(resolution, PercentageFwhm) or not math.isfinite(value) or value < 0:
+            return False
+        parameter = getattr(resolution, 'parameter', None)
+        if resolution.constant == value or (parameter is not None and not is_independent(parameter)):
+            return False
+        resolution.constant = value
+        return True
 
     def contrast_candidates(self, index: int) -> list[dict]:
         """What a contrast of the model at `index` can change: rows of ``label``, ``kind``

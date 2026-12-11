@@ -86,7 +86,8 @@ tied to that of `Film in D2O`. These ties are listed in the `Active Constraints`
 `Film in H2O Subphase roughness = Film in D2O Subphase roughness`. Edit them in the
 reference model.
 
-Scale, background and resolution are never shared. Each contrast has its own.
+Scale, background and resolution are never shared. Each contrast has its own. To fit one
+resolution for all contrasts, tie their `resolution` parameters with a constraint.
 
 ### 3. Load the data and pair it with the models {#load-the-data-and-pair-it-with-the-models}
 

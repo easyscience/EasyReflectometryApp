@@ -46,8 +46,9 @@ calculated from.
 - **Measured intensity range**: the smallest and largest measured reflectivity, not the
   `q` range.
 - **No. of data points**.
-- **Resolution function**: `Pointwise` when the file has a resolution column,
-  `PercentageFwhm` with its percentage for a constant resolution, or `LinearSpline`.
+- **Resolution function**: `Pointwise` for an experiment on *From data* (the file's
+  resolution column), `PercentageFwhm` with its percentage for *Constant dq/q*, or
+  `LinearSpline`.
 
 A polarised experiment has one block per measured spin channel, named like
 `Polarized experiment 0 (pp)`; see [polarised data](./polarized_data.md).

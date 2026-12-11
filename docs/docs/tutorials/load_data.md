@@ -32,8 +32,9 @@ resolution that apply to it:
 
 - **Scaling**: scale factor applied to the calculated reflectivity.
 - **Background**: level at which the data meets the experimental background.
-- **Resolution**: instrumental resolution, as a percentage of q (FWHM). It shows `Spline`
-  for data with a measured resolution, see below.
+- **Resolution**: which instrumental resolution smears the calculated curve. *Constant
+  dq/q* is the model's resolution, a percentage of q (FWHM), typed in the field next to it.
+  *From data* is the resolution column of the data file. See below.
 
 These belong to the model the selected experiment is fitted with. With several contrasts,
 each experiment has its own model, so selecting another experiment in the `Data Explorer`
@@ -42,8 +43,8 @@ shows that experiment's values. Here the H2O contrast of
 
 ![The instrumental parameters of the selected experiment](./_images/exp_data.png)
 
-The same scale and background are listed in the parameter table of the `Analysis` page,
-where they can be fitted.
+The same scale and background, and the constant resolution, are listed in the parameter
+table of the `Analysis` page, where they can be fitted.
 
 ## Resolution of the data
 
@@ -53,11 +54,26 @@ sampling and its band, and the report all smear each dataset with its measured r
 This applies to every dataset, including several datasets sharing one model (other angles
 or contrasts) and each channel of a polarised experiment.
 
-The **Resolution** field belongs to the model. Its value comes from the first dataset
-loaded onto the model, and it shows `Spline`, which cannot be edited, when that dataset has
-a measured resolution. The `Sample` page uses the model's resolution for simulations.
-Datasets without a resolution column are smeared with the model's percentage, 5 % unless
-you change it.
+The **Resolution** selector shows this as *From data*. Choose *Constant dq/q* to smear the
+selected experiment with the model's percentage instead, for example when the measured
+resolution looks wrong, or to fit the resolution. The measured column is kept, so choosing
+*From data* again brings it back. *From data* is disabled for data without a resolution
+column; those are always smeared with the model's percentage. For a polarised experiment
+the choice applies to every channel, and *From data* needs a resolution column in each.
+
+The percentage belongs to the model: 5 % unless you change it, and the `Sample` page uses
+it for simulations. Experiments on *Constant dq/q* that share a model share it, so changing
+it for one changes it for the others. Loading data does not change it.
+
+The constant resolution can be fitted like scale and background: tick **Fit** on the
+`resolution` row of the parameter table on the `Analysis` page. A measured resolution is
+never fitted. While every experiment of a model uses *From data*, the model's `resolution`
+row reads *unused (resolution from data)* and cannot be ticked, since the data could not
+constrain it, and switching the last experiment to *From data* unticks it.
+
+A project saved by an earlier version may hold a resolution that is neither choice, for
+example a fixed percentage of the data's own or polarised channels that differ. The
+selector then describes it (`5 % (own)`, `Mixed`) until you pick one of the two.
 
 ## Several files of one contrast
 
@@ -67,9 +83,8 @@ Load the first file, keep its experiment selected, and press
 sorted by q and each has its own resolution, so overlapping q ranges measured with
 different widths fit correctly.
 
-If you add a file without a resolution column to measured data, its points get a
-percentage resolution (5 % when the model holds a measured resolution), and the app tells
-you:
+If you add a file without a resolution column to measured data, its points get the model's
+percentage resolution, and the app tells you:
 
 ![Adding a file without a resolution column to measured data](./_images/exp_append.png)
 
@@ -157,8 +172,9 @@ button above the chart turns it off.
 :more: load_data.md#instrumental-parameters
 
 These belong to the model the dataset is fitted with. **Background** starts at the lowest
-measured reflectivity, `9.27e-8`. **Resolution** shows `Spline`: the file has a resolution
-column, so each point is smeared with its own measured resolution.
+measured reflectivity, `9.27e-8`. **Resolution** shows *From data*: the file has a
+resolution column, so each point is smeared with its own measured resolution. *Constant
+dq/q* would use the model's percentage instead, which can be fitted.
 ```
 
 ```{tutorial-step} More files of the same contrast
@@ -209,5 +225,5 @@ R(q).
 :more: simple_fitting.md#the-analysis-page
 
 The scale and background are listed in the parameter table of the `Analysis` page, where
-they can be fitted. Select the `Analysis` page to finish.
+they can be fitted, and so is the constant resolution. Select the `Analysis` page to finish.
 ```

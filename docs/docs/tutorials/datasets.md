@@ -73,7 +73,7 @@ gives one experiment per dataset, named after the dataset's title:
 
 Every new experiment is bound to the model selected at the time. With several contrasts,
 choose the right model for each experiment in the `Model` column of the `Data Explorer`.
-Each experiment uses the resolution column of its file, shown as `Spline` in
+Each experiment uses the resolution column of its file, shown as *From data* in
 **Instrumental parameters**; see [loading experimental data](./load_data.md).
 
 ## Measured data

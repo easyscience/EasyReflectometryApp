@@ -379,6 +379,12 @@ QtObject {
     function experimentSetBackground(value) { activeBackend.experiment.setBackground(value) }
     readonly property var experimentResolution: activeBackend.experiment.resolution
     function experimentSetResolution(value) { activeBackend.experiment.setResolution(value) }
+    // The selected experiment's resolution: 'constant' (its model's percentage), 'data' (its
+    // measured one), 'other' (neither, described by experimentResolutionDescription) or ''
+    readonly property string experimentResolutionKind: activeBackend.experiment.resolutionKind
+    readonly property string experimentResolutionDescription: activeBackend.experiment.resolutionDescription
+    readonly property bool experimentResolutionFromDataAvailable: activeBackend.experiment.resolutionFromDataAvailable
+    function experimentSetResolutionFromData(value) { activeBackend.experiment.setResolutionFromData(value) }
     function experimentLoad(value) { activeBackend.experiment.load(value) }
     // More curves of the selected experiment's contrast, merged into it (each point keeps its resolution)
     function experimentAppendToCurrent(value) { activeBackend.experiment.appendToCurrent(value) }

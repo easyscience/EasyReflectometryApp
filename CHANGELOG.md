@@ -18,6 +18,20 @@
   brought back a second copy of the measured points and the calculated curve,
   stretched over the linear q range, and after zooming in **Reset axes** left
   a stray line along the bottom of the chart (reflectometry-lib#485).
+- The resolution can be chosen and fitted (reflectometry-lib#272). On the
+  `Experiment` page, **Resolution** in **Instrumental parameters** selects
+  *Constant dq/q*, the model's percentage of q (FWHM), typed next to it, or
+  *From data*, the resolution column of the data file. It replaces the
+  disabled `Spline` field, and a measured resolution can now be switched off
+  and back on. The percentage is a `resolution` row of the `Analysis`
+  parameter table, with scale and background, so it can be fitted, bounded
+  and constrained; a measured resolution stays fixed. While every
+  experiment of a model uses *From data*, the row reads *unused (resolution
+  from data)* and cannot be fitted, and a fit or sampling that would vary
+  it anyway is refused. Loading data no longer replaces the model's
+  percentage, so the `Sample` page simulates with it rather than with the
+  first dataset's widths. Needs the easyreflectometry release that brings
+  `Model.resolution`.
 
 # Version 1.8.0 (10 Dec 2026)
 
