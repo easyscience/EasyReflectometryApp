@@ -15,6 +15,7 @@ import EasyApplication.Gui.Charts as EaCharts
 import Gui as Gui
 import Gui.Globals as Globals
 import "../../../Logic/MeasuredScatter.js" as MeasuredScatter
+import "../../../Logic/ChartHover.js" as ChartHover
 
 
 Rectangle {
@@ -578,7 +579,46 @@ Rectangle {
                 axisY.minAfterReset: isNaN(Globals.BackendWrapper.plottingAnalysisMinY) ? -10.0 : Globals.BackendWrapper.plottingAnalysisMinY - staggerSpan - yRange * 0.01
                 axisY.maxAfterReset: isNaN(Globals.BackendWrapper.plottingAnalysisMaxY) ? 0.0 : Globals.BackendWrapper.plottingAnalysisMaxY + yRange * 0.01
 
-                calcSerie.onHovered: (point, state) => showMainTooltip(analysisChartView, analysisDataToolTip, point, state)
+                // Coordinates tooltip: snaps to the nearest visible measured or calculated
+                // point and says which it is (see ChartHover.js)
+                property real hoverRadius: EaStyle.Sizes.fontPixelSize
+
+                HoverHandler {
+                    enabled: analysisChartView.allowHover
+                    onPointChanged: analysisChartView.updateHoverTooltip(point.position)
+                    onHoveredChanged: if (!hovered) analysisDataToolTip.visible = false
+                    onEnabledChanged: if (!enabled) analysisDataToolTip.visible = false
+                }
+
+                // Every series that may show data; hidden ones are skipped. Measured last,
+                // so it wins a tie with the calculated curve.
+                function hoverCandidates() {
+                    var list = [{ serie: calculated, label: "Calculated" },
+                                { serie: measuredScatterSerie, label: "Measured" }]
+                    if (logModeSeries)
+                        list.push({ serie: logModeSeries.calculatedSerie, label: "Calculated" },
+                                  { serie: logModeSeries.measuredSerie, label: "Measured" })
+                    for (var i = 0; i < multiExperimentSeries.length; i++) {
+                        var s = multiExperimentSeries[i]
+                        list.push({ serie: s.calculatedSerie, shift: s.offset, label: `${s.expName} - Calculated` },
+                                  { serie: s.measuredSerie, shift: s.offset, label: `${s.expName} - Measured` })
+                    }
+                    return list
+                }
+
+                function updateHoverTooltip(mousePos) {
+                    var hit = allowHover ? ChartHover.nearest(analysisChartView, hoverCandidates(), mousePos, hoverRadius) : null
+                    if (!hit) {
+                        analysisDataToolTip.visible = false
+                        return
+                    }
+                    ChartHover.show(analysisDataToolTip, analysisChartView,
+                                    ChartHover.reflectivityText(hit.candidate.label, hit.point, hit.candidate.shift,
+                                                                Globals.BackendWrapper.plottingYAxisLog,
+                                                                Globals.BackendWrapper.plottingPlotRQ4),
+                                    hit.pos, hoverRadius, EaStyle.Sizes.fontPixelSize)
+                }
+
                 calcSerie.color: {
                     const colors = Globals.BackendWrapper.modelColorsForExperiment
                     const idx = Globals.BackendWrapper.analysisExperimentsCurrentIndex
@@ -869,18 +909,5 @@ Rectangle {
             SplitView.preferredHeight: parent.height * 0.33
             SplitView.minimumHeight: 80
         }
-    }
-
-    // Logic
-    function showMainTooltip(chart, tooltip, point, state) {
-        if (!chart.allowHover) {
-            return
-        }
-        const pos = chart.mapToPosition(Qt.point(point.x, point.y))
-        tooltip.x = pos.x
-        tooltip.y = pos.y
-        tooltip.text = `<p align="left">x: ${point.x.toFixed(3)}<br\>y: ${point.y.toFixed(3)}</p>`
-        tooltip.parent = chart
-        tooltip.visible = state
     }
 }

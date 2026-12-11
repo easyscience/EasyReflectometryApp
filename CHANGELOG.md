@@ -18,6 +18,14 @@
   brought back a second copy of the measured points and the calculated curve,
   stretched over the linear q range, and after zooming in **Reset axes** left
   a stray line along the bottom of the chart (reflectometry-lib#485).
+- The coordinates tooltip of the `Analysis` chart says what it shows:
+  **Measured** or **Calculated**, with the experiment's name when there are
+  several, then q and R (R·q⁴ in that plot mode). It snaps to the nearest
+  measured point or point of the calculated curve, as the `Experiment` chart
+  does. Before, it followed the calculated curve only, so the measured points
+  could not be read, and gave its chart coordinates: "x" and "y", the log10
+  of R, shifted by the stagger (reflectometry-lib#483). The `Experiment`
+  chart's tooltip gives q and R in the same way.
 
 # Version 1.8.0 (10 Dec 2026)
 

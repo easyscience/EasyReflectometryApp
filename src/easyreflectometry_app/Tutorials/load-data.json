@@ -88,7 +88,7 @@
     {
       "id": "chart",
       "title": "The chart",
-      "body": "The measured points are drawn with their uncertainties. Move the cursor near a point to\nread its coordinates: the tooltip snaps to the nearest visible point. The speech-bubble\nbutton above the chart turns it off.",
+      "body": "The measured points are drawn with their uncertainties. Move the cursor near a point to\nread its q and R: the tooltip snaps to the nearest visible point. The speech-bubble button\nabove the chart turns it off.",
       "page": "experiment",
       "sidebarTab": "",
       "target": "experiment.reflectivityChart",

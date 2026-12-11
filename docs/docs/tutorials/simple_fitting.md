@@ -24,7 +24,11 @@ length density profile and a **Residuals** tab (see [Residuals](#residuals) belo
 sampling run; see [Bayesian analysis](./bayesian.md).
 
 The charts have the same toolbar as those on the other pages: legend, coordinates on hover,
-pan, box zoom and reset.
+pan, box zoom and reset. The coordinates tooltip snaps to the nearest measured point or
+point of the calculated curve and says which it is (**Measured** or **Calculated**, with
+the experiment's name when several are shown), then gives q and R, or R(q)×q⁴ in that plot
+mode. It gives R itself, not the logarithm the axis is drawn in, and without the shift of a
+staggered plot.
 
 The sidebar has two tabs, `Basic controls` and `Extra controls`. Below both tabs are
 **Start fitting** and **Continue**, which goes on to the `Summary` page.
