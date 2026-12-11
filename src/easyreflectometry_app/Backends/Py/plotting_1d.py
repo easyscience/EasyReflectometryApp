@@ -817,14 +817,6 @@ class Plotting1d(QObject):
         return result
 
     # Analysis ranges
-    def _analysis_uses_dynamic_series(self) -> bool:
-        """Whether the Analysis chart draws per-experiment (or per-channel) series.
-
-        Mirrors CombinedView.qml's `useDynamicSeries`. Those series draw the measured
-        points and the calculated curve on the measured q only.
-        """
-        return self.is_multi_experiment_mode or self._analysis_uses_channel_series()
-
     def _analysis_range_key(self) -> tuple:
         """What the analysis range depends on besides the plot caches (see `_get_analysis_range`)."""
         return (
@@ -840,11 +832,10 @@ class Plotting1d(QObject):
     def _get_analysis_range(self) -> tuple:
         """``(min_x, max_x, min_y, max_y)`` of what the Analysis chart draws.
 
-        The per-experiment series cover the measured q only, and the models' own q grid
-        can start well below it (the DSPC example's data start at 0.05 Å⁻¹, its models
-        at 0.001 Å⁻¹): the range is then that of the drawn points. The single-experiment
-        chart draws the calculated curve on the model's q grid, so it keeps the models'
-        range, as does a selection that draws nothing.
+        The range is that of the measured points and of the calculated curve at their q,
+        so no data are cut off and the models' own q grid, which can extend well beyond
+        the data (the DSPC example's data start at 0.05 Å⁻¹, its models at 0.001 Å⁻¹),
+        leaves no empty space. A selection that draws no points keeps the models' range.
 
         Cached until the plot caches are dropped; the key covers selection and plot mode.
         """
@@ -852,9 +843,7 @@ class Plotting1d(QObject):
         cached = getattr(self, '_analysis_range_cache', None)
         if cached is not None and cached[0] == key:
             return cached[1]
-        result = None
-        if self._analysis_uses_dynamic_series():
-            result = self._analysis_points_range()
+        result = self._analysis_points_range()
         if result is None:
             result = tuple(float(value) for value in self._get_all_models_sample_range())
         self._analysis_range_cache = (key, result)

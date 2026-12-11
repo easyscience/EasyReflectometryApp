@@ -26,6 +26,7 @@ EaElements.GroupBox {
     // the user changed it: `rowOverrides` maps a row key to the user's tick.
     property var planRows: []
     property var planMessages: []
+    property int sharedCount: 0  // parameters the selected models already have in common
     property var rowOverrides: ({})
     readonly property var visiblePlanRows: planRows.filter(
         row => showUntieableCheckBox.checked || row.selectable || row.action === 'conflict')
@@ -75,12 +76,14 @@ EaElements.GroupBox {
         if (selectedModelsCount < 2) {
             planRows = []
             planMessages = []
+            sharedCount = 0
             return
         }
         const plan = Globals.BackendWrapper.samplePlanModelLink(
             selectedModelIndices, effectiveReferenceIndex, tieMaterialsCheckBox.checked)
         planRows = plan ? plan.rows : []
         planMessages = plan ? plan.messages : []
+        sharedCount = plan ? plan.shared : 0
     }
 
     // Selection, reference and the project can change together; plan once for all of them.
@@ -111,7 +114,8 @@ EaElements.GroupBox {
         EaElements.Label {
             width: parent.width
             text: qsTr("Tie the parameters of the selected models to those of the reference model, e.g. contrasts "
-                       + "of one sample. Scale and background stay per model. Untick the parameters to leave free.")
+                       + "of one sample. Scale and background stay per model. Untick the parameters to leave free. "
+                       + "Layers kept by Add contrast are already common to the contrasts and need no link.")
             wrapMode: Text.Wrap
             color: EaStyle.Colors.themeForegroundMinor
         }
@@ -243,6 +247,15 @@ EaElements.GroupBox {
             text: qsTr("Parameters to tie (%1 of %2 ticked)")
                       .arg(modelConstraintsGroup.tickedCount)
                       .arg(modelConstraintsGroup.planRows.filter(row => row.selectable).length)
+        }
+
+        EaElements.Label {
+            width: parent.width
+            visible: modelConstraintsGroup.selectedModelsCount > 1 && modelConstraintsGroup.sharedCount > 0
+            text: qsTr("%1 parameter(s) already shared by these models: they are one parameter and need no tie.")
+                      .arg(modelConstraintsGroup.sharedCount)
+            wrapMode: Text.Wrap
+            color: EaStyle.Colors.themeForegroundMinor
         }
 
         EaComponents.TableView {

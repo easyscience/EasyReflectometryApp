@@ -2178,8 +2178,10 @@ class Sample(QObject):
         Each row is one parameter of a follower model: ``selectable`` rows can be ticked or
         unticked, ``selected`` is the default (every tieable row; chemistry rows only with
         `tie_materials`), and the others carry the ``reason`` they cannot be tied.
+        ``shared`` counts the parameters the models already have in common (one object, e.g.
+        a layer kept by Add contrast): they need no tie (#395).
 
-        :return: ``{'reference': index, 'rows': [...], 'messages': [...]}``.
+        :return: ``{'reference': index, 'rows': [...], 'messages': [...], 'shared': count}``.
         """
         reference, plans, messages = self._plan_model_links(model_indices, reference_index)
         display = {id(entry['object']): entry['display_name'] for entry in self._parameters_logic.constraint_context()}
@@ -2198,7 +2200,8 @@ class Sample(QObject):
                         'selected': row.action == 'tie' or (row.action == 'undecided' and bool(tie_materials)),
                     }
                 )
-        return {'reference': reference, 'rows': rows, 'messages': messages}
+        shared = {id(row.follower) for _, plan in plans for row in plan.rows if row.follower is row.reference}
+        return {'reference': reference, 'rows': rows, 'messages': messages, 'shared': len(shared)}
 
     @Slot('QVariantList', int, 'QVariantList', result='QVariant')
     def linkModels(self, model_indices: list, reference_index: int, selected_keys: list) -> dict:

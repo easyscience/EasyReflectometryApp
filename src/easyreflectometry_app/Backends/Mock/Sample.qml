@@ -459,7 +459,7 @@ QtObject {
             rows.push({ key: `${follower}:scale`, path: 'scale',
                         name: 'scale', action: 'skip', reason: 'per contrast', selectable: false, selected: false })
         }
-        return { reference: reference, rows: rows, messages: [] }
+        return { reference: reference, rows: rows, messages: [], shared: 0 }
     }
     function linkModels(modelIndices, referenceIndex, selectedKeys) {
         console.debug(`linkModels ${modelIndices} ${referenceIndex} ${selectedKeys}`)

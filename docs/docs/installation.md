@@ -9,10 +9,12 @@ To make the installation of EasyReflectometry as easy as possible, we prepare pa
 
 ## Upgrading from an earlier version
 
-Installers newer than version 1.5.0 can install over an earlier version. When the chosen folder already holds one, the installer asks whether to remove it first:
+Installers newer than version 1.5.0 can install over an earlier version. When the chosen folder already holds one, the _Installation Folder_ page says so and offers two links:
 
-- _Yes_ replaces the earlier version with the new one in the same folder.
-- _No_ keeps the earlier version; the new one is installed into a separate folder named after its version, such as `EasyReflectometryApp-1.8.0`.
+- _Remove the earlier version_ replaces the earlier version with the new one in the same folder.
+- _install into a separate folder_ keeps the earlier version; the new one is installed into a separate folder named after its version, such as `EasyReflectometryApp-1.8.0`.
+
+(Installers of versions 1.6.0 to 1.8.0 ask the same question in a message box, with _Yes_ and _No_.)
 
 Close EasyReflectometry before upgrading: an earlier version that is still running cannot be removed.
 

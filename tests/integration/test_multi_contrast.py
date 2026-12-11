@@ -215,6 +215,15 @@ class TestLinkModels:
         assert film.thickness.independent  # planning changes nothing
         assert project.links == []
 
+    def test_the_plan_counts_parameters_the_contrasts_already_share(self, project_and_sample):
+        project, sample = project_and_sample
+        _contrast(project, sample)
+        reference, contrast = project.models
+        # The superphase and the substrate are kept by Add contrast: one object in both models
+        contrast_ids = {id(parameter) for parameter in contrast.sample.get_all_parameters()}
+        shared = {id(p) for p in reference.sample.get_all_parameters() if id(p) in contrast_ids}
+        assert sample.planModelLink([0, 1], -1, False)['shared'] == len(shared) > 0
+
     def test_a_pinned_follower_is_not_tied(self, project_and_sample):
         """The library cannot see a pin (it is the app's mark) and would tie the parameter,
         leaving it dependent and still marked as pinned."""

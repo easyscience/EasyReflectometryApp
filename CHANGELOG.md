@@ -1,3 +1,19 @@
+# Unreleased
+
+- Installing over an earlier version: the installer no longer asks in a
+  message box whether to remove it. On macOS that box could not be clicked,
+  only Return worked, and Return chose **Yes**, which removed the earlier
+  version (reflectometry-lib#481). Instead, the **Installation Folder** page
+  says that the folder holds an earlier version and offers two links:
+  **Remove the earlier version** (and install in its place) and **install
+  into a separate folder** (named after the new version). A failed removal
+  is reported on the page, and can be tried again.
+- With one experiment shown, the `Analysis` chart (and **Reset axes**) spans
+  the measured data and the calculated curve at their q, as it already did
+  with several. Before, it spanned the model's curve on its whole q range:
+  data below the curve were cut off, and where the model's q range outran the
+  data the chart was mostly empty (reflectometry-lib#484).
+
 # Version 1.8.0 (10 Dec 2026)
 
 - All experiments are selected by default in the **Data Explorer**, so the
