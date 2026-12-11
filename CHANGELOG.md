@@ -13,6 +13,11 @@
   with several. Before, it spanned the model's curve on its whole q range:
   data below the curve were cut off, and where the model's q range outran the
   data the chart was mostly empty (reflectometry-lib#484).
+- With one experiment shown and a logarithmic q axis, the `Analysis` chart
+  draws its data once. Before, a fit (or any other refresh of the charts)
+  brought back a second copy of the measured points and the calculated curve,
+  stretched over the linear q range, and after zooming in **Reset axes** left
+  a stray line along the bottom of the chart (reflectometry-lib#485).
 
 # Version 1.8.0 (10 Dec 2026)
 

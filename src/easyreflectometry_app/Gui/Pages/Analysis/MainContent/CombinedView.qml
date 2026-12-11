@@ -328,42 +328,12 @@ Rectangle {
                     // Clear existing multi-experiment series
                     clearMultiExperimentSeries()
 
-                    if (!useDynamicSeries) {
-                        // Show default scatter series for single experiment
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.updateMultiExperimentSeries: measuredScatterSerie is null - single mode will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                            MeasuredScatter.setColor(measuredScatterSerie, currentExperimentColor)
-                        }
-                        calculated.visible = true
-
-                        // Re-register scatter series and refresh data
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
-                        return
-                    }
-
                     // Get the rows to draw (one per experiment, or per spin channel)
                     var experimentDataList = seriesDataList
 
-                    // If no data available yet, keep default series visible as fallback
-                    if (experimentDataList.length === 0) {
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.updateMultiExperimentSeries: measuredScatterSerie is null - no-data fallback will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                        }
-                        calculated.visible = true
-
-                        // Re-register and refresh so this branch matches the
-                        // single-experiment branch above.
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
+                    // A single experiment, or no data yet: the default series
+                    if (!useDynamicSeries || experimentDataList.length === 0) {
+                        showSingleExperimentSeries()
                         return
                     }
 
@@ -371,6 +341,7 @@ Rectangle {
                     measured.visible = false
                     if (measuredScatterSerie) measuredScatterSerie.visible = false
                     calculated.visible = false
+                    removeLogModeSeries()
 
                     // Create series for each shown experiment
                     const shown = shownExperiments()
@@ -532,55 +503,54 @@ Rectangle {
                 }
 
                 function recreateForLogMode() {
-                    // Clean up previous log mode series
+                    removeLogModeSeries()
+                    if (useDynamicSeries) {
+                        updateMultiExperimentSeries()
+                    } else {
+                        showSingleExperimentSeries()
+                    }
+                    updateReferenceLines()
+                    Qt.callLater(resetAxes)
+                }
+
+                function removeLogModeSeries() {
                     if (logModeSeries) {
                         analysisChartView.removeSeries(logModeSeries.measuredSerie)
                         analysisChartView.removeSeries(logModeSeries.calculatedSerie)
                         logModeSeries = null
                     }
+                }
 
-                    if (useDynamicSeries) {
-                        updateMultiExperimentSeries()
-                    } else if (useLogQAxis) {
-                        measured.visible = false
-                        if (measuredScatterSerie) measuredScatterSerie.visible = false
-                        calculated.visible = false
-
-                        var newMeasured = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
-                                                                 "measured_log", analysisAxisXLog, analysisChartView.axisY,
-                                                                 measured.color, Globals.Variables.experimentMarkerStyle,
-                                                                  Globals.Variables.experimentMarkerSize)
-
+                // Shows the single experiment's series of the current q axis and has the backend
+                // fill them. The log q axis draws its own copies: the series on the hidden linear
+                // axis must stay hidden there, or the data show twice (reflectometry-lib#485).
+                function showSingleExperimentSeries() {
+                    measured.visible = false
+                    calculated.visible = !useLogQAxis
+                    if (!measuredScatterSerie) {
+                        console.warn("CombinedView.showSingleExperimentSeries: measuredScatterSerie is null - no measured points will render")
+                    } else {
+                        measuredScatterSerie.visible = !useLogQAxis
+                        MeasuredScatter.setColor(measuredScatterSerie, currentExperimentColor)
+                    }
+                    if (useLogQAxis && !logModeSeries) {
                         var newCalculated = analysisChartView.createSeries(ChartView.SeriesTypeLine, "calculated_log", analysisAxisXLog, analysisChartView.axisY)
                         newCalculated.color = calculated.color
                         newCalculated.width = calculated.width
                         newCalculated.useOpenGL = analysisChartView.useOpenGL
-
                         logModeSeries = {
-                            measuredSerie: newMeasured,
+                            measuredSerie: MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
+                                                                  "measured_log", analysisAxisXLog, analysisChartView.axisY,
+                                                                  measured.color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize),
                             calculatedSerie: newCalculated
                         }
-
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', newMeasured)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', newCalculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
-                    } else {
-                        // Single experiment, linear mode: restore scatter series
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.recreateForLogMode: measuredScatterSerie is null - linear mode will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                        }
-                        calculated.visible = true
-
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
                     }
-
-                    updateReferenceLines()
-                    Qt.callLater(resetAxes)
+                    Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie',
+                                                                       useLogQAxis ? logModeSeries.measuredSerie : measuredScatterSerie)
+                    Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie',
+                                                                       useLogQAxis ? logModeSeries.calculatedSerie : calculated)
+                    Globals.BackendWrapper.plottingRefreshAnalysis()
                 }
 
                 function resetAxes() {
