@@ -132,6 +132,9 @@ class Sample(QObject):
 
         self._cached_layers = None
         self._cached_structure = None
+        # Counted changes of the constraint lists, for QML (see constraintsListRevision).
+        self._constraints_list_revision = 0
+        self._constraint_parameters_revision = 0
         self._constraint_states: Dict[str, dict[str, Any]] = {}
         # Child of self (not QTimer.singleShot) so a pending notification can
         # never outlive this backend or keep it - and the project - alive.
@@ -144,6 +147,10 @@ class Sample(QObject):
         self.connect_logic()
 
     def connect_logic(self) -> None:
+        self.constraintsChanged.connect(self._countConstraintsListChange)
+        self.layersChanged.connect(self._countConstraintParametersChange)
+        # The layer table follows the current assembly: this also refreshes it for every
+        # selection change made through _refreshCurrentAssemblySelectionState.
         self.assembliesIndexChanged.connect(self.layersConnectChanges)
         # Inequality rows carry a "satisfied" flag evaluated at the current
         # values, so parameter edits must refresh the constraints list too.
@@ -158,6 +165,12 @@ class Sample(QObject):
 
     def _scheduleConstraintsChanged(self) -> None:
         self._constraints_notify_timer.start()
+
+    def _countConstraintsListChange(self) -> None:
+        self._constraints_list_revision += 1
+
+    def _countConstraintParametersChange(self) -> None:
+        self._constraint_parameters_revision += 1
 
     # # #
     # Materials
@@ -359,7 +372,12 @@ class Sample(QObject):
             self._announce_current_model()
 
     def _announce_current_model(self) -> None:
-        """Tell the GUI that another model became the current one."""
+        """Tell the GUI that another model became the current one.
+
+        A selection, not an edit: no externalSampleChanged, whose relay rebuilds the
+        Analysis parameter table and the status bar, neither of which depends on the
+        current model. Callers that also changed the content (a new model) emit it.
+        """
         self.modelsIndexChanged.emit()
         # A model switch starts from the first assembly and layer of the new model
         # (the lib does the same). The layer table is cached, so the assembly/layer
@@ -370,7 +388,6 @@ class Sample(QObject):
         self._refreshCurrentAssemblySelectionState()
         self.assembliesTableChanged.emit()
         self.externalRefreshPlot.emit()
-        self.externalSampleChanged.emit()
 
     @Slot(str)
     def setCurrentModelName(self, value: str) -> None:
@@ -406,6 +423,7 @@ class Sample(QObject):
         self.materialsTableChanged.emit()
         self._emit_constraints_changed()
         self.setCurrentModelIndex(new_index)
+        self.externalSampleChanged.emit()
         return {'success': True, 'message': ''}
 
     @Slot(str, int, result='QVariant')
@@ -482,6 +500,7 @@ class Sample(QObject):
         self.modelsTableChanged.emit()
         self.materialsTableChanged.emit()
         self._announce_current_model()  # the new model is the current one
+        self.externalSampleChanged.emit()
 
     @Slot()
     def duplicateSelectedModel(self) -> None:
@@ -489,6 +508,7 @@ class Sample(QObject):
         self._project_logic._update_enablement_of_fixed_layers_for_model(self._models_logic.index)
         self.modelsTableChanged.emit()
         self._announce_current_model()  # the copy is the current one
+        self.externalSampleChanged.emit()
 
     @Slot()
     def moveSelectedModelUp(self) -> None:
@@ -543,7 +563,9 @@ class Sample(QObject):
                 min(self._project_lib.current_layer_index, max(layer_count - 1, 0)),
             )
 
-        self._clearCacheAndEmitLayersChanged()
+        # Its first receiver, layersConnectChanges, drops the layer cache and emits
+        # layersChanged before any other handler runs: emitting that here as well made
+        # every bound layer and constraint list rebuild twice.
         self.assembliesIndexChanged.emit()
         self.layersIndexChanged.emit()
 
@@ -1541,6 +1563,28 @@ class Sample(QObject):
     @Property('QVariantList', notify=layersChanged)
     def constraintParametersMetadata(self) -> list[dict[str, Any]]:
         return self._parameters_logic.constraint_metadata()
+
+    # QML keeps a list property it has read as a reference to the property: every `list[i]`
+    # and `list.length` calls the getter again, so a delegate or a loop over N rows rebuilds
+    # the list N times (and Array.slice() too). The two constraint lists are built from every
+    # parameter of every model, ~20 ms each; read as properties, a model switch rebuilt them
+    # some 300 times. BackendWrapper therefore reads them once per change, through a slot
+    # (whose result is a copy), and gets the change notification from the revision.
+    @Property(int, notify=constraintsChanged)
+    def constraintsListRevision(self) -> int:
+        return self._constraints_list_revision
+
+    @Slot(result='QVariantList')
+    def constraintsListCopy(self) -> list[dict[str, Any]]:
+        return self.constraintsList
+
+    @Property(int, notify=layersChanged)
+    def constraintParametersMetadataRevision(self) -> int:
+        return self._constraint_parameters_revision
+
+    @Slot(result='QVariantList')
+    def constraintParametersMetadataCopy(self) -> list[dict[str, Any]]:
+        return self.constraintParametersMetadata
 
     @Property('QVariantList', notify=layersChanged)
     def relationOperators(self) -> list[dict[str, str]]:

@@ -340,8 +340,16 @@ QtObject {
     readonly property var sampleConstrainableParameterNames: activeBackend.sample.constrainableParameterNames
     readonly property var sampleRelationOperators: activeBackend.sample.relationOperators
     readonly property var sampleArithmeticOperators: activeBackend.sample.arithmeticOperators
-    readonly property var sampleConstraintsList: activeBackend.sample.constraintsList
-    readonly property var sampleConstraintParametersMetadata: activeBackend.sample.constraintParametersMetadata
+    // Read once per change, through a copy: a list read as a property is re-read from the
+    // backend at every [i] and .length, and these two are slow to build (see sample.py).
+    readonly property var sampleConstraintsList: {
+        activeBackend.sample.constraintsListRevision
+        return activeBackend.sample.constraintsListCopy()
+    }
+    readonly property var sampleConstraintParametersMetadata: {
+        activeBackend.sample.constraintParametersMetadataRevision
+        return activeBackend.sample.constraintParametersMetadataCopy()
+    }
 
     function sampleValidateConstraintExpression(index, relation, expression) { return activeBackend.sample.validateConstraintExpression(index, relation, expression) }
     function sampleAddConstraint(index, relation, expression) { return activeBackend.sample.addConstraint(index, relation, expression) }
