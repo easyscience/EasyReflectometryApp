@@ -464,6 +464,14 @@ Rectangle {
                 // Border on all four sides of the plot area
                 Gui.PlotFrame { chart: analysisChartView }
 
+                // The log R axis labelled in R itself (10⁻¹, 10⁻², ...), not its log10
+                Gui.LogRAxis {
+                    source: analysisChartView.axisY
+                    xAxis: analysisChartView.axisX
+                    active: Globals.BackendWrapper.plottingYAxisLog
+                    title: Globals.BackendWrapper.plottingYAxisTitle
+                }
+
                 Gui.LogQAxis {
                     id: analysisAxisXLog
                     visible: analysisChartView.useLogQAxis

@@ -26,6 +26,13 @@
   could not be read, and gave its chart coordinates: "x" and "y", the log10
   of R, shifted by the stagger (reflectometry-lib#483). The `Experiment`
   chart's tooltip gives q and R in the same way.
+- A logarithmic reflectivity axis is labelled in R itself, 10⁻¹, 10⁻², ...,
+  with minor grid lines at 2×–9× of each decade, on the `Analysis`,
+  `Experiment` and `Sample` charts. Before, it was labelled in log10(R),
+  -1, -2, ..., so a
+  background or a scale took a calculation to read off (reflectometry-lib#482).
+  Zoomed into less than a few decades, the axis labels 2× and 5× of the decade
+  (or every multiple), so it never goes blank.
 
 # Version 1.8.0 (10 Dec 2026)
 

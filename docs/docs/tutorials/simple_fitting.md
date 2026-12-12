@@ -27,8 +27,7 @@ The charts have the same toolbar as those on the other pages: legend, coordinate
 pan, box zoom and reset. The coordinates tooltip snaps to the nearest measured point or
 point of the calculated curve and says which it is (**Measured** or **Calculated**, with
 the experiment's name when several are shown), then gives q and R, or R(q)×q⁴ in that plot
-mode. It gives R itself, not the logarithm the axis is drawn in, and without the shift of a
-staggered plot.
+mode. It gives R itself, without the shift of a staggered plot.
 
 The sidebar has two tabs, `Basic controls` and `Extra controls`. Below both tabs are
 **Start fitting** and **Continue**, which goes on to the `Summary` page.
@@ -362,8 +361,12 @@ three.
   as reference lines. They are not offered on the `Sample` page, which shows no measured
   data.
 
-The axis title says what is plotted: R(q) or R(q)×q⁴ on a linear axis, log₁₀(R(q)) or
-log₁₀(R(q)×q⁴) on a logarithmic one. When a model is magnetic, the group also has the
+The axis title says what is plotted, R(q) or R(q)×q⁴, and log₁₀ of it on a logarithmic axis.
+That axis is labelled in R itself: 10⁻¹, 10⁻², ... at the decades, with fainter grid lines at 2×, 3×, ... 9× of each,
+so a background of 0.003 sits on the 3×10⁻³ line. Zoomed into less than a few decades, the
+axis labels 2× and 5× of the decade too, or every multiple. In a staggered plot of several
+experiments the labels hold for the first experiment; each further one is shifted down by
+another decade, and the tooltip gives its own R. When a model is magnetic, the group also has the
 switches for the magnetic curves of the SLD chart; see [magnetic layers](./magnetism.md).
 
 ### SLD z range
