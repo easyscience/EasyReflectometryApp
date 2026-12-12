@@ -27,9 +27,8 @@ Rectangle {
     // Track model count changes to refresh charts
     property int modelCount: Globals.BackendWrapper.sampleModels.length
 
-    // Models drawn in both charts: all, or only the one picked in the Models selector
-    readonly property var shownModels: Globals.Variables.showAllSampleModels
-                                       ? null : [Globals.BackendWrapper.sampleCurrentModelIndex]
+    // Models drawn in both charts: those selected in the Models selector and not hidden there
+    readonly property var shownModels: Globals.BackendWrapper.sampleDrawnModelIndices
     onShownModelsChanged: {
         ShownModels.apply(shownModels, sampleSeries, channelSeries)
         // Fit the axes to the models now shown (the SLD chart fits its own)
@@ -280,8 +279,9 @@ Rectangle {
                         Repeater {
                             model: container.modelCount
                             EaElements.Label {
+                                // The Column leaves hidden rows out; a height of 0 on top made a
+                                // binding loop once models could be hidden from the legend.
                                 visible: ShownModels.includes(container.shownModels, index)
-                                height: visible ? implicitHeight : 0
                                 text: '━  ' + Globals.BackendWrapper.sampleModels[index].label
                                 color: Globals.BackendWrapper.sampleModels[index].color
                             }
@@ -294,7 +294,6 @@ Rectangle {
                             EaElements.Label {
                                 readonly property var entry: container.channelSeries[index]
                                 visible: ShownModels.includes(container.shownModels, entry.modelIndex)
-                                height: visible ? implicitHeight : 0
                                 text: '┄  ' + entry.label
                                 color: entry.series.color
                             }

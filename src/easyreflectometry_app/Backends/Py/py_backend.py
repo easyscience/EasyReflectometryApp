@@ -468,6 +468,8 @@ class PyBackend(QObject):
         # Also reached by an ORSO sample import, which can replace models and their experiments
         # without a project load, so the selection may hold experiments that are gone.
         self._analysis.prune_selected_experiments()
+        # A loaded, reset or imported sample starts with every model drawn.
+        self._sample.reset_model_selection()
         # Clear layers cache first so that subsequent signal handlers
         # (e.g. ComboBox onModelChanged / onCurrentAssemblyNameChanged in
         # MultiLayer.qml) read up-to-date layer data.

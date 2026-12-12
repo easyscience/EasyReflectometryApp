@@ -283,8 +283,9 @@ Rectangle {
                 Repeater {
                     model: root.modelCount
                     EaElements.Label {
+                        // The Column leaves hidden rows out; a height of 0 on top made a
+                        // binding loop once models could be hidden from the legend.
                         visible: ShownModels.includes(root.shownModels, index)
-                        height: visible ? implicitHeight : 0
                         text: '━  SLD ' + Globals.BackendWrapper.sampleModels[index].label
                         color: Globals.BackendWrapper.sampleModels[index].color
                     }
@@ -297,7 +298,6 @@ Rectangle {
                     EaElements.Label {
                         readonly property var entry: root.magneticSeries[index]
                         visible: entry.inLegend && ShownModels.includes(root.shownModels, entry.modelIndex)
-                        height: visible ? implicitHeight : 0
                         text: '┄  ' + root.magneticCurveStyle(entry.curve).label + ' '
                               + (Globals.BackendWrapper.sampleModels[entry.modelIndex]
                                  ? Globals.BackendWrapper.sampleModels[entry.modelIndex].label : '')

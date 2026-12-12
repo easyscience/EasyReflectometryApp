@@ -5,15 +5,95 @@ import EasyApplication.Gui.Style as EaStyle
 import EasyApplication.Gui.Elements as EaElements
 import EasyApplication.Gui.Components as EaComponents
 
+import Gui as Gui
 import Gui.Globals as Globals
 
 EaElements.GroupBox {
-    title: qsTr("Models selector")
+    title: selectedModelIndices.length <= 1
+           ? qsTr("Models selector")
+           : qsTr("Models selector (%1 selected)").arg(selectedModelIndices.length)
     collapsible: true
     collapsed: true
     ToolTip.text: qsTr("Section to select and define multiple models or contrasts")
 
+    // The models drawn on the charts; the current (edited) model is always one of them
+    readonly property var selectedModelIndices: Globals.BackendWrapper.sampleSelectedModelIndices
+    // The Show column, while several models are selected; it takes its width from Label
+    readonly property bool showColumnVisible: selectedModelIndices.length > 1
+
+    // EasyApp's TableView sizes the flexible Label column once, counting the Show
+    // column even while it is hidden, and copies the header widths to the rows'
+    // cells once, replacing their own width bindings. Redo both when the Show
+    // column comes or goes (as the Experiment page's Data Explorer does).
+    onShowColumnVisibleChanged: Qt.callLater(layoutColumns)
+
+    Connections {
+        target: modelView
+        function onHeaderLabelItemsChanged() { Qt.callLater(layoutColumns) }
+        function onCountChanged() { Qt.callLater(layoutColumns) }
+    }
+
+    function layoutColumns() {
+        if (!modelView.headerItem) {
+            return
+        }
+        const labels = modelView.headerLabelItems
+        let fixedWidth = 0
+        let columnCount = 0
+        for (const label of labels) {
+            if (label.objectName === 'showHeaderLabel' && !showColumnVisible) {
+                continue
+            }
+            columnCount++
+            if (!label.flexibleWidth) {
+                fixedWidth += label.width
+            }
+        }
+        const labelWidth = modelView.width - fixedWidth
+                           - EaStyle.Sizes.tableColumnSpacing * (columnCount - 1)
+                           - EaStyle.Sizes.borderThickness * 2
+        for (const label of labels) {
+            if (label.flexibleWidth) {
+                label.width = labelWidth
+            }
+        }
+        modelView.setAllColumnsWidthAndAlignment()
+    }
+
     EaElements.GroupColumn {
+
+        // Multi-selection controls
+        Row {
+            spacing: EaStyle.Sizes.fontPixelSize * 0.5
+            visible: Globals.BackendWrapper.sampleModels.length > 1
+
+            EaElements.Label {
+                text: qsTr("Ctrl+Click for multi-select")
+                font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.75
+                color: EaStyle.Colors.themeForegroundMinor
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            EaElements.TabButton {
+                height: EaStyle.Sizes.fontPixelSize * 1.5
+                width: height * 2
+                borderColor: EaStyle.Colors.chartAxis
+                fontIcon: "check-double"
+                ToolTip.text: qsTr("Select all models: draw every model on the charts")
+                onClicked: Globals.BackendWrapper.sampleSelectAllModels()
+                enabled: selectedModelIndices.length < Globals.BackendWrapper.sampleModels.length
+            }
+
+            EaElements.TabButton {
+                height: EaStyle.Sizes.fontPixelSize * 1.5
+                width: height * 2
+                borderColor: EaStyle.Colors.chartAxis
+                fontIcon: "times"
+                ToolTip.text: qsTr("Clear selection: draw only the current model")
+                onClicked: Globals.BackendWrapper.sampleSelectModel(Globals.BackendWrapper.sampleCurrentModelIndex)
+                enabled: selectedModelIndices.length > 1
+            }
+        }
 
         // Table
         EaComponents.TableView {
@@ -28,37 +108,71 @@ EaElements.GroupBox {
 
                 // Placeholder for row color
                 EaComponents.TableViewLabel {
-                    id: colorLabel
                     width: EaStyle.Sizes.fontPixelSize * 2.5
                 }
 
                 EaComponents.TableViewLabel {
-                    width: EaStyle.Sizes.sideBarContentWidth - (colorLabel.width + deleteRowColumn.width + 3 * EaStyle.Sizes.tableColumnSpacing)
+                    flexibleWidth: true
                     horizontalAlignment: Text.AlignLeft
                     text: qsTr('Label')
+                }
+
+                EaComponents.TableViewLabel {
+                    objectName: 'showHeaderLabel'  // the header's ids are out of reach here
+                    visible: showColumnVisible
+                    text: qsTr("Show")
+                    width: EaStyle.Sizes.tableRowHeight
                 }
 
                 // Placeholder for row delete button
                 EaComponents.TableViewLabel {
                     width: EaStyle.Sizes.tableRowHeight
-                    id: deleteRowColumn
                 }
             }
 
             // Rows
             delegate: EaComponents.TableViewDelegate {
+                id: modelRow
+
+                readonly property bool isSelected: selectedModelIndices.indexOf(index) !== -1
+                readonly property bool isCurrent: Globals.BackendWrapper.sampleCurrentModelIndex === index
 
                 EaComponents.TableViewLabel {
                     backgroundColor: Globals.BackendWrapper.sampleModels[index].color
+                    ToolTip.text: modelRow.isCurrent ? qsTr("The model shown in the Model editor") : ""
+
+                    // Selection overlay; the bar marks the current (edited) model
+                    Rectangle {
+                        visible: modelRow.isSelected
+                        anchors.fill: parent
+                        color: EaStyle.Colors.themeForegroundHovered
+                        opacity: 0.2
+                    }
+                    Rectangle {
+                        visible: modelRow.isCurrent
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3
+                        height: parent.height * 0.8
+                        color: EaStyle.Colors.themeAccent
+                    }
                 }
 
                 EaComponents.TableViewTextInput {
                     horizontalAlignment: Text.AlignLeft
                     text: Globals.BackendWrapper.sampleModels[index].label
+                    font.bold: modelRow.isCurrent
                     // Commit while typing so "Model editor: <name>" follows the edit
                     // instead of waiting for Enter or focus loss (#407).
                     onTextEdited: Globals.BackendWrapper.sampleSetModelNameAtIndex(index, text)
                     onEditingFinished: Globals.BackendWrapper.sampleSetModelNameAtIndex(index, text)
+                }
+
+                Gui.ModelShownCheckBox {
+                    id: shownColumn
+                    visible: showColumnVisible
+                    row: index
+                    rowSelected: modelRow.isSelected
                 }
 
                 EaComponents.TableViewButton {
@@ -75,25 +189,19 @@ EaElements.GroupBox {
                     }
                 }
 
-                // Picking a model also narrows the charts to it
-                mouseArea.onPressed: {
-                    if (Globals.BackendWrapper.sampleCurrentModelIndex !== index) {
-                        Globals.BackendWrapper.sampleSetCurrentModelIndex(index)
+                // A click picks the model to edit and draws only it; Ctrl+Click adds it to
+                // the models drawn, or takes it out, without changing the edited model.
+                mouseArea.onPressed: (mouse) => {
+                    // A press on the Show box only toggles that box.
+                    if (shownColumn.takesPress(mouseArea, mouse)) {
+                        return
                     }
-                    Globals.Variables.showAllSampleModels = false
+                    if (mouse.modifiers & Qt.ControlModifier) {
+                        Globals.BackendWrapper.sampleToggleModelSelected(index)
+                    } else {
+                        Globals.BackendWrapper.sampleSelectModel(index)
+                    }
                 }
-            }
-        }
-
-        EaElements.CheckBox {
-            enabled: modelView.model > 1
-            checked: Globals.Variables.showAllSampleModels
-            text: qsTr("Show all models")
-            ToolTip.text: qsTr("Draw every model in the reflectivity and SLD charts, not only the selected one")
-            onToggled: {
-                Globals.Variables.showAllSampleModels = checked
-                // A click replaces the binding; restore it so picking a model unticks the box
-                checked = Qt.binding(() => Globals.Variables.showAllSampleModels)
             }
         }
 
@@ -110,7 +218,7 @@ EaElements.GroupBox {
             }
 
             EaElements.SideBarButton {
-                enabled: (modelView.currentIndex > -1) ? true : false //When item is selected
+                enabled: Globals.BackendWrapper.sampleCurrentModelIndex > -1
                 width: (EaStyle.Sizes.sideBarContentWidth - (2 * (EaStyle.Sizes.tableRowHeight + EaStyle.Sizes.fontPixelSize)) - EaStyle.Sizes.fontPixelSize) / 2
                 fontIcon: "clone"
                 text: qsTr("Duplicate model")
@@ -118,7 +226,7 @@ EaElements.GroupBox {
             }
 
             EaElements.SideBarButton {
-                enabled: (modelView.currentIndex !== 0 && Globals.BackendWrapper.sampleModels.length > 0) ? true : false//When item is selected
+                enabled: Globals.BackendWrapper.sampleCurrentModelIndex > 0
                 width: EaStyle.Sizes.tableRowHeight
                 fontIcon: "arrow-up"
                 ToolTip.text: qsTr("Move model up")
@@ -126,7 +234,7 @@ EaElements.GroupBox {
             }
 
             EaElements.SideBarButton {
-                enabled: (modelView.currentIndex + 1 !== Globals.BackendWrapper.sampleModels.length && Globals.BackendWrapper.sampleModels.length > 0 ) ? true : false//When item is selected
+                enabled: Globals.BackendWrapper.sampleCurrentModelIndex + 1 < Globals.BackendWrapper.sampleModels.length
                 width: EaStyle.Sizes.tableRowHeight
                 fontIcon: "arrow-down"
                 ToolTip.text: qsTr("Move model down")
@@ -137,7 +245,7 @@ EaElements.GroupBox {
         // A contrast: a new model sharing the selected model's structure
         EaElements.SideBarButton {
             wide: true
-            enabled: modelView.currentIndex > -1
+            enabled: Globals.BackendWrapper.sampleCurrentModelIndex > -1
             fontIcon: "layer-group"
             objectName: 'sample.addContrast'  // a tutorial target
             text: qsTr("Add contrast of the selected model…")
@@ -153,6 +261,8 @@ EaElements.GroupBox {
             color: EaStyle.Colors.red
         }
     }
+
+    Component.onCompleted: Qt.callLater(layoutColumns)
 
     EaElements.Dialog {
         id: addContrastDialog

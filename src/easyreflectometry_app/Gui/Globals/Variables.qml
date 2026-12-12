@@ -27,8 +27,6 @@ QtObject {
     property double analysisStaggerDecades: 1.0
 
     // Sample page plot control settings
-    // Draw every model, or only the one picked in the Models selector
-    property bool showAllSampleModels: true
     property bool reverseSldZAxis: false
     // Volume fraction chart: fill each component's area down to zero, or draw lines only
     property bool volumeFractionFill: true
