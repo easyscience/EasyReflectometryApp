@@ -6,6 +6,7 @@ ChartInteraction ChartInteraction.qml
 GuideFieldLegend GuideFieldLegend.qml
 LoadExampleDialog LoadExampleDialog.qml
 LogQAxis LogQAxis.qml
+LogRAxis LogRAxis.qml
 MagnetizationAngleSlider MagnetizationAngleSlider.qml
 MagnetizationArrow MagnetizationArrow.qml
 ExperimentModelComboBox ExperimentModelComboBox.qml

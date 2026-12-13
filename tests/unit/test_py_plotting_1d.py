@@ -761,10 +761,15 @@ class TestGetAnalysisRange:
         p = _make_analysis_range_stub([0, 1])
         assert p._get_residual_range()[0:2] == pytest.approx((0.05, 0.30))
 
-    def test_single_experiment_keeps_the_model_range(self):
-        # The single-experiment chart draws the calculated curve on the model's q grid.
-        p = _make_analysis_range_stub([0])
-        assert p._get_analysis_range()[0:2] == pytest.approx((0.001, 0.3))
+    def test_single_experiment_spans_its_data_not_the_model_grid(self):
+        # Issue reflectometry-lib#484: Reset axes fitted the model curve, which cut off
+        # data below it and left empty space where the model's q grid outruns the data.
+        p = _make_analysis_range_stub([0], q_max=0.8)
+        p._get_all_models_sample_range = lambda: (0.001, 0.8, np.log10(2e-6), 0.0)
+        min_x, max_x, min_y, max_y = p._get_analysis_range()
+        assert (min_x, max_x) == pytest.approx((0.05, 0.30))
+        # measured down to 1e-6, below the model curve's 2e-6
+        assert (min_y, max_y) == pytest.approx((-6.0, np.log10(2e-4)))
 
     def test_hiding_experiments_changes_the_range(self):
         p = _make_analysis_range_stub([0, 1])

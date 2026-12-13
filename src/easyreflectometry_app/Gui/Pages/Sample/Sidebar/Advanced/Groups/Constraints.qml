@@ -159,7 +159,7 @@ EaElements.GroupBox {
 
         EaElements.Label {
             width: parent.width
-            text: qsTr("Create numeric or symbolic relationships between parameters. '=' ties the parameter to the expression; '≤' / '≥' against other parameters become inequality constraints enforced by the BUMPS minimizers during fitting.")
+            text: qsTr("Create numeric or symbolic relationships between parameters. '=' ties the parameter to the expression; '≤' / '≥' against other parameters become inequality constraints enforced by the BUMPS minimizers during fitting. To share parameters between contrasts, use Add contrast or Link contrasts instead.")
             wrapMode: Text.Wrap
             color: EaStyle.Colors.themeForegroundMinor
         }

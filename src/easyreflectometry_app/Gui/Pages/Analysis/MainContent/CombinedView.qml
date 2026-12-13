@@ -15,6 +15,7 @@ import EasyApplication.Gui.Charts as EaCharts
 import Gui as Gui
 import Gui.Globals as Globals
 import "../../../Logic/MeasuredScatter.js" as MeasuredScatter
+import "../../../Logic/ChartHover.js" as ChartHover
 
 
 Rectangle {
@@ -328,42 +329,12 @@ Rectangle {
                     // Clear existing multi-experiment series
                     clearMultiExperimentSeries()
 
-                    if (!useDynamicSeries) {
-                        // Show default scatter series for single experiment
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.updateMultiExperimentSeries: measuredScatterSerie is null - single mode will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                            MeasuredScatter.setColor(measuredScatterSerie, currentExperimentColor)
-                        }
-                        calculated.visible = true
-
-                        // Re-register scatter series and refresh data
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
-                        return
-                    }
-
                     // Get the rows to draw (one per experiment, or per spin channel)
                     var experimentDataList = seriesDataList
 
-                    // If no data available yet, keep default series visible as fallback
-                    if (experimentDataList.length === 0) {
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.updateMultiExperimentSeries: measuredScatterSerie is null - no-data fallback will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                        }
-                        calculated.visible = true
-
-                        // Re-register and refresh so this branch matches the
-                        // single-experiment branch above.
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
+                    // A single experiment, or no data yet: the default series
+                    if (!useDynamicSeries || experimentDataList.length === 0) {
+                        showSingleExperimentSeries()
                         return
                     }
 
@@ -371,6 +342,7 @@ Rectangle {
                     measured.visible = false
                     if (measuredScatterSerie) measuredScatterSerie.visible = false
                     calculated.visible = false
+                    removeLogModeSeries()
 
                     // Create series for each shown experiment
                     const shown = shownExperiments()
@@ -492,6 +464,14 @@ Rectangle {
                 // Border on all four sides of the plot area
                 Gui.PlotFrame { chart: analysisChartView }
 
+                // The log R axis labelled in R itself (10⁻¹, 10⁻², ...), not its log10
+                Gui.LogRAxis {
+                    source: analysisChartView.axisY
+                    xAxis: analysisChartView.axisX
+                    active: Globals.BackendWrapper.plottingYAxisLog
+                    title: Globals.BackendWrapper.plottingYAxisTitle
+                }
+
                 Gui.LogQAxis {
                     id: analysisAxisXLog
                     visible: analysisChartView.useLogQAxis
@@ -532,55 +512,54 @@ Rectangle {
                 }
 
                 function recreateForLogMode() {
-                    // Clean up previous log mode series
+                    removeLogModeSeries()
+                    if (useDynamicSeries) {
+                        updateMultiExperimentSeries()
+                    } else {
+                        showSingleExperimentSeries()
+                    }
+                    updateReferenceLines()
+                    Qt.callLater(resetAxes)
+                }
+
+                function removeLogModeSeries() {
                     if (logModeSeries) {
                         analysisChartView.removeSeries(logModeSeries.measuredSerie)
                         analysisChartView.removeSeries(logModeSeries.calculatedSerie)
                         logModeSeries = null
                     }
+                }
 
-                    if (useDynamicSeries) {
-                        updateMultiExperimentSeries()
-                    } else if (useLogQAxis) {
-                        measured.visible = false
-                        if (measuredScatterSerie) measuredScatterSerie.visible = false
-                        calculated.visible = false
-
-                        var newMeasured = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
-                                                                 "measured_log", analysisAxisXLog, analysisChartView.axisY,
-                                                                 measured.color, Globals.Variables.experimentMarkerStyle,
-                                                                  Globals.Variables.experimentMarkerSize)
-
+                // Shows the single experiment's series of the current q axis and has the backend
+                // fill them. The log q axis draws its own copies: the series on the hidden linear
+                // axis must stay hidden there, or the data show twice (reflectometry-lib#485).
+                function showSingleExperimentSeries() {
+                    measured.visible = false
+                    calculated.visible = !useLogQAxis
+                    if (!measuredScatterSerie) {
+                        console.warn("CombinedView.showSingleExperimentSeries: measuredScatterSerie is null - no measured points will render")
+                    } else {
+                        measuredScatterSerie.visible = !useLogQAxis
+                        MeasuredScatter.setColor(measuredScatterSerie, currentExperimentColor)
+                    }
+                    if (useLogQAxis && !logModeSeries) {
                         var newCalculated = analysisChartView.createSeries(ChartView.SeriesTypeLine, "calculated_log", analysisAxisXLog, analysisChartView.axisY)
                         newCalculated.color = calculated.color
                         newCalculated.width = calculated.width
                         newCalculated.useOpenGL = analysisChartView.useOpenGL
-
                         logModeSeries = {
-                            measuredSerie: newMeasured,
+                            measuredSerie: MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
+                                                                  "measured_log", analysisAxisXLog, analysisChartView.axisY,
+                                                                  measured.color, Globals.Variables.experimentMarkerStyle,
+                                                                  Globals.Variables.experimentMarkerSize),
                             calculatedSerie: newCalculated
                         }
-
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', newMeasured)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', newCalculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
-                    } else {
-                        // Single experiment, linear mode: restore scatter series
-                        measured.visible = false
-                        if (!measuredScatterSerie) {
-                            console.warn("CombinedView.recreateForLogMode: measuredScatterSerie is null - linear mode will render no measured points")
-                        } else {
-                            measuredScatterSerie.visible = true
-                        }
-                        calculated.visible = true
-
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie', measuredScatterSerie)
-                        Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie', calculated)
-                        Globals.BackendWrapper.plottingRefreshAnalysis()
                     }
-
-                    updateReferenceLines()
-                    Qt.callLater(resetAxes)
+                    Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'measuredSerie',
+                                                                       useLogQAxis ? logModeSeries.measuredSerie : measuredScatterSerie)
+                    Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie',
+                                                                       useLogQAxis ? logModeSeries.calculatedSerie : calculated)
+                    Globals.BackendWrapper.plottingRefreshAnalysis()
                 }
 
                 function resetAxes() {
@@ -608,7 +587,46 @@ Rectangle {
                 axisY.minAfterReset: isNaN(Globals.BackendWrapper.plottingAnalysisMinY) ? -10.0 : Globals.BackendWrapper.plottingAnalysisMinY - staggerSpan - yRange * 0.01
                 axisY.maxAfterReset: isNaN(Globals.BackendWrapper.plottingAnalysisMaxY) ? 0.0 : Globals.BackendWrapper.plottingAnalysisMaxY + yRange * 0.01
 
-                calcSerie.onHovered: (point, state) => showMainTooltip(analysisChartView, analysisDataToolTip, point, state)
+                // Coordinates tooltip: snaps to the nearest visible measured or calculated
+                // point and says which it is (see ChartHover.js)
+                property real hoverRadius: EaStyle.Sizes.fontPixelSize
+
+                HoverHandler {
+                    enabled: analysisChartView.allowHover
+                    onPointChanged: analysisChartView.updateHoverTooltip(point.position)
+                    onHoveredChanged: if (!hovered) analysisDataToolTip.visible = false
+                    onEnabledChanged: if (!enabled) analysisDataToolTip.visible = false
+                }
+
+                // Every series that may show data; hidden ones are skipped. Measured last,
+                // so it wins a tie with the calculated curve.
+                function hoverCandidates() {
+                    var list = [{ serie: calculated, label: "Calculated" },
+                                { serie: measuredScatterSerie, label: "Measured" }]
+                    if (logModeSeries)
+                        list.push({ serie: logModeSeries.calculatedSerie, label: "Calculated" },
+                                  { serie: logModeSeries.measuredSerie, label: "Measured" })
+                    for (var i = 0; i < multiExperimentSeries.length; i++) {
+                        var s = multiExperimentSeries[i]
+                        list.push({ serie: s.calculatedSerie, shift: s.offset, label: `${s.expName} - Calculated` },
+                                  { serie: s.measuredSerie, shift: s.offset, label: `${s.expName} - Measured` })
+                    }
+                    return list
+                }
+
+                function updateHoverTooltip(mousePos) {
+                    var hit = allowHover ? ChartHover.nearest(analysisChartView, hoverCandidates(), mousePos, hoverRadius) : null
+                    if (!hit) {
+                        analysisDataToolTip.visible = false
+                        return
+                    }
+                    ChartHover.show(analysisDataToolTip, analysisChartView,
+                                    ChartHover.reflectivityText(hit.candidate.label, hit.point, hit.candidate.shift,
+                                                                Globals.BackendWrapper.plottingYAxisLog,
+                                                                Globals.BackendWrapper.plottingPlotRQ4),
+                                    hit.pos, hoverRadius, EaStyle.Sizes.fontPixelSize)
+                }
+
                 calcSerie.color: {
                     const colors = Globals.BackendWrapper.modelColorsForExperiment
                     const idx = Globals.BackendWrapper.analysisExperimentsCurrentIndex
@@ -899,18 +917,5 @@ Rectangle {
             SplitView.preferredHeight: parent.height * 0.33
             SplitView.minimumHeight: 80
         }
-    }
-
-    // Logic
-    function showMainTooltip(chart, tooltip, point, state) {
-        if (!chart.allowHover) {
-            return
-        }
-        const pos = chart.mapToPosition(Qt.point(point.x, point.y))
-        tooltip.x = pos.x
-        tooltip.y = pos.y
-        tooltip.text = `<p align="left">x: ${point.x.toFixed(3)}<br\>y: ${point.y.toFixed(3)}</p>`
-        tooltip.parent = chart
-        tooltip.visible = state
     }
 }

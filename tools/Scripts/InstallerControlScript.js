@@ -10,23 +10,33 @@ function Controller() {
 //
 // QtIFW refuses a target folder that already holds a MaintenanceTool ("The
 // directory you selected already exists and contains an installation") and has
-// no setting to allow it. Instead, as soon as such a folder is chosen, offer to
-// remove the earlier version with its own MaintenanceTool ("purge" uninstalls
-// all components and deletes the folder) and install into the same folder; if
-// the user declines, or the removal fails, propose a versioned folder instead.
+// no setting to allow it. Instead, while such a folder is chosen, the page's
+// message text says so and offers two links: remove the earlier version with
+// its own MaintenanceTool ("purge" uninstalls all components and deletes the
+// folder) and install into the same folder, or install into a versioned folder.
+//
+// No message box is used here (issue reflectometry-lib#481): on macOS QtIFW
+// shows script message boxes as window-modal sheets, and the one opened from
+// the page callback (inside the Next click that changes the page) took no
+// mouse clicks, only Return, which chose "Yes" and removed the earlier version.
 // ---------------------------------------------------------------------------
 
 // Must match MaintenanceToolName in config.xml (tools/Scripts/MakeInstaller.py).
 var MAINTENANCE_TOOL_NAME = "MaintenanceTool"
 
+// Link targets in the page's message text.
+var LINK_REPLACE = "replace"
+var LINK_SEPARATE = "separate"
+
+// Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard
+var LINKS_ACCESSIBLE_BY_MOUSE_AND_KEYBOARD = 4 | 8
+
 // State is kept here, not on the Controller: QtIFW calls the page callbacks as
 // plain functions (`method.call(arguments)`), so `this` is not the Controller.
-// The folder last checked, so the question is asked once each time the path
-// becomes an installation folder, not again for the same text. A folder the
-// user declined is asked about again when they return to it: QtIFW would
-// otherwise refuse it on Next.
-var lastCheckedTargetDir = null
-var targetDirLineEditConnected = false
+var targetDirPageConnected = false
+// The page's own message ("Please specify the directory ..."), restored when
+// the folder holds no installation.
+var defaultTargetDirMessage = ""
 
 // The maintenance tool of an installation in `dir`, where QtIFW looks for it.
 function maintenanceToolPath(dir) {
@@ -105,56 +115,101 @@ Controller.prototype.TargetDirectoryPageCallback = function () {
   if (page == null) {
     return
   }
-  var lineEdit = page.TargetDirectoryLineEdit
   // The callback runs every time the page is entered (also after Back).
-  if (!targetDirLineEditConnected) {
-    lineEdit.textChanged.connect(onTargetDirChanged)
-    targetDirLineEditConnected = true
+  if (!targetDirPageConnected) {
+    defaultTargetDirMessage = String(page.MessageLabel.text)
+    try {
+      page.MessageLabel.textInteractionFlags = LINKS_ACCESSIBLE_BY_MOUSE_AND_KEYBOARD
+    } catch (e) {
+      console.log("* links in the folder page stay mouse-only: " + e)
+    }
+    page.TargetDirectoryLineEdit.textChanged.connect(onTargetDirChanged)
+    page.MessageLabel.linkActivated.connect(onExistingInstallationLink)
+    targetDirPageConnected = true
   }
-  // Entering the page (also after Back) always checks the folder shown.
-  lastCheckedTargetDir = null
-  onTargetDirChanged(lineEdit.text)
+  showTargetDirMessage("")
 }
 
-function onTargetDirChanged(text) {
-  var dir = installer.fromNativeSeparators(String(text).trim())
-  if (dir === lastCheckedTargetDir) {
-    return
-  }
-  lastCheckedTargetDir = dir
-  if (!containsInstallation(dir)) {
-    return
-  }
+function targetDirPage() {
+  return gui.pageWidgetByObjectName("TargetDirectoryPage")
+}
 
-  var productName = installer.value("ProductName")
-  var answer = QMessageBox.question(
-    "ExistingInstallation",
-    "Existing installation",
-    "An earlier version of " + productName + " is installed in\n" + installer.toNativeSeparators(dir) + "\n\n" +
-      "Remove it and install this version in its place?\n\n" +
-      "Choose No to install this version into a separate folder and keep the earlier one.",
-    QMessageBox.Yes | QMessageBox.No,
-    QMessageBox.Yes
-  )
-  if (answer === QMessageBox.Yes) {
-    if (removeInstallation(dir)) {
-      return // the folder is free now: install into it
-    }
-    QMessageBox.warning(
-      "ExistingInstallationNotRemoved",
-      "Existing installation",
-      "The earlier version could not be removed. Close " + productName + " if it is running, or remove it " +
-        "with the MaintenanceTool in its folder.\n\nThis version will be installed into a separate folder instead.",
-      QMessageBox.Ok
-    )
+function currentTargetDir() {
+  var page = targetDirPage()
+  if (page == null) {
+    return ""
   }
-  setTargetDir(versionedTargetDir(dir))
+  return installer.fromNativeSeparators(String(page.TargetDirectoryLineEdit.text).trim())
 }
 
 function setTargetDir(dir) {
-  var page = gui.pageWidgetByObjectName("TargetDirectoryPage")
+  var page = targetDirPage()
   if (page != null) {
     page.TargetDirectoryLineEdit.setText(installer.toNativeSeparators(dir))
+  }
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+}
+
+function setTargetDirMessage(html) {
+  var page = targetDirPage()
+  if (page != null) {
+    page.MessageLabel.setText(html)
+  }
+}
+
+function onTargetDirChanged(text) {
+  showTargetDirMessage("")
+}
+
+// Shows the page's own message, or, when the folder holds an earlier version,
+// what to do about it. `note` (HTML) reports the outcome of the last removal.
+function showTargetDirMessage(note) {
+  var dir = currentTargetDir()
+  var noteHtml = note ? "<p>" + note + "</p>" : ""
+  if (!containsInstallation(dir)) {
+    setTargetDirMessage(noteHtml ? "<p>" + escapeHtml(defaultTargetDirMessage) + "</p>" + noteHtml : defaultTargetDirMessage)
+    return
+  }
+  var productName = escapeHtml(installer.value("ProductName"))
+  setTargetDirMessage(
+    "<p><b>An earlier version of " + productName + " is installed in " +
+      escapeHtml(installer.toNativeSeparators(dir)) + ".</b></p>" +
+      noteHtml +
+      "<p><a href=\"" + LINK_REPLACE + "\">Remove the earlier version</a> and install this version in its place, " +
+      "or <a href=\"" + LINK_SEPARATE + "\">install into a separate folder</a> (" +
+      escapeHtml(installer.toNativeSeparators(versionedTargetDir(dir))) + ") and keep the earlier version.</p>"
+  )
+}
+
+function onExistingInstallationLink(link) {
+  var dir = currentTargetDir()
+  if (!containsInstallation(dir)) {
+    showTargetDirMessage("")
+    return
+  }
+  if (link === LINK_SEPARATE) {
+    setTargetDir(versionedTargetDir(dir)) // textChanged updates the message
+    return
+  }
+  if (link !== LINK_REPLACE) {
+    return
+  }
+  var productName = escapeHtml(installer.value("ProductName"))
+  setTargetDirMessage("<p><b>Removing the earlier version of " + productName + " from " +
+    escapeHtml(installer.toNativeSeparators(dir)) + " ...</b></p>")
+  try {
+    targetDirPage().MessageLabel.repaint() // the removal blocks the event loop
+  } catch (e) {
+    // only the progress text is lost
+  }
+  if (removeInstallation(dir)) {
+    showTargetDirMessage("The earlier version was removed. This version will be installed in its place.")
+  } else {
+    showTargetDirMessage("<span style=\"color:red\">The earlier version could not be removed.</span> Close " +
+      productName + " if it is running and try again, or remove it with the MaintenanceTool in its folder.")
   }
 }
 

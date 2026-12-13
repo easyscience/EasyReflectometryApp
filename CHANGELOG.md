@@ -1,3 +1,39 @@
+# Unreleased
+
+- Installing over an earlier version: the installer no longer asks in a
+  message box whether to remove it. On macOS that box could not be clicked,
+  only Return worked, and Return chose **Yes**, which removed the earlier
+  version (reflectometry-lib#481). Instead, the **Installation Folder** page
+  says that the folder holds an earlier version and offers two links:
+  **Remove the earlier version** (and install in its place) and **install
+  into a separate folder** (named after the new version). A failed removal
+  is reported on the page, and can be tried again.
+- With one experiment shown, the `Analysis` chart (and **Reset axes**) spans
+  the measured data and the calculated curve at their q, as it already did
+  with several. Before, it spanned the model's curve on its whole q range:
+  data below the curve were cut off, and where the model's q range outran the
+  data the chart was mostly empty (reflectometry-lib#484).
+- With one experiment shown and a logarithmic q axis, the `Analysis` chart
+  draws its data once. Before, a fit (or any other refresh of the charts)
+  brought back a second copy of the measured points and the calculated curve,
+  stretched over the linear q range, and after zooming in **Reset axes** left
+  a stray line along the bottom of the chart (reflectometry-lib#485).
+- The coordinates tooltip of the `Analysis` chart says what it shows:
+  **Measured** or **Calculated**, with the experiment's name when there are
+  several, then q and R (R·q⁴ in that plot mode). It snaps to the nearest
+  measured point or point of the calculated curve, as the `Experiment` chart
+  does. Before, it followed the calculated curve only, so the measured points
+  could not be read, and gave its chart coordinates: "x" and "y", the log10
+  of R, shifted by the stagger (reflectometry-lib#483). The `Experiment`
+  chart's tooltip gives q and R in the same way.
+- A logarithmic reflectivity axis is labelled in R itself, 10⁻¹, 10⁻², ...,
+  with minor grid lines at 2×–9× of each decade, on the `Analysis`,
+  `Experiment` and `Sample` charts. Before, it was labelled in log10(R),
+  -1, -2, ..., so a
+  background or a scale took a calculation to read off (reflectometry-lib#482).
+  Zoomed into less than a few decades, the axis labels 2× and 5× of the decade
+  (or every multiple), so it never goes blank.
+
 # Version 1.8.0 (10 Dec 2026)
 
 - All experiments are selected by default in the **Data Explorer**, so the

@@ -18,10 +18,10 @@ is loaded:
 ![The Experiment page with a measured dataset loaded](./_images/exp_load.png)
 
 Each dataset is listed in the `Data Explorer`, with the model it is fitted with in the
-`Model` column. The loaded data is drawn in the main window. To read the coordinates of a
-measured point, move the cursor near it. The tooltip snaps to the nearest visible point,
-so you do not have to hit the marker exactly; the speech-bubble button above the chart
-turns it off. The `Plot control` group of the `Advanced controls` changes the axes (a
+`Model` column. The loaded data is drawn in the main window. To read a measured point, move the
+cursor near it. The tooltip snaps to the nearest visible point, so you do not have to hit
+the marker exactly, and gives its q and R (R(q)×q⁴ in that plot mode); the speech-bubble
+button above the chart turns it off. The `Plot control` group of the `Advanced controls` changes the axes (a
 linear R(q) axis, a logarithmic q axis, R(q)×q⁴) and the markers, see
 [simple fitting](./simple_fitting.md).
 
@@ -145,8 +145,8 @@ new project.
 :more: load_data.md#load-data
 
 The measured points are drawn with their uncertainties. Move the cursor near a point to
-read its coordinates: the tooltip snaps to the nearest visible point. The speech-bubble
-button above the chart turns it off.
+read its q and R: the tooltip snaps to the nearest visible point. The speech-bubble button
+above the chart turns it off.
 ```
 
 ```{tutorial-step} The instrumental parameters
