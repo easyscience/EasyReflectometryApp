@@ -9,13 +9,16 @@ runs in a subprocess (as in test_qml_plot_transforms.py).
 """
 
 import json
-import os
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
 import pytest
+
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
 
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
@@ -36,6 +39,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QMetaObject
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -136,25 +140,25 @@ HARNESS = textwrap.dedent(
     def load(name):
         return lambda: act('load', str(examples / name / 'project.json'))
 
-    # (action, label of the observation after it or None, wait in ms)
+    # (action, label of the observation after it or None)
     STEPS = [
-        (load('DspcMonolayer'), 'loaded', 1500),
-        (lambda: child('sample.plotTabBar').setProperty('currentIndex', 1), 'sample tab', 500),
-        (lambda: act('variable', ['reverseSldZAxis', True]), 'reversed', 500),
-        (lambda: act('variable', ['reverseSldZAxis', False]), None, 500),
+        (load('DspcMonolayer'), 'loaded'),
+        (lambda: child('sample.plotTabBar').setProperty('currentIndex', 1), 'sample tab'),
+        (lambda: act('variable', ['reverseSldZAxis', True]), 'reversed'),
+        (lambda: act('variable', ['reverseSldZAxis', False]), None),
         (lambda: (act('variable', ['sldZMin', -50.0]), act('variable', ['sldZMax', 150.0]),
-                  act('variable', ['sldZAuto', False])), 'manual', 500),
-        (lambda: act('variable', ['sldZAuto', True]), None, 500),
-        (lambda: act('variable', ['volumeFractionFill', False]), 'lines only', 500),
-        (lambda: act('variable', ['volumeFractionFill', True]), None, 500),
-        (lambda: child('sample.plotTabBar').setProperty('currentIndex', 0), None, 500),
-        (load('PolymerFilm'), None, 1500),
-        (lambda: edit_model(thin_oxide), 'hidden notice', 500),
+                  act('variable', ['sldZAuto', False])), 'manual'),
+        (lambda: act('variable', ['sldZAuto', True]), None),
+        (lambda: act('variable', ['volumeFractionFill', False]), 'lines only'),
+        (lambda: act('variable', ['volumeFractionFill', True]), None),
+        (lambda: child('sample.plotTabBar').setProperty('currentIndex', 0), None),
+        (load('PolymerFilm'), None),
+        (lambda: edit_model(thin_oxide), 'hidden notice'),
         # NiTi's stack is several hundred Å; a new model's, a few tens: two models of different thickness.
-        (load('NiTiMultilayer'), None, 1500),
+        (load('NiTiMultilayer'), None),
         (lambda: (child('sample.plotTabBar').setProperty('currentIndex', 1), backends[0].sample.addNewModel()),
-         'two thicknesses', 1000),
-        (load('FePolarized'), 'polarized', 1500),
+         'two thicknesses'),
+        (load('FePolarized'), 'polarized'),
     ]
 
     def step(index):
@@ -162,13 +166,14 @@ HARNESS = textwrap.dedent(
             print('RESULT ' + json.dumps(results), flush=True)
             app.quit()
             return
-        action, label, wait = STEPS[index]
+        action, label = STEPS[index]
         action()
-        QTimer.singleShot(wait, lambda: record(index, label))
+        settle(lambda: {'sample': observe('sample'), 'analysis': observe('analysis')},
+               lambda observed: record(index, label, observed))
 
-    def record(index, label):
+    def record(index, label, observed):
         if label is not None:
-            results[label] = {'sample': observe('sample'), 'analysis': observe('analysis')}
+            results[label] = observed
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -184,9 +189,7 @@ def results(tmp_path_factory):
     pytest.importorskip('EasyApplication')
     script = tmp_path_factory.mktemp('volume_fraction') / 'volume_fraction_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
 
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [sys.executable, str(script), str(APP)],

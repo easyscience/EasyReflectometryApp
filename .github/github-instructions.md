@@ -102,6 +102,8 @@ Run tests:
 
 ```powershell
 pytest
+pytest -m slow                  # only the slow QML-window tests, which plain `pytest` skips
+pytest -m "slow or not slow"    # everything, as CI runs it
 pytest --cov=easyreflectometry_app --cov-report=term-missing
 ```
 

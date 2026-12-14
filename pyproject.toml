@@ -103,6 +103,13 @@ fail_under = 0       # Minimum coverage percentage to pass
 
 [tool.pytest.ini_options]
 testpaths = ['tests']
+# `-m 'not slow'` makes the expensive tests opt-in, as in the library: a plain `pytest` runs the
+# fast suite, while `-m` on the command line overrides this -- `-m slow` for only the expensive
+# ones, `-m 'slow or not slow'` for everything. CI (test.yml) runs everything.
+addopts = '-m "not slow"'
+markers = [
+  'slow: expensive test (the real QML window in a subprocess); deselected by default',
+]
 # Lets the tests import easyreflectometry_app from a checkout that is not pip-installed
 pythonpath = ['src']
 

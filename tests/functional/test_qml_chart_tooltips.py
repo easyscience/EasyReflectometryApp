@@ -13,7 +13,6 @@ the backend's data points. It runs in a subprocess, as test_qml_analysis_log_q.p
 
 import json
 import math
-import os
 import re
 import subprocess
 import sys
@@ -21,6 +20,10 @@ import textwrap
 from pathlib import Path
 
 import pytest
+
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
 
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
@@ -39,6 +42,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import QObject, QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     pages = app_dir / 'Gui' / 'Pages'
     QML = """
@@ -154,11 +158,11 @@ HARNESS = textwrap.dedent(
             app.quit()
             return
         call('act', STEPS[index])
-        QTimer.singleShot(1500 if index == 0 else 800, lambda: measure(index))
+        settle(lambda: call('measure'), lambda probes: record(index, probes))
 
-    def measure(index):
+    def record(index, probes):
         if index >= MEASURED_FROM:
-            results[STEPS[index]] = call('measure')
+            results[STEPS[index]] = probes
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -182,9 +186,7 @@ def results(tmp_path_factory):
     pytest.importorskip('EasyApplication')
     script = tmp_path_factory.mktemp('tooltips') / 'chart_tooltips_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [sys.executable, str(script), str(APP), str(APP / 'Examples' / 'FilmContrasts' / 'project.json')],
         capture_output=True,

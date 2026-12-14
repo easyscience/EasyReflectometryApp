@@ -38,6 +38,11 @@ Before opening a pull request:
   ```
   python -m pytest tests
   ```
+  This skips the `slow` tests, which drive the real QML window in a subprocess and take a few
+  minutes. CI runs them; run them yourself when you change QML or the charts:
+  ```
+  python -m pytest tests -m slow
+  ```
 - Add or update tests for the behaviour you changed.
 - Check the code style with [ruff](https://docs.astral.sh/ruff/) (`pip install ruff`), configured in `pyproject.toml`:
   ```

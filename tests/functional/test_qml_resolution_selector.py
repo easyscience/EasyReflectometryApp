@@ -9,7 +9,6 @@ test_qml_plot_transforms.py).
 """
 
 import json
-import os
 import subprocess
 import sys
 import textwrap
@@ -17,6 +16,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
 
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
@@ -35,6 +38,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -110,10 +114,10 @@ HARNESS = textwrap.dedent(
             app.quit()
             return
         act(STEPS[index])
-        QTimer.singleShot(400, lambda: record(index))
+        settle(measure, lambda observed: record(index, observed))
 
-    def record(index):
-        results.append({'after': str(STEPS[index]), **measure()})
+    def record(index, observed):
+        results.append({'after': str(STEPS[index]), **observed})
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -131,9 +135,7 @@ def test_resolution_selector_follows_the_project_and_changes_it_on_a_choice_only
     bare = tmp_path / 'bare.txt'
     q = np.linspace(0.01, 0.3, 30)
     np.savetxt(bare, np.column_stack([q, np.exp(-40 * q), 0.05 * np.exp(-40 * q)]))
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
 
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [sys.executable, str(script), str(APP), str(APP / 'Examples' / 'PolymerFilm' / 'project.json'), str(bare)],
