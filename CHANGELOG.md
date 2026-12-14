@@ -1,3 +1,8 @@
+# Unreleased
+
+- The **Home** page shows the release date of the running version; version
+  1.8.0 showed the date of 1.7.0.
+
 # Version 1.8.0 (10 Dec 2026)
 
 - All experiments are selected by default in the **Data Explorer**, so the

@@ -1,6 +1,6 @@
 # Getting started
 This tutorial explains how to use EasyReflectometryApp.
-Version: 1.8.0
+Version: {{ app_version }}
 
 ## Home page
 EasyReflectometryApp opens on the **Home** page.

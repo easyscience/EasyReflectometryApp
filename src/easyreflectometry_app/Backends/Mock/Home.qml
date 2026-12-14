@@ -6,9 +6,10 @@ QtObject {
 
     property bool created: false
 
+    // Placeholders: the Python backend reads the version from pyproject.toml
     readonly property var version: {
-        'number': '1.8.0',
-        'date': '10 Dec 2026',
+        'number': '0.0.0',
+        'date': '1 Jan 2000',
     }
 
     readonly property var urls: {
