@@ -390,6 +390,13 @@ QtObject {
         }
     ]
 
+    // BackendWrapper reads the two lists through these (see Py/sample.py); here the lists
+    // themselves are the bindings' dependencies, so the revisions never change.
+    readonly property int constraintsListRevision: 0
+    readonly property int constraintParametersMetadataRevision: 0
+    function constraintsListCopy() { return constraintsList }
+    function constraintParametersMetadataCopy() { return constraintParametersMetadata }
+
     function validateConstraintExpression(dependentIndex, relation, expression) {
         if (dependentIndex < 0 || dependentIndex >= parameterNames.length) {
             return { valid: false, message: 'Select a dependent parameter first.' }
