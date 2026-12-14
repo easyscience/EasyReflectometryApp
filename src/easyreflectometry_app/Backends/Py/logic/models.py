@@ -101,15 +101,12 @@ class Models:
         channels that differ."""
         if self.resolution_kind != 'other':
             return ''
-        experiment = self._project_lib._experiments[self.current_experiment_key]
-        channels = getattr(experiment, 'available_channels', None)
-        datasets = [experiment] if channels is None else [experiment[channel] for channel in channels]
-        effective = [dataset.resolution_function or experiment.model.resolution_function for dataset in datasets]
-        if len({type(resolution) for resolution in effective}) > 1:
+        resolutions = self._project_lib.experiment_resolutions(self.current_experiment_key)
+        if len({type(resolution) for resolution in resolutions}) > 1:
             return 'Mixed'
-        resolution = effective[0]
+        resolution = resolutions[0]
         if isinstance(resolution, PercentageFwhm):
-            if len({resolution.constant for resolution in effective}) > 1:
+            if len({other.constant for other in resolutions}) > 1:
                 return 'Mixed'
             return f'{resolution.constant:g} % (own)'
         if isinstance(resolution, Pointwise):
