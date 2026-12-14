@@ -29,6 +29,7 @@ from .logic.helpers import PINNED_FLAG
 from .logic.helpers import display_expression
 from .logic.helpers import is_independent
 from .logic.helpers import set_bound
+from .logic.index_selection import IndexSelection
 from .logic.layers import Layers as LayersLogic
 from .logic.material import Material as MaterialLogic
 from .logic.models import Models as ModelsLogic
@@ -86,6 +87,9 @@ class Sample(QObject):
     # An object, not a dict: Qt would turn the int keys into strings.
     experimentsRekeyed = Signal(object)
     modelsIndexChanged = Signal()
+    # The models selected (Ctrl+Click) and shown on the Sample page's charts: a view
+    # setting, not project content.
+    modelsSelectionChanged = Signal()
 
     assembliesTableChanged = Signal()
     assembliesIndexChanged = Signal()
@@ -130,6 +134,8 @@ class Sample(QObject):
         self._project_logic = ProjectLogic(project_lib)
         self._parameters_logic = ParametersLogic(project_lib)
 
+        # Every model is drawn at first; the current model is always one of the selected.
+        self._model_selection = IndexSelection(list(range(len(project_lib._models or []))))
         self._cached_layers = None
         self._cached_structure = None
         # Counted changes of the constraint lists, for QML (see constraintsListRevision).
@@ -152,6 +158,9 @@ class Sample(QObject):
         # The layer table follows the current assembly: this also refreshes it for every
         # selection change made through _refreshCurrentAssemblySelectionState.
         self.assembliesIndexChanged.connect(self.layersConnectChanges)
+        # Models are also added and replaced outside this backend (a data load adding a
+        # model, an imported sample): the selection keeps to the models that exist.
+        self.modelsTableChanged.connect(self._pruneModelSelection)
         # Inequality rows carry a "satisfied" flag evaluated at the current
         # values, so parameter edits must refresh the constraints list too.
         # `constraintsList` is expensive (asteval of every expression, recipe
@@ -387,6 +396,7 @@ class Sample(QObject):
         self._project_lib.current_layer_index = 0
         self._refreshCurrentAssemblySelectionState()
         self.assembliesTableChanged.emit()
+        self._keepCurrentModelSelected(reveal=True)
         self.externalRefreshPlot.emit()
 
     @Slot(str)
@@ -465,7 +475,12 @@ class Sample(QObject):
         """Remove the model at `index`. Its experiments are removed, or bound to the model at
         `rebind_to` (an index before the removal) when that is not -1. Returns the
         positions of the experiments removed with it."""
+        count_before = len(self._project_lib._models)
         removal = self._models_logic.remove_at_index(index, rebind_to)
+        # The selection follows the models: the removed one leaves it, the later ones move up.
+        # Before modelsTableChanged, whose handler prunes the selection by the new count.
+        keys = {old: old - (old > index) for old in range(count_before) if old != index}
+        self._model_selection.remap(keys, len(self._project_lib._models))
         # Ties to this model's parameters were freed by the library; other constraints that
         # lost one end are swept here, see _detach_unreachable_constraints.
         self._detach_unreachable_constraints()
@@ -476,6 +491,7 @@ class Sample(QObject):
         self.modelsTableChanged.emit()
         # The models after it moved up, so the current one may have a new index
         self.modelsIndexChanged.emit()
+        self._keepCurrentModelSelected(changed=True)
         self.externalRefreshPlot.emit()
         return removed
 
@@ -512,15 +528,123 @@ class Sample(QObject):
 
     @Slot()
     def moveSelectedModelUp(self) -> None:
-        self._models_logic.move_selected_up()
-        self.modelsTableChanged.emit()
-        self.modelsIndexChanged.emit()
+        self._moveCurrentModel(-1)
 
     @Slot()
     def moveSelectedModelDown(self) -> None:
-        self._models_logic.move_selected_down()
+        self._moveCurrentModel(+1)
+
+    def _moveCurrentModel(self, step: int) -> None:
+        old_index = self._models_logic.index
+        if step < 0:
+            self._models_logic.move_selected_up()
+        else:
+            self._models_logic.move_selected_down()
+        new_index = self._models_logic.index
+        if new_index != old_index:
+            # The two models swapped places; the selection swaps with them.
+            count = len(self._project_lib._models)
+            keys = {i: i for i in range(count)}
+            keys[old_index], keys[new_index] = new_index, old_index
+            self._model_selection.remap(keys, count)
+            self.modelsSelectionChanged.emit()
         self.modelsTableChanged.emit()
         self.modelsIndexChanged.emit()
+
+    # # #
+    # Model selection (which models the Sample page's charts draw)
+    # # #
+    @Property('QVariantList', notify=modelsSelectionChanged)
+    def selectedModelIndices(self) -> list[int]:
+        """The selected models, in the order they were selected."""
+        return self._model_selection.indices
+
+    @Property('QVariantList', notify=modelsSelectionChanged)
+    def modelsShown(self) -> list[bool]:
+        """Per model, whether the charts draw it when several models are selected."""
+        return [self._model_selection.is_shown(index) for index in range(len(self._project_lib._models))]
+
+    @Property('QVariantList', notify=modelsSelectionChanged)
+    def drawnModelIndices(self) -> list[int]:
+        """The models the Sample page's charts draw: the selected ones that are not hidden."""
+        return self._model_selection.drawn_indices
+
+    @Slot(int)
+    def selectModel(self, index: int) -> None:
+        """Select only the model at `index` (a click) and make it the current one."""
+        if not 0 <= index < len(self._project_lib._models):
+            return
+        changed = self._model_selection.set_indices([index], len(self._project_lib._models))
+        self.setCurrentModelIndex(index)
+        if changed:
+            self.modelsSelectionChanged.emit()
+
+    @Slot(int)
+    def toggleModelSelected(self, index: int) -> None:
+        """Add the model at `index` to the selection or take it out (Ctrl+Click).
+
+        Adding leaves the current model as it is, so it costs no model switch. The last
+        selected model stays selected; taking out the current one makes the first of the
+        others current.
+        """
+        count = len(self._project_lib._models)
+        if not 0 <= index < count:
+            return
+        selected = self._model_selection.indices
+        if index not in selected:
+            self._model_selection.set_indices(selected + [index], count)
+            self.modelsSelectionChanged.emit()
+            return
+        if len(selected) == 1:
+            return
+        selected.remove(index)
+        self._model_selection.set_indices(selected, count)
+        self.modelsSelectionChanged.emit()
+        if index == self._models_logic.index:
+            self.setCurrentModelIndex(selected[0])
+
+    @Slot()
+    def selectAllModels(self) -> None:
+        if self._model_selection.select_all(len(self._project_lib._models)):
+            self.modelsSelectionChanged.emit()
+
+    @Slot(int, bool)
+    def setModelShown(self, index: int, shown: bool) -> None:
+        """Show or hide a selected model on the charts, keeping it selected."""
+        if not 0 <= index < len(self._project_lib._models):
+            return
+        if self._model_selection.set_shown(index, shown):
+            self.modelsSelectionChanged.emit()
+
+    def _pruneModelSelection(self) -> None:
+        changed = self._model_selection.prune(len(self._project_lib._models))
+        self._keepCurrentModelSelected(changed=changed)
+
+    def reset_model_selection(self) -> None:
+        """Select and show every model: the view of a newly loaded or reset project."""
+        self._model_selection.reset(len(self._project_lib._models))
+        self._keepCurrentModelSelected(changed=True)
+
+    def _keepCurrentModelSelected(self, changed: bool = False, reveal: bool = False) -> None:
+        """Add the current model to the selection when it is not in it (it became current
+        elsewhere: a new model, a contrast, an experiment picked on the Analysis page), and
+        announce the selection when it, or the caller's change to it, changed.
+
+        With `reveal` (the model has just become current) a hidden current model is shown
+        again: the model being edited is drawn. Hiding it afterwards with its Show box stays
+        possible.
+        """
+        count = len(self._project_lib._models)
+        current = self._models_logic.index
+        if 0 <= current < count:
+            selected = self._model_selection.indices
+            if current not in selected:
+                self._model_selection.set_indices(selected + [current], count)
+                changed = True
+            if reveal and self._model_selection.set_shown(current, True):
+                changed = True
+        if changed:
+            self.modelsSelectionChanged.emit()
 
     # # #
     # Assemblies

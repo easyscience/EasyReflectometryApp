@@ -194,6 +194,15 @@ QtObject {
     readonly property int sampleCurrentModelIndex: activeBackend.sample.currentModelIndex
     function sampleSetCurrentModelIndex(value) { activeBackend.sample.setCurrentModelIndex(value) }
 
+    // Models selected (Ctrl+Click) and shown on the Sample page's charts
+    readonly property var sampleSelectedModelIndices: activeBackend.sample.selectedModelIndices ?? []
+    readonly property var sampleModelsShown: activeBackend.sample.modelsShown ?? []
+    readonly property var sampleDrawnModelIndices: activeBackend.sample.drawnModelIndices ?? []
+    function sampleSelectModel(index) { activeBackend.sample.selectModel(index) }
+    function sampleToggleModelSelected(index) { activeBackend.sample.toggleModelSelected(index) }
+    function sampleSelectAllModels() { activeBackend.sample.selectAllModels() }
+    function sampleSetModelShown(index, shown) { activeBackend.sample.setModelShown(index, shown) }
+
     function sampleSetCurrentModelName(value) { activeBackend.sample.setCurrentModelName(value) }
     function sampleSetModelNameAtIndex(index, value) { activeBackend.sample.setModelNameAtIndex(index, value) }
     // `rebindTo`: the model the removed model's experiments move to, or -1 to remove them too

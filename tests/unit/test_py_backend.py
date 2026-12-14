@@ -81,6 +81,9 @@ class StubSample(QObject):
     def reload_constraint_states(self):
         pass
 
+    def reset_model_selection(self):
+        self.model_selection_resets = getattr(self, 'model_selection_resets', 0) + 1
+
     def _clearStructureCacheAndEmit(self):
         self.structure_clear_calls += 1
         self.structureChanged.emit()
@@ -424,6 +427,8 @@ def test_backend_relay_project_changed_triggers_refresh_chain(monkeypatch, qcore
     backend._relay_project_page_project_changed()
 
     assert backend._sample.clear_calls == 1
+    # A loaded, reset or imported sample starts with every model drawn
+    assert backend._sample.model_selection_resets == 1
     assert backend._analysis.clear_calls == 1
     assert backend._plotting_1d.reset_calls == 1
     assert backend._plotting_1d.refresh_calls == {'sample': 1, 'experiment': 1, 'analysis': 1}

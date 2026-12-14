@@ -108,6 +108,33 @@ QtObject {
         },
     ]
 
+    // Selection for the charts (Ctrl+Click)
+    property var selectedModelIndices: [0, 1, 2]
+    property var modelsShown: [true, true, true]
+    readonly property var drawnModelIndices: selectedModelIndices.length > 1
+                                             ? selectedModelIndices.filter(index => modelsShown[index])
+                                             : selectedModelIndices
+    function selectModel(index) {
+        selectedModelIndices = [index]
+        currentModelIndex = index
+    }
+    function toggleModelSelected(index) {
+        const selected = selectedModelIndices.slice()
+        const position = selected.indexOf(index)
+        if (position === -1) {
+            selected.push(index)
+        } else if (selected.length > 1) {
+            selected.splice(position, 1)
+        }
+        selectedModelIndices = selected
+    }
+    function selectAllModels() { selectedModelIndices = models.map((model, index) => index) }
+    function setModelShown(index, shown) {
+        const flags = modelsShown.slice()
+        flags[index] = shown
+        modelsShown = flags
+    }
+
     // Setters
     function setCurrentModelIndex(value){
         console.debug(`setCurrentModelIndex ${value}`)

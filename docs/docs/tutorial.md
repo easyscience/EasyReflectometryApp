@@ -122,7 +122,8 @@ On the **Sample** page, the chart under the reflectivity has two tabs, **SLD** a
 **Volume fraction**. On the **Analysis** page, **Volume fraction** is the tab next to
 **SLD**. The chart draws one model:
 
-- on the **Sample** page, the current model, also when **Show all models** is on;
+- on the **Sample** page, the current model, also when several models are selected in the
+  **Models selector**;
 - on the **Analysis** page, the model of the current experiment. When several experiments
   are selected and the current one is hidden from the charts, it draws the model of the
   first one that is shown.
