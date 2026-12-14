@@ -47,6 +47,20 @@ def test_a_click_selects_one_model_and_makes_it_current(sample):
     assert sample.currentModelIndex == 2
 
 
+@pytest.mark.parametrize('index', [-1, 3])
+def test_a_click_outside_the_models_changes_nothing(sample, index):
+    sample.toggleModelSelected(2)
+    emitted = []
+    sample.modelsSelectionChanged.connect(lambda: emitted.append('selection'))
+    sample.modelsIndexChanged.connect(lambda: emitted.append('index'))
+
+    sample.selectModel(index)
+
+    assert sample.selectedModelIndices == [0, 1]
+    assert sample.currentModelIndex == 0
+    assert emitted == []
+
+
 def test_ctrl_click_adds_a_model_without_switching_the_current_one(sample):
     sample.selectModel(0)
     switched = []
