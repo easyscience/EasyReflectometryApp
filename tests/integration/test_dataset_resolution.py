@@ -1,7 +1,8 @@
 """Each dataset is drawn, reported and sampled with the resolution it was measured with.
 
 The library fits every dataset (every spin channel of a polarized experiment)
-with its own resolution; the model's resolution follows the first dataset only.
+with its own resolution; the model keeps its percentage for simulations and
+the datasets without one.
 These tests pin that the application shows and samples the same curve the
 fit compares a dataset to, not the model's curve.
 """
@@ -34,7 +35,7 @@ def _write_file(path, q, relative_sigma_q):
 
 
 def two_datasets_on_one_model(tmp_path) -> Project:
-    """One model, a sharp and a broad measurement: the model follows the sharp one."""
+    """One model, a sharp and a broad measurement, each with its own resolution."""
     q = np.linspace(0.01, 0.3, 40)
     project = Project()
     project.default_model()

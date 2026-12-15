@@ -7,6 +7,9 @@ QtObject {
     property double scaling: 1.
     property double background: 2.
     property string resolution: '3.00'
+    property string resolutionKind: 'constant'
+    property string resolutionDescription: ''
+    property bool resolutionFromDataAvailable: true
 
     // Setters
     function setScaling(value) {
@@ -17,6 +20,10 @@ QtObject {
     }
     function setResolution(value) {
         console.debug(`setResolution ${value}`)
+    }
+    function setResolutionFromData(value) {
+        console.debug(`setResolutionFromData ${value}`)
+        resolutionKind = value ? 'data' : 'constant'
     }
 
     function load(path) {
