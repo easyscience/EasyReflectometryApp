@@ -17,7 +17,6 @@ in test_qml_plot_transforms.py).
 """
 
 import json
-import os
 import subprocess
 import sys
 import textwrap
@@ -25,7 +24,11 @@ from pathlib import Path
 
 import pytest
 
-APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
+
+APP =Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
 HARNESS = textwrap.dedent(
     '''
@@ -42,6 +45,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import QObject, QTimer, QUrl
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -125,11 +129,11 @@ HARNESS = textwrap.dedent(
             app.quit()
             return
         call('act', STEPS[index])
-        # Long enough for the deferred (75 ms) axis fit after a data change.
-        QTimer.singleShot(800, lambda: measure(index))
+        # Until the deferred (75 ms) axis fit after a data change is drawn.
+        settle(lambda: call('measure'), lambda series: record(index, series))
 
-    def measure(index):
-        results.append({'after': ' > '.join(STEPS[:index + 1]), 'series': call('measure')})
+    def record(index, series):
+        results.append({'after': ' > '.join(STEPS[:index + 1]), 'series': series})
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -147,9 +151,7 @@ def test_experiment_chart_shows_only_the_new_project_after_a_reset(tmp_path):
     pytest.importorskip('EasyApplication')
     script = tmp_path / 'experiment_reset_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
 
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [

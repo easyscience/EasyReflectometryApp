@@ -68,5 +68,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[test]"
 
+      # Everything, including the `slow` tests (the real QML window in a subprocess) that
+      # pytest's addopts deselect by default.
       - name: Run tests
-        run: python -m pytest tests --color=yes -v
+        run: python -m pytest tests -m 'slow or not slow' --color=yes -v

@@ -23,6 +23,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
+
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
 HARNESS = textwrap.dedent(
@@ -41,6 +45,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import QObject, QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -167,16 +172,16 @@ HARNESS = textwrap.dedent(
         if index == len(STEPS):
             print('RESULT ' + json.dumps(results), flush=True)
             # Let any screenshot grabs finish saving.
-            QTimer.singleShot(500, app.quit)
+            QTimer.singleShot(500 if shots_dir else 0, app.quit)
             return
         if STEPS[index] == 'measure':
             results.append(call('measure'))
             if shots_dir:
                 call('shoot', shots_dir, str(len(results)))
-            QTimer.singleShot(300, lambda: step(index + 1))
+            QTimer.singleShot(300 if shots_dir else 0, lambda: step(index + 1))
             return
         call('act', STEPS[index])
-        QTimer.singleShot(1500 if index == 0 else 500, lambda: step(index + 1))
+        settle(lambda: call('measure'), lambda _: step(index + 1))
 
     QTimer.singleShot(500, lambda: step(0))
     QTimer.singleShot(120000, lambda: (print('HARNESS: timed out'), os._exit(3)))
@@ -188,9 +193,7 @@ HARNESS = textwrap.dedent(
 def run_harness(tmp_path, shots_dir=None):
     script = tmp_path / 'publication_plot_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
     arguments = [sys.executable, str(script), str(APP), str(APP / 'Examples' / 'FilmContrasts' / 'project.json')]
     if shots_dir:
         arguments.append(str(shots_dir))

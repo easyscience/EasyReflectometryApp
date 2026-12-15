@@ -14,13 +14,16 @@ runs in a subprocess (as in test_qml_plot_transforms.py).
 """
 
 import json
-import os
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
 import pytest
+
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
 
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
@@ -39,6 +42,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import QObject, QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -123,11 +127,11 @@ HARNESS = textwrap.dedent(
             app.quit()
             return
         call('act', STEPS[index])
-        QTimer.singleShot(1500 if index == 0 else 500, lambda: measure(index))
+        settle(lambda: call('measure'), lambda drawn: record(index, drawn))
 
-    def measure(index):
+    def record(index, drawn):
         if index >= MEASURED_FROM:
-            results.append({'after': ' > '.join(STEPS[MEASURED_FROM:index + 1]), 'drawn': call('measure')})
+            results.append({'after': ' > '.join(STEPS[MEASURED_FROM:index + 1]), 'drawn': drawn})
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -142,9 +146,7 @@ def test_single_experiment_is_drawn_once_on_a_log_q_axis(tmp_path):
     pytest.importorskip('EasyApplication')
     script = tmp_path / 'analysis_log_q_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
 
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [sys.executable, str(script), str(APP), str(APP / 'Examples' / 'PolymerFilm' / 'project.json')],

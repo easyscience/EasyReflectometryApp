@@ -13,13 +13,16 @@ harness runs in a subprocess (as in test_qml_close_behaviour.py).
 """
 
 import json
-import os
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
 import pytest
+
+from tests.functional.qml_harness import harness_environment
+
+pytestmark = pytest.mark.slow
 
 APP = Path(__file__).resolve().parents[2] / 'src' / 'easyreflectometry_app'
 
@@ -38,6 +41,7 @@ HARNESS = textwrap.dedent(
     from PySide6.QtCore import QObject, QTimer, QUrl, qInstallMessageHandler
     from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
     from PySide6.QtWidgets import QApplication
+    from qml_harness import settle
 
     QML = """
     import QtQuick
@@ -148,11 +152,11 @@ HARNESS = textwrap.dedent(
         # The action runs to completion before the wait starts: the charts redraw synchronously,
         # and only their 75 ms axis reset is deferred.
         call('act', STEPS[index])
-        QTimer.singleShot(1500 if index == 0 else 500, lambda: measure(index))
+        settle(lambda: call('measure'), lambda views: record(index, views))
 
-    def measure(index):
+    def record(index, views):
         if index >= MEASURED_FROM:
-            results.append({'after': ' > '.join(STEPS[MEASURED_FROM:index + 1]), 'views': call('measure')})
+            results.append({'after': ' > '.join(STEPS[MEASURED_FROM:index + 1]), 'views': views})
         step(index + 1)
 
     QTimer.singleShot(500, lambda: step(0))
@@ -167,9 +171,7 @@ def test_multi_experiment_charts_keep_their_data_in_view_across_plot_transforms(
     pytest.importorskip('EasyApplication')
     script = tmp_path / 'plot_transforms_harness.py'
     script.write_text(HARNESS, encoding='utf-8')
-    environment = dict(os.environ)
-    environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    environment.setdefault('QT_QUICK_BACKEND', 'software')
+    environment = harness_environment()
 
     completed = subprocess.run(  # noqa: S603 - our own interpreter running our own script
         [sys.executable, str(script), str(APP), str(APP / 'Examples' / 'FilmContrasts' / 'project.json')],
