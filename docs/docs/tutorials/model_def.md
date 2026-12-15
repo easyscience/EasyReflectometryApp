@@ -204,6 +204,14 @@ For creating new models, the `Models selector` tab is used, and then for setting
 - **3**: Removing the specific assembly.
 - **4**: Adding more asseblies.
 
+The rows of the `Models selector` also choose which models the reflectivity and SLD
+charts draw. A click selects one model: it is the one the `Model editor` shows, and the
+only one drawn. **Ctrl+Click** adds a model to the charts or takes it out again, without
+changing the model being edited (marked by a bar and a bold name). The buttons above the
+table select every model, or go back to the edited one only. With several models
+selected, the **Show** column hides a model from the charts while keeping it selected,
+as on the Experiment page.
+
 ### Contrasts
 A *contrast* is the same sample measured under another scattering length density
 condition: the film in D2O and in H2O, or a monolayer with deuterated and with
