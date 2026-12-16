@@ -1,5 +1,11 @@
 # Unreleased
 
+- Installed in a folder that users cannot write to, such as
+  `C:\Program Files (x86)`, the app no longer hangs at the first calculation
+  with `refl1d`: loading the example *Magnetic iron film, polarized*, or
+  starting the tutorials *Magnetic layers* and *Polarised data*. The compiled
+  `refl1d` routines are now cached in the user's own cache folder instead of
+  the installation folder.
 - Installing over an earlier version: the installer no longer asks in a
   message box whether to remove it. On macOS that box could not be clicked,
   only Return worked, and Return chose **Yes**, which removed the earlier

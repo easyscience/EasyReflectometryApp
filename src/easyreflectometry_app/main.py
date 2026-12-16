@@ -16,6 +16,24 @@ from PySide6.QtGui import QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQml import qmlRegisterSingletonType
 
+
+def _user_cache_dir() -> Path:
+    if sys.platform == 'win32':
+        return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local')
+    if sys.platform == 'darwin':
+        return Path.home() / 'Library' / 'Caches'
+    return Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
+
+
+# Must be set before numba is first imported (by easyscience/refl1d, below; nothing above
+# imports it). The frozen app ships refl1d's sources, so numba would try to cache its compiled
+# kernels (`cache=True`) next to them in the install folder. When that folder is read-only
+# (e.g. C:\Program Files), Python's tempfile treats each "access denied" as a name clash and
+# retries ~2**31 times on Windows: the first refl1d calculation hangs. With NUMBA_CACHE_DIR
+# numba caches in a per-user folder instead.
+if getattr(sys, 'frozen', False):
+    os.environ.setdefault('NUMBA_CACHE_DIR', str(_user_cache_dir() / 'EasyReflectometryApp' / 'numba'))
+
 # Suppress matplotlib debug/verbose logging (especially font lookup spam)
 _logging.getLogger('matplotlib').setLevel(_logging.WARNING)
 _logging.getLogger('matplotlib.font_manager').setLevel(_logging.WARNING)
