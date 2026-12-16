@@ -1,5 +1,11 @@
 # Unreleased
 
+- With one experiment shown, the calculated curve of the `Analysis` chart is
+  that experiment's own: at its measured q and with the resolution it was
+  measured with, the curve the fit compares it to. Before, it was the model's
+  curve with the model's resolution, so a dataset with a measured resolution
+  could show a sharper line than the one fitted; with several experiments
+  shown, and in the residuals, the curve was already the right one.
 - Installing over an earlier version: the installer no longer asks in a
   message box whether to remove it. On macOS that box could not be clicked,
   only Return worked, and Return chose **Yes**, which removed the earlier

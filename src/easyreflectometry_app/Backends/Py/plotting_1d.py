@@ -115,7 +115,6 @@ class Plotting1d(QObject):
         self._experiments_logic = ExperimentsLogic(project_lib)
         self._currentLib1d = 'QtCharts'
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
 
         # Plot mode state
@@ -190,7 +189,6 @@ class Plotting1d(QObject):
 
     def reset_data(self):
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
         self._residual_range_cache = None
         self._spin_asymmetry_cache = {}
@@ -466,33 +464,6 @@ class Plotting1d(QObject):
             return self._sample_data_for_model(self._project_lib.current_model_index)
         except IndexError:
             return DataSet1D(name='Sample Data empty', x=np.empty(0), y=np.empty(0))
-
-    @property
-    def model_data(self) -> DataSet1D:
-        """The calculated curve of the current experiment's model, for the Analysis chart.
-
-        The experiment's own pairing, not the Sample page's current model: re-pairing the
-        experiment in the Data Explorer leaves the current model alone, and the chart drew
-        the old model's curve in the new model's colour. Empty for an unpaired experiment,
-        as for its residuals (see `_get_experiment_model_index`).
-        """
-        idx = self._current_experiment_model_index()
-        if idx in self._model_data and self._model_data[idx] is not None:
-            return self._model_data[idx]
-        data = None
-        if idx is not None:
-            try:
-                data = self._project_lib.model_data_for_model_at_index(idx)
-            except IndexError:
-                pass
-        if data is None:
-            data = DataSet1D(
-                name='Model Data empty',
-                x=np.empty(0),
-                y=np.empty(0),
-            )
-        self._model_data[idx] = data
-        return data
 
     def _current_experiment_model_index(self) -> int | None:
         """Index of the model the current experiment is paired with; None without one."""
@@ -1920,7 +1891,6 @@ class Plotting1d(QObject):
     def refreshSamplePage(self):
         # Clear cached data so it gets recalculated
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
         # The cross-sections follow every fitted parameter, exactly like the
         # curve they are drawn next to.
@@ -1936,7 +1906,6 @@ class Plotting1d(QObject):
         self.drawMeasuredOnExperimentChart()
 
     def refreshAnalysisPage(self):
-        self._model_data = {}
         self._invalidate_residual_range_cache()
         self._analysis_range_cache = None
         self.drawCalculatedAndMeasuredOnAnalysisChart()
@@ -2085,7 +2054,14 @@ class Plotting1d(QObject):
         nr_points = self._replace_measured_series('analysisPage')
         console.debug(IO.formatMsg('sub', 'Measured curve', f'{nr_points} points', 'on analysis page', 'replaced'))
 
-        nr_points = self._replace_series_points(series_calculated, self._xy(self._reflectivity_points(self.model_data)))
+        # The same values as the overlays, the residuals and the ranges: the dataset's own q
+        # and resolution, which are what the fit compares it to.
+        calculated = [
+            point
+            for point in self.getAnalysisDataPoints(self._project_lib.current_experiment_index)
+            if point['hasCalculated']
+        ]
+        nr_points = self._replace_series_points(series_calculated, self._xy(calculated, 'calculated'))
         console.debug(IO.formatMsg('sub', 'Calculated curve', f'{nr_points} points', 'on analysis page', 'replaced'))
 
     # ------------------------------------------------------------------
