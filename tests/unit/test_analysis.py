@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
 
 from easyreflectometry_app.Backends.Py import analysis as analysis_module
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import MAX_DRAWN
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
 from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
@@ -721,6 +722,33 @@ def test_reset_selects_every_experiment_and_keeps_the_current_one(monkeypatch, q
     assert analysis.reset_selected_experiments() is True
     assert analysis.selectedExperimentIndices == [0, 1, 2]
     assert project._current_experiment_index == 1
+
+
+def test_an_imported_experiment_is_shown_alone_when_the_charts_cannot_draw_them_all(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, MAX_DRAWN + 2)
+    analysis._selection._current = lambda: project.current_experiment_index
+
+    analysis.showImportedExperiment(MAX_DRAWN + 1)
+
+    assert analysis.selectedExperimentIndices == [MAX_DRAWN + 1]
+    assert analysis.drawnExperimentIndices == [MAX_DRAWN + 1]
+    assert [bool(color) for color in analysis.experimentColors] == [False] * (MAX_DRAWN + 1) + [True]
+
+
+def test_a_fit_tick_changes_the_fit_scope_and_leaves_the_charts_alone(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    emitted = []
+    for name in ('experimentsChanged', 'externalExperimentChanged', 'fitScopeChanged', 'parametersChanged'):
+        getattr(analysis, name).connect(lambda name=name: emitted.append(name))
+
+    analysis.setExperimentIncludedInFit(1, False)
+
+    assert analysis.experimentsIncludedInFit == [True, False, True]
+    # No experimentsChanged: that one redraws every chart. parametersChanged marks the project changed.
+    assert emitted == ['fitScopeChanged', 'parametersChanged']
+
+    analysis.setExperimentIncludedInFit(1, False)  # unchanged
+    assert emitted == ['fitScopeChanged', 'parametersChanged']
 
 
 def test_an_imported_experiment_is_current_and_shown_with_the_rest(monkeypatch, qcore_application):

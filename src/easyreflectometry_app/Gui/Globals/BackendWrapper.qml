@@ -486,6 +486,11 @@ QtObject {
     function analysisSetExperimentIncludedInFit(index, included) { activeBackend.analysis.setExperimentIncludedInFit(index, included) }
     // Per experiment: whether the charts draw it while several experiments are selected
     readonly property var analysisExperimentsShown: activeBackend.analysis.experimentsShown ?? []
+    // The selected experiments the charts draw: a limited number, less the hidden ones
+    readonly property var analysisDrawnExperimentIndices: activeBackend.analysis.drawnExperimentIndices ?? []
+    readonly property var analysisExperimentColors: activeBackend.analysis.experimentColors ?? []
+    // The colour of an experiment on the charts and in the Data Explorer; none while it is not drawn
+    function analysisExperimentColor(index) { return analysisExperimentColors[index] || 'transparent' }
     // The model the Analysis volume fraction tab shows (-1: no selected experiment is shown)
     readonly property int analysisVolumeFractionModelIndex: activeBackend.analysis.volumeFractionModelIndex ?? 0
     function analysisSetExperimentShown(index, shown) { activeBackend.analysis.setExperimentShown(index, shown) }
@@ -988,6 +993,23 @@ QtObject {
         } catch (e) {
             console.warn("plottingGetAnalysisDataPoints failed:", e)
             return []
+        }
+    }
+    // One call fills a whole series; an append() loop crosses to C++ and re-signals per point.
+    function plottingFillAnalysisSeries(seriesSet) {
+        try {
+            activeBackend.plotting.fillAnalysisSeries(seriesSet.measuredSerie, seriesSet.errorUpperSerie,
+                                                      seriesSet.errorLowerSerie, seriesSet.calculatedSerie,
+                                                      seriesSet.expIndex, seriesSet.channel, seriesSet.offset)
+        } catch (e) {
+            console.warn("plottingFillAnalysisSeries failed:", e)
+        }
+    }
+    function plottingFillResidualSeries(series, index, channel) {
+        try {
+            activeBackend.plotting.fillResidualSeries(series, index, channel || "")
+        } catch (e) {
+            console.warn("plottingFillResidualSeries failed:", e)
         }
     }
     function plottingGetResidualDataPoints(index, channel) {

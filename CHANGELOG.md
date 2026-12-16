@@ -1,5 +1,26 @@
 # Unreleased
 
+- Projects with many experiments stay responsive
+  (see `MANY_EXPERIMENTS_DESIGN.md`, stage 2):
+  - **Import experiment data** adds all the selected files in one step and
+    redraws the charts once, where each file used to redraw everything
+    loaded so far. Files that cannot be read are reported together, and a
+    comma in a file name no longer splits it in two.
+  - Every imported file becomes an experiment of the **current model**,
+    which the file dialog names in its title. Before, the first files went
+    to the first models in turn and the rest to the first model. Use the
+    model column of the Data Explorer to move an experiment to another
+    model.
+  - The charts draw at most 10 of the selected experiments, each in its own
+    colour; before, colours repeated from the eleventh on. More can be
+    selected: the Data Explorer says how many are plotted, selected and
+    in the fit, and a row's name is coloured only while the charts draw it.
+    The SLD chart shows the models of the experiments drawn.
+  - With more than 10 experiments, importing data or opening a project
+    shows the current experiment alone, not all of them.
+  - Ticking **Fit** for an experiment no longer redraws the charts.
+  - The `Analysis` and residuals charts calculate each experiment's curve
+    once per refresh, not once per chart, and fill their series in one step.
 - With one experiment shown, the calculated curve of the `Analysis` chart is
   that experiment's own: at its measured q and with the resolution it was
   measured with, the curve the fit compares it to. Before, it was the model's

@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject
 
 from easyreflectometry_app.Backends.Py.logic.experiment_data import concatenated_experiment_data
 from easyreflectometry_app.Backends.Py.logic.experiment_data import individual_experiment_data_list
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 from easyreflectometry_app.Backends.Py.logic.experiments import experiment_channel_values
 from easyreflectometry_app.Backends.Py.logic.experiments import flatten_polarized
 from easyreflectometry_app.Backends.Py.logic.project import Project as ProjectLogic
@@ -528,8 +529,7 @@ class TestMultiExperimentChannelExpansion:
         return individual_experiment_data_list(
             project,
             ['polarized', 'plain'],
-            [0, 1],
-            frozenset(visible_channels or {'pp', 'mm'}),
+            ExperimentSelection([0, 1], visible_channels or {'pp', 'mm'}),
             expand_channels=expand_channels,
         )
 
@@ -588,6 +588,6 @@ class TestProjectLogicPolarized:
         logic = ProjectLogic.__new__(ProjectLogic)
         logic._project_lib = lib
         # 0.3 is the largest q over all channels (mm); q_max should follow it.
-        changed = logic._sync_q_max_with_loaded_experiments()
+        changed = logic.sync_q_max_with_loaded_experiments()
         assert changed is True
         assert lib.q_max >= 0.3

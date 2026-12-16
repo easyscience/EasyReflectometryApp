@@ -106,6 +106,9 @@ class Analysis(QObject):
     # Emitted with the reason when a calculator cannot be selected.
     calculatorChangeRejected = Signal(str)
     experimentsChanged = Signal()
+    # Which experiments the fit uses may have changed. A Fit tick emits only this, as it
+    # changes no curve; experimentsChanged emits it too.
+    fitScopeChanged = Signal()
     parametersChanged = Signal()
     parametersIndexChanged = Signal()
     fittingChanged = Signal()
@@ -160,6 +163,7 @@ class Analysis(QObject):
         self.stopFit.connect(self._onStopFit)
         # Start, stop, finish and failure change the progress as well.
         self.fittingChanged.connect(self.fitProgressChanged)
+        self.experimentsChanged.connect(self.fitScopeChanged)
         # A minimizer switch changes the inequality-constraint notices.
         self.minimizerChanged.connect(self.inequalityContextChanged)
         # The selected experiments, shared with Plotting1d.
@@ -1218,15 +1222,21 @@ class Analysis(QObject):
         """Per experiment, the index of its model (-1 when it has none)."""
         return self._experiments_logic.model_indices()
 
-    @Property('QVariantList', notify=experimentsChanged)
+    @Property('QVariantList', notify=fitScopeChanged)
     def experimentsIncludedInFit(self) -> List[bool]:
         return self._experiments_logic.included_in_fit()
 
     @Slot(int, bool)
     def setExperimentIncludedInFit(self, index: int, included: bool) -> None:
+        """Take the experiment in row `index` into the fit, or out of it.
+
+        This changes no curve, so `experimentsChanged` is not emitted: the charts are not
+        redrawn and no model is calculated. `parametersChanged` marks the project as
+        changed and updates the notices about the parameters the fit varies.
+        """
         if self._experiments_logic.set_included_in_fit(index, included):
-            self.experimentsChanged.emit()
-            self.externalExperimentChanged.emit()
+            self.fitScopeChanged.emit()
+            self.parametersChanged.emit()
 
     @Property('QVariantList', notify=experimentsChanged)
     def experimentsShown(self) -> List[bool]:
@@ -1317,23 +1327,32 @@ class Analysis(QObject):
         """Return the list of selected experiment indices."""
         return self._selection.indices
 
+    @Property('QVariantList', notify=experimentsChanged)
+    def drawnExperimentIndices(self) -> List[int]:
+        """The selected experiments the charts draw: at most `MAX_DRAWN`, less the hidden ones."""
+        return self._selection.drawn_indices
+
+    @Property('QVariantList', notify=experimentsChanged)
+    def experimentColors(self) -> List[str]:
+        """Per experiment, its colour on the charts ('' when it has no place on them)."""
+        return [self._selection.color(index) for index in range(len(self._experiments_logic.available()))]
+
     @Slot(int)
     def showImportedExperiment(self, index: int) -> None:
-        """Select every experiment, the one just imported at `index` the current one.
+        """Show the experiments just imported, the one at `index` the current one.
 
-        All the data are shown by default; without this an imported experiment was only
-        added to the list while the charts stayed on the previous selection.
+        Every experiment is selected while they all have a place on the charts, the current
+        one alone otherwise (`ExperimentSelection.select_default`). The experiment list
+        changed, so it is announced whether or not the selection did.
         """
         count = len(self._experiments_logic.available())
-        changed = self._selection.select_all(count)
         if 0 <= index < count:
-            changed = self._experiments_logic.set_current_index(index) or changed
+            self._experiments_logic.set_current_index(index)
             self._project_lib.current_experiment_index = index
-        elif changed:
+        if self._selection.select_default(count) and not 0 <= index < count:
             self._sync_current_experiment_to_selection()
-        if changed:
-            self.experimentsChanged.emit()
-            self.externalExperimentChanged.emit()
+        self.experimentsChanged.emit()
+        self.externalExperimentChanged.emit()
 
     @Slot('QVariantList')
     def setSelectedExperimentIndices(self, indices: List[int]) -> None:
@@ -1361,9 +1380,9 @@ class Analysis(QObject):
         return changed
 
     def reset_selected_experiments(self) -> bool:
-        """Select every experiment, after a project was loaded, created or reset: all the data
-        are shown by default. The current experiment stays the project's own. Returns whether
-        the selection changed; the caller notifies."""
+        """The default selection (`ExperimentSelection.select_default`), after a project was
+        loaded, created or reset. The current experiment stays the project's own. Returns
+        whether the selection changed; the caller notifies."""
         return self._selection.reset(len(self._experiments_logic.available()))
 
     def _sync_current_experiment_to_selection(self) -> None:

@@ -105,11 +105,12 @@ EaElements.GroupBox {
                 enabled: selectedExperimentIndices.length > 1
             }
             
-            // Status indicator
+            // The charts draw a limited number of experiments, the fit uses the ticked ones
             EaElements.Label {
-                text: selectedExperimentIndices.length > 1 ? 
-                      qsTr("Selected: %1").arg(selectedExperimentIndices.map(i => i + 1).join(", ")) :
-                      ""
+                text: qsTr("%1 plotted · %2 selected · %3 in fit")
+                      .arg(Globals.BackendWrapper.analysisDrawnExperimentIndices.length)
+                      .arg(selectedExperimentIndices.length)
+                      .arg(Globals.BackendWrapper.analysisExperimentsIncludedInFit.filter(Boolean).length)
                 font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.7
                 color: EaStyle.Colors.themeAccent
                 anchors.verticalCenter: parent.verticalCenter
@@ -263,8 +264,8 @@ EaElements.GroupBox {
                     text: index > -1 ? Globals.BackendWrapper.analysisExperimentsAvailable[index] : ""
                     onEditingFinished: Globals.BackendWrapper.analysisSetExperimentNameAtIndex(index, text)
 
-                    // Always show each experiment in its distinct palette color
-                    color: Globals.Variables.experimentColor(index)
+                    // The experiment's line colour on the chart, while the chart draws it
+                    color: Globals.BackendWrapper.analysisExperimentColors[index] || EaStyle.Colors.themeForeground
                     font.bold: true
                 }
 

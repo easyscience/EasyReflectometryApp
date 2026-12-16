@@ -504,15 +504,8 @@ class FakeProject:
     def load_experiment_for_model_at_index(self, path, index):
         self.calls.append(('load_experiment_for_model_at_index', path, index))
 
-    def load_new_experiment(self, path):
-        self.calls.append(('load_new_experiment', path))
-
-    def count_datasets_in_file(self, path):
-        self.calls.append(('count_datasets_in_file', path))
-        return 3
-
-    def load_all_experiments_from_file(self, path):
-        self.calls.append(('load_all_experiments_from_file', path))
+    def load_all_experiments_from_file(self, path, model_index=None):
+        self.calls.append(('load_all_experiments_from_file', path, model_index))
         return 2
 
     def set_sample_from_orso(self, sample):

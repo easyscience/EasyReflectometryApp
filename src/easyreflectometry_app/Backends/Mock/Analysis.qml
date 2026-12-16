@@ -14,6 +14,9 @@ QtObject {
     // Polarization badge / channel count columns of the experiment lists
     readonly property var experimentsPolarized: [false, false, false]
     readonly property var experimentsChannelCount: [0, 0, 0]
+    // The charts draw a limited number of the selected experiments, each in its own colour
+    readonly property var drawnExperimentIndices: [0, 1, 2]
+    readonly property var experimentColors: ['#7BA6C4', '#E8B889', '#8DBF8D']
 
     // Minimizer
     readonly property double minimizerTolerance: 1.0

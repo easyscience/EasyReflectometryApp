@@ -237,7 +237,7 @@ def test_analysis_curve_and_reference_lines_follow_the_experiments_model(qcore_a
 
     # Unpaired: no curve and no line, rather than another model's
     project._exp[0].model = None
-    plotting.drawCalculatedAndMeasuredOnAnalysisChart()
+    plotting.refreshAnalysisPage()  # what a re-pairing ends in: the kept curves are dropped
     assert calculated.points == []
     assert plotting.getBackgroundDataForAnalysis() == []
 
@@ -397,6 +397,7 @@ def _make_plotting_stub(project, rq4=False):
     p._bkg_shown = False
     p._sample_data = {}
     p._sld_data = {}
+    p._analysis_curves = {}
     p._residual_range_cache = None
     p._chartRefs = {'QtCharts': {'samplePage': {}, 'experimentPage': {}, 'analysisPage': {}}}
     return p

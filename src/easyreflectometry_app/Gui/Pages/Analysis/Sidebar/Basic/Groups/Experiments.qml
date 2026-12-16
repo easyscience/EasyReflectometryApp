@@ -94,21 +94,15 @@ EaElements.GroupBox {
                 onClicked: selectSingleExperiment(0)
             }
 
+            // The charts draw a limited number of experiments, the fit uses the ticked ones
             EaElements.Label {
-                visible: selectedExperimentIndices.length > 1 &&
-                         selectedExperimentIndices.length < Globals.BackendWrapper.analysisExperimentsAvailable.length
-                text: qsTr("Selected: %1").arg(selectedExperimentIndices.map(i => i + 1).join(", "))
+                visible: selectedExperimentIndices.length > 1
+                text: qsTr("%1 plotted · %2 selected · %3 in fit")
+                      .arg(Globals.BackendWrapper.analysisDrawnExperimentIndices.length)
+                      .arg(selectedExperimentIndices.length)
+                      .arg(Globals.BackendWrapper.analysisExperimentsIncludedInFit.filter(Boolean).length)
                 font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.7
                 color: EaStyle.Colors.themeAccent
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            EaElements.Label {
-                visible: selectedExperimentIndices.length > 1 &&
-                         selectedExperimentIndices.length === Globals.BackendWrapper.analysisExperimentsAvailable.length
-                text: qsTr("All experiments selected")
-                font.pixelSize: EaStyle.Sizes.fontPixelSize * 0.7
-                color: EaStyle.Colors.themeForegroundHovered
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -229,8 +223,8 @@ EaElements.GroupBox {
                         text: index > -1 ? Globals.BackendWrapper.analysisExperimentsAvailable[index] : ""
                         onEditingFinished: Globals.BackendWrapper.analysisSetExperimentNameAtIndex(index, text)
 
-                        // Match experiment line color on the chart
-                        color: Globals.Variables.experimentColor(index)
+                        // The experiment's line colour on the chart, while the chart draws it
+                        color: Globals.BackendWrapper.analysisExperimentColors[index] || EaStyle.Colors.themeForeground
                         font.bold: true
                     }
 
