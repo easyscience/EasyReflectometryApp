@@ -14,6 +14,13 @@
   **Remove the earlier version** (and install in its place) and **install
   into a separate folder** (named after the new version). A failed removal
   is reported on the page, and can be tried again.
+- The MaintenanceTool opens with **Remove all components** selected, and
+  **Add or remove components** and **Update components** are disabled. The
+  app has a single component and no online repository, so those two could
+  only fail, for example with "Cannot initialize cache: Cannot create lock
+  file" (reflectometry-lib#491). New versions are installed with the
+  installer, as before. This applies to installations made with this version
+  onwards.
 - With one experiment shown, the `Analysis` chart (and **Reset axes**) spans
   the measured data and the calculated curve at their q, as it already did
   with several. Before, it spanned the model's curve on its whole q range:

@@ -107,14 +107,6 @@ def localRepositoryDir():
     return os.path.join(f'{CONFIG.app_name}{repository_dir_suffix}', CONFIG.setup_os)
 
 
-def onlineRepositoryUrl():
-    host = CONFIG['ci']['app']['setup']['ftp']['host']
-    prefix = CONFIG['ci']['app']['setup']['ftp']['prefix']
-    repo_subdir = CONFIG['ci']['app']['setup']['ftp']['repo_subdir']
-    # return f'https://{prefix}.{host}/{repo_subdir}/{CONFIG.setup_os}'
-    return f'ftp://u652432322.repo:EasyReflectometry123@download.easyreflectometry.org/{CONFIG.setup_os}'
-
-
 def installerConfigXml():
     try:
         message = f'create {CONFIG["ci"]["app"]["setup"]["build"]["config_xml"]} content'
@@ -144,16 +136,15 @@ def installerConfigXml():
                     'TargetDir': CONFIG.installation_dir_for_qtifw,
                     #'CreateLocalRepository': 'true',
                     #'SaveDefaultRepositories': 'false',
-                    #'RepositorySettingsPageVisible': 'false',
-                    'RemoteRepositories': {
-                        'Repository': [
-                            {
-                                'Url': onlineRepositoryUrl(),
-                                'DisplayName': f'{CONFIG.app_name} {CONFIG.setup_os}_{CONFIG.setup_arch} repository',
-                                'Enabled': 1,
-                            }
-                        ]
-                    },
+                    # No online repository (issue reflectometry-lib#491). The installer
+                    # is offline-only and CI never publishes a repository, so the
+                    # MaintenanceTool's "Add or remove components" and "Update
+                    # components" could only fail (e.g. "Cannot initialize cache").
+                    # With no repository, QtIFW disables both options and selects
+                    # "Remove all components" (IntroductionPage::initializePage).
+                    # The repository settings page is hidden so that one cannot be
+                    # added back by hand.
+                    'RepositorySettingsPageVisible': 'false',
                     'MaintenanceToolName': maintenance_tool_name,
                     'AllowNonAsciiCharacters': 'true',
                     'AllowSpaceInPath': 'true',
