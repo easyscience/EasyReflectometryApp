@@ -1,5 +1,27 @@
 # Unreleased
 
+- The Data Explorer handles many experiments (see
+  `MANY_EXPERIMENTS_DESIGN.md`, stage 3). It is the same table on the
+  `Experiment` and `Analysis` pages:
+  - With more than 10 experiments, a field above the table filters them by
+    name. The filter changes what is listed, not what is selected, and both
+    pages share it.
+  - **Shift+Click** selects the listed rows from the one clicked last to the
+    one clicked; **Select all** selects the listed rows.
+  - With several experiments selected, buttons above the table act on all
+    of them and say how many: **Include N in fit** and **Exclude N** on
+    the `Analysis` page, **Delete N…** (after a confirmation that names
+    them) on the `Experiment` page, and **Set model for N** on both. A
+    click in one row's Fit or Model cell still changes that row only.
+  - **Clear selection** goes back to the current experiment, where it used
+    to go to the first one.
+  - The `Experiment` page's table shows 10 rows before it scrolls.
+- The fit results dialog lists the fitted datasets in a list that scrolls
+  after 8 rows, the worst fitted (largest chi2 per point) first unless the
+  box above it is unticked. A click on a dataset shows it on the charts.
+- The publication plot of the `Summary` page draws the first 10 experiments
+  and says so in its title when there are more; before, it stacked all of
+  them a decade apart.
 - Projects with many experiments stay responsive
   (see `MANY_EXPERIMENTS_DESIGN.md`, stage 2):
   - **Import experiment data** adds all the selected files in one step and

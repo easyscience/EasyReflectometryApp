@@ -11,6 +11,7 @@ MagnetizationAngleSlider MagnetizationAngleSlider.qml
 MagnetizationArrow MagnetizationArrow.qml
 ExperimentModelComboBox ExperimentModelComboBox.qml
 ExperimentShownCheckBox ExperimentShownCheckBox.qml
+ExperimentsTable ExperimentsTable.qml
 ModelShownCheckBox ModelShownCheckBox.qml
 FitProgressBar FitProgressBar.qml
 MagneticProfileControl MagneticProfileControl.qml

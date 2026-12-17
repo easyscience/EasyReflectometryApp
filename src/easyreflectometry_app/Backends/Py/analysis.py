@@ -11,12 +11,14 @@ from easyreflectometry import Project as ProjectLib
 from PySide6.QtCore import Property
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtCore import QObject
+from PySide6.QtCore import QSortFilterProxyModel
 from PySide6.QtCore import Qt
 from PySide6.QtCore import QThread
 from PySide6.QtCore import QUrl
 from PySide6.QtCore import Signal
 from PySide6.QtCore import Slot
 
+from .experiments_model import ExperimentsModel
 from .logic.bayesian import VALID_INITIALIZERS
 from .logic.bayesian import Bayesian as BayesianLogic
 from .logic.calculators import Calculators as CalculatorsLogic
@@ -164,12 +166,21 @@ class Analysis(QObject):
         # Start, stop, finish and failure change the progress as well.
         self.fittingChanged.connect(self.fitProgressChanged)
         self.experimentsChanged.connect(self.fitScopeChanged)
+        # The rows of the Data Explorer, and the same rows filtered by name for its table.
+        # fitScopeChanged covers experimentsChanged (above), so every change reaches them.
+        self._experiments_model = ExperimentsModel(self._experiment_rows, parent=self)
+        self._experiments_table_model = QSortFilterProxyModel(self)
+        self._experiments_table_model.setSourceModel(self._experiments_model)
+        self._experiments_table_model.setFilterRole(self._experiments_model.role('name'))
+        self._experiments_table_model.setFilterCaseSensitivity(Qt.CaseInsensitive)
+        self.fitScopeChanged.connect(self._experiments_model.refresh)
         # A minimizer switch changes the inequality-constraint notices.
         self.minimizerChanged.connect(self.inequalityContextChanged)
         # The selected experiments, shared with Plotting1d.
         self._selection = selection if selection is not None else ExperimentSelection()
         # Every experiment by default: all the data on the charts
         self._selection.select_all(len(self._experiments_logic.available()))
+        self._experiments_model.refresh()
         # A running worker must stop before the app destroys it, or Qt aborts.
         app = QCoreApplication.instance()
         if app is not None:
@@ -1186,6 +1197,38 @@ class Analysis(QObject):
 
     ########################
     ## Experiments
+    @Property(QObject, constant=True)
+    def experimentsTableModel(self) -> QSortFilterProxyModel:
+        """The rows of the Data Explorer (`ExperimentsModel.ROLES`), filtered by name.
+
+        `setFilterFixedString` sets the filter. A row's `row` role is the experiment's
+        index, which every slot here takes: the position in a filtered table differs.
+        """
+        return self._experiments_table_model
+
+    def _experiment_rows(self) -> List[dict]:
+        selected = set(self._selection.indices)
+        rows = zip(
+            ordered_experiments(self._project_lib),
+            self._experiments_logic.available(),
+            self._experiments_logic.model_indices(),
+            self._experiments_logic.channel_counts(),
+        )
+        return [
+            {
+                'row': row,
+                'name': name,
+                'modelIndex': model_index,
+                'modelColor': experiment.model.color if experiment.model is not None else NO_MODEL_COLOR,
+                'includedInFit': experiment.include_in_fit,
+                'channelCount': channel_count,
+                'selected': row in selected,
+                'shown': self._selection.is_shown(row),
+                'color': self._selection.color(row),
+            }
+            for row, (experiment, name, model_index, channel_count) in enumerate(rows)
+        ]
+
     @Property('QVariantList', notify=experimentsChanged)
     def experimentsAvailable(self) -> List[str]:
         return self._experiments_logic.available()
@@ -1234,14 +1277,7 @@ class Analysis(QObject):
         redrawn and no model is calculated. `parametersChanged` marks the project as
         changed and updates the notices about the parameters the fit varies.
         """
-        if self._experiments_logic.set_included_in_fit(index, included):
-            self.fitScopeChanged.emit()
-            self.parametersChanged.emit()
-
-    @Property('QVariantList', notify=experimentsChanged)
-    def experimentsShown(self) -> List[bool]:
-        """Per experiment, whether the charts draw it when several experiments are selected."""
-        return [self._selection.is_shown(index) for index in range(len(self._experiments_logic.available()))]
+        self.setExperimentsIncludedInFit([index], included)
 
     @Slot(int, bool)
     def setExperimentShown(self, index: int, shown: bool) -> None:
@@ -1289,12 +1325,6 @@ class Analysis(QObject):
         return model if model >= 0 else self._project_lib.current_model_index
 
     @Property('QVariantList', notify=experimentsChanged)
-    def modelNamesForExperiment(self) -> list:
-        """Per experiment, its model's name ('' when it has none)."""
-        experiments = ordered_experiments(self._project_lib)
-        return [experiment.model.name if experiment.model is not None else '' for experiment in experiments]
-
-    @Property('QVariantList', notify=experimentsChanged)
     def modelColorsForExperiment(self) -> list:
         """Per experiment, its model's colour (grey when it has none)."""
         experiments = ordered_experiments(self._project_lib)
@@ -1305,10 +1335,50 @@ class Analysis(QObject):
         """
         Remove the experiment at the given index.
         """
-        if 0 <= index < len(self._experiments_logic.available()):
-            self.follow_rekeyed_experiments(self._experiments_logic.remove_experiment(index))
-        else:
-            logger.warning('Experiment index %s is out of range.', index)
+        self.removeExperiments([index])
+
+    ########################
+    ## Actions on several experiments at once. Each takes the experiments' indices and
+    ## announces the change once.
+
+    def _valid_indices(self, indices) -> List[int]:
+        count = len(self._experiments_logic.available())
+        return sorted({int(index) for index in indices if 0 <= int(index) < count})
+
+    @Slot('QVariantList')
+    def removeExperiments(self, indices) -> None:
+        """Remove the experiments at `indices`; the selection follows the ones left."""
+        valid = self._valid_indices(indices)
+        if not valid:
+            logger.warning('No experiment to remove at %s.', list(indices))
+            return
+        selection_changed = False
+        # From the last one: a removal renumbers the experiments after it.
+        for index in reversed(valid):
+            keys = self._experiments_logic.remove_experiment(index)
+            selection_changed |= self._selection.remap(keys, len(self._experiments_logic.available()))
+        if selection_changed:
+            self._sync_current_experiment_to_selection()
+        self.experimentsChanged.emit()
+        self.externalExperimentChanged.emit()
+
+    @Slot('QVariantList', bool)
+    def setExperimentsIncludedInFit(self, indices, included: bool) -> None:
+        """Take the experiments at `indices` into the fit, or out of it; see `setExperimentIncludedInFit`."""
+        changed = [self._experiments_logic.set_included_in_fit(index, included) for index in self._valid_indices(indices)]
+        if any(changed):
+            self.fitScopeChanged.emit()
+            self.parametersChanged.emit()
+
+    @Slot('QVariantList', int)
+    def setModelOnExperiments(self, indices, model_index: int) -> None:
+        """Bind the experiments at `indices` to the model at `model_index`."""
+        changed = [
+            self._experiments_logic.set_model_on_experiment(index, model_index) for index in self._valid_indices(indices)
+        ]
+        if any(changed):
+            self.experimentsChanged.emit()
+            self.externalExperimentChanged.emit()
 
     ########################
     ## Multi-experiment selection support
@@ -1357,7 +1427,9 @@ class Analysis(QObject):
     @Slot('QVariantList')
     def setSelectedExperimentIndices(self, indices: List[int]) -> None:
         """Set multiple selected experiment indices."""
-        if self._selection.set_indices(list(indices), len(self._experiments_logic.available())):
+        # QML numbers can arrive as floats, which index no list
+        indices = [int(index) for index in indices]
+        if self._selection.set_indices(indices, len(self._experiments_logic.available())):
             self._sync_current_experiment_to_selection()
             self.experimentsChanged.emit()
             self.externalExperimentChanged.emit()

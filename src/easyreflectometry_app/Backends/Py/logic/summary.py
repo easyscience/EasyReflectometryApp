@@ -12,6 +12,7 @@ from easyreflectometry.summary import Summary as SummaryLib
 
 from ..home import PYPROJECT
 from .data_export import export_data
+from .experiment_selection import MAX_DRAWN
 from .experiments import CHANNEL_COLORS
 from .experiments import ordered_experiment_items
 from .material_colors import sample_colors
@@ -203,7 +204,10 @@ class Summary:
 
         experiments = ordered_experiment_items(self._project_lib)
         if experiments:
-            self._plot_experiments(ax_reflectivity, experiments)
+            # As many as the charts draw: more curves, each a decade above the last, cannot be read.
+            self._plot_experiments(ax_reflectivity, experiments[:MAX_DRAWN])
+            if len(experiments) > MAX_DRAWN:
+                ax_reflectivity.set_title(f'First {MAX_DRAWN} of {len(experiments)} experiments', fontsize='small')
         else:
             self._plot_sample_curves(ax_reflectivity)
         self._plot_sld_profiles(ax_sld)

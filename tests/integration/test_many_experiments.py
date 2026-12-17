@@ -10,8 +10,11 @@ import pytest
 from easyscience import global_object
 from PySide6.QtCharts import QLineSeries
 
+from easyreflectometry_app.Backends.Py.logic import summary as summary_module
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import MAX_DRAWN
 from easyreflectometry_app.Backends.Py.py_backend import PyBackend
+from tests.unit.test_logic_summary import FakeGridSpecModule
+from tests.unit.test_logic_summary import FakePyplot
 
 FILES = MAX_DRAWN + 2
 
@@ -121,3 +124,48 @@ def test_a_series_is_filled_in_one_call_with_the_values_the_points_slot_gives(ba
     np.testing.assert_allclose(
         [point.y() for point in residual.points()], [point['y'] for point in plotting.getResidualDataPoints(1)]
     )
+
+
+def test_actions_on_several_rows_survive_save_and_reopen(backend, urls, tmp_path):
+    backend._experiment.load(urls)
+    analysis, project = backend.analysis, backend._project_lib
+    names = analysis.experimentsAvailable
+
+    analysis.setModelOnExperiments([2, 5], 0)  # nonadjacent rows, as a filter and Ctrl+Click give
+    analysis.setExperimentsIncludedInFit([3, 7], False)
+    analysis.removeExperiments([0, 4])
+
+    left = [name for row, name in enumerate(names) if row not in (0, 4)]
+    assert analysis.experimentsAvailable == left
+    # Rows 2, 5 and 3, 7 are now 1, 3 and 2, 5
+    expected_models = [0 if row in (1, 3) else 1 for row in range(len(left))]
+    expected_fit = [row not in (2, 5) for row in range(len(left))]
+    assert analysis.experimentsModelIndices == expected_models
+    assert analysis.experimentsIncludedInFit == expected_fit
+
+    project.set_path_project_parent(tmp_path)
+    project.save_as_json(overwrite=True)
+    global_object.registry.clear()
+    reopened = PyBackend()
+    reopened._project_lib.load_from_json(project.path_json)
+    reopened.analysis.experimentsChanged.emit()
+
+    assert reopened.analysis.experimentsAvailable == left
+    assert reopened.analysis.experimentsModelIndices == expected_models
+    assert reopened.analysis.experimentsIncludedInFit == expected_fit
+
+
+def test_the_publication_plot_draws_as_many_experiments_as_the_charts(backend, urls, monkeypatch):
+    backend._experiment.load(urls)
+    logic = summary_module.Summary(backend._project_lib)
+    plotted = []
+    monkeypatch.setattr(logic, '_plot_dataset', lambda ax, model, name, *rest: plotted.append(name))
+    # Real matplotlib next to a QCoreApplication crashes the test process; the
+    # summary tests' fakes record the calls instead.
+    monkeypatch.setattr(logic, '_plt', lambda: FakePyplot())
+    monkeypatch.setattr(logic, '_gridspec', lambda: FakeGridSpecModule)
+
+    figure = logic.make_plot(10.0, 8.0)
+
+    assert plotted == backend.analysis.experimentsAvailable[:MAX_DRAWN]
+    assert figure.axes[0].labels['title'] == f'First {MAX_DRAWN} of {FILES} experiments'

@@ -42,6 +42,9 @@ QtObject {
     property real sldZMin: NaN
     property real sldZMax: NaN
 
+    // The Data Explorer's name filter, shared by the Experiment and Analysis pages
+    property string experimentsFilter: ""
+
     function lineStyleSymbol(style) {
         switch (style) {
         case Qt.DotLine:        return '\u22c5 \u22c5 \u22c5'
