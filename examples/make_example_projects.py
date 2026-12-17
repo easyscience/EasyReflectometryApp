@@ -281,11 +281,12 @@ def film_contrasts() -> Project:
     free(film_layer.thickness, 50, 120)
     free(film.sld, -0.5, 4)
     free(film_layer.roughness, 1, 10)
-    # Backgrounds stay fixed at their known values: freeing all three lets the fit wander into
-    # a local minimum (see examples/datasets/README.md, dataset 5).
+    # Backgrounds stay fixed at their known values, as in the tutorial.
     for model, background in zip(project.models, (2e-7, 5e-6, 1e-6)):
         model.background.value = background
-        free(model.scale, 0.5, 1.5)
+    # Only D2O has a critical edge, which fixes the scale; H2O and CMSi keep theirs at 1, as
+    # normalised in data reduction (reflectometry-lib#494).
+    free(reference.scale, 0.5, 1.5)
     return project
 
 

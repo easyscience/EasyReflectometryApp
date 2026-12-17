@@ -135,8 +135,12 @@ first one, the D2O stack.
 | dataset (`data_set`) | water (SLD) | scale | background |
 |---|---|---|---|
 | `1_D2O` (reference) | D2O (6.36) | 1.00 | 2e-7 |
-| `2_H2O` | H2O (−0.56) | 0.95 | 5e-6 |
+| `2_H2O` | H2O (−0.56) | 1.00 | 5e-6 |
 | `3_CMSi` | CMSi, water contrast-matched to Si (2.07) | 1.00 | 1e-6 |
+
+The scales are equal, as after data reduction. Only D2O has a critical edge (its SLD is
+above that of Si), so only the D2O data can fix a scale: fit that one and keep the H2O
+and CMSi scales at 1, or tie them to it.
 
 **Demo script**
 1. *Sample* › **Load sample from file** with `film_contrasts.ort`. This builds
@@ -155,19 +159,19 @@ first one, the D2O stack.
    (D2O, H2O, CMSi) in the experiments table.
 4. *Analysis*: set each model's background to its value in the table above and
    keep it fixed. Free the oxide thickness, the film thickness, SLD and
-   roughness, and the three scales. Untick the `sld` and `isld` of `H2O` and
+   roughness, and the D2O scale. Untick the `sld` and `isld` of `H2O` and
    `CMSi`: a material added with **Add material** starts with them free. Start from a wrong guess, e.g. oxide 25 Å,
-   film 70 Å, SLD 1.0, roughness 3 Å. Fit all three: oxide 15.2 Å, film 80.0 Å,
-   SLD 2.00, roughness 5.0 Å. The scales come back per contrast (H2O 0.95), the
-   pooled reduced χ² is about 0.9 and each dataset's χ²/point is about 0.9 too.
-   The same result came from
+   film 70 Å, SLD 1.0, roughness 3 Å. Fit all three: oxide 15.1 Å, film 80.0 Å,
+   SLD 2.00, roughness 5.1 Å, D2O scale 0.99. The pooled reduced χ² is about 0.9
+   and each dataset's χ²/point is about 0.9 too. The same result came from
    oxide 10 / film 90 / SLD 3.0 and from 20 / 75 / 1.5.
-   - **Leave the backgrounds fixed.** With all three backgrounds free from a
-     common 1e-6, LMFit ends in a local minimum: the D2O background drops to
-     about 1e-11, its scale to 0.86, and reduced χ² goes up to 5–36.
-   - **Untick Fit** on two experiments to fit one contrast alone. D2O alone or
-     H2O alone also land near the original value. CMSi alone is weaker (scale 0.81,
-     roughness 3.7 Å), because the substrate is invisible in that contrast.
+   - **Backgrounds.** Freeing all three, from their values or from a common
+     1e-6, gives the same structure and backgrounds within 5 %.
+   - **Untick Fit** on two experiments to fit one contrast alone. D2O alone and
+     CMSi alone land near the original values; CMSi gives the film thickness
+     to ±1.1 Å instead of ±0.05 Å, because the substrate is invisible in that
+     contrast. H2O alone, from the guess above, ends in a local minimum
+     (reduced χ² about 14).
 5. Save and reload the project. The contrasts still share the structure, and
    each experiment keeps its model pairing.
 
@@ -203,7 +207,7 @@ being added with **Add contrast**.
    links* table, and its five ties are listed below it.
 5. Continue with steps 3 and 4 above, pairing the CMSi experiment with
    `Film in CMSi`. The fit is the same as with **Add contrast**: oxide 15.2 Å,
-   film 80.0 Å, SLD 2.00, roughness 5.0 Å, scales 0.99 / 0.95 / 0.98, pooled
+   film 80.0 Å, SLD 2.00, roughness 5.1 Å, D2O scale 0.99, pooled
    reduced χ² 0.89.
 6. Select the link in *Model links* and remove one parameter from *Tied
    parameters of link 1*: it is free again in `Film in CMSi`, with the value and

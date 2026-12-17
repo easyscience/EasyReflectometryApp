@@ -24,6 +24,13 @@
   them: a material named `h2o` or a model named `film in h2o` completes the
   step that asks for `H2O` or `Film in H2O`. Before, **Next** stayed
   disabled until the case matched (reflectometry-lib#492).
+- The tutorial *Fitting several contrasts* and the example *Film in three
+  water contrasts* fit only the scale of the D2O contrast. The H2O and CMSi
+  scales stay at 1, as normalised in data reduction: only D2O has a critical
+  edge, so only its data can fix a scale. Before, the tutorial fitted all
+  three scales, and `film_contrasts.ort` was simulated with an H2O scale of
+  0.95 to make that necessary. All three datasets now have a scale of 1
+  (reflectometry-lib#494).
 - The MaintenanceTool opens with **Remove all components** selected, and
   **Add or remove components** and **Update components** are disabled. The
   app has a single component and no online repository, so those two could

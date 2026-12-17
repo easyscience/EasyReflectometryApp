@@ -33,7 +33,7 @@ It holds three simulated datasets of the same film:
 | subphase | D2O (6.36), H2O (−0.56) or CMSi (2.07) | roughness 4 Å |
 
 CMSi is water mixed to match the SLD of silicon, so the substrate disappears in that
-contrast. The three datasets were simulated with scales 1.00, 0.95 and 1.00 and backgrounds
+contrast. The three datasets were simulated with a scale of 1.00 and backgrounds
 2·10⁻⁷, 5·10⁻⁶ and 1·10⁻⁶ (D2O, H2O, CMSi).
 
 ### 1. Build one model {#build-one-model}
@@ -110,14 +110,22 @@ are listed once per model.
 ![Shared parameters on the Analysis page](./_images/anal_contrast_parameters.png)
 
 1. Tick **Fit** for exactly these parameters: `SiO2 thickness`, `Film thickness`,
-   `Film sld`, `Film roughness`, and the scale of each of the three models. Untick
-   everything else.
+   `Film sld`, `Film roughness`, and `Film in D2O scale`. Untick everything else.
+
+    !!! note
+
+        Only the D2O contrast has a critical edge: D2O is the only water with a higher SLD
+        than silicon, so only its curve has the plateau of total reflection that fixes the
+        scale. The H2O and CMSi data have no such feature, and a free scale there trades
+        off against the film. Keep their scales at 1, as normalised in data reduction. To
+        give all three one fitted scale instead, tie the H2O and CMSi scales to
+        `film_in_d2o_scale` with constraints, as in
+        [Constraints between contrasts](#constraints-between-contrasts).
 
     !!! note
 
         A material made with **Add material** starts with its `sld` and `isld` ticked for
-        fitting. Untick them for `H2O` and `CMSi`: the water SLDs are known, and fitting
-        them too lets the scales drift.
+        fitting. Untick them for `H2O` and `CMSi`: the water SLDs are known.
 
 2. Set the backgrounds to 2e-7 (`Film in D2O`), 5e-6 (`Film in H2O`) and 1e-6
    (`Film in CMSi`) and keep them fixed. They are known here because the data are
@@ -128,15 +136,14 @@ are listed once per model.
 4. Leave **Fit** ticked for all three experiments in the `Data Explorer` and press
    **Start fitting**.
 
-The fit should return an oxide of 15.2 Å, a film of 80.0 Å with SLD 2.00 and roughness
-5.0 Å, and scales of about 0.99, 0.95 and 0.98. The reduced χ² of the joint fit is
-about 0.89, and each dataset's χ² per point is between 0.83 and 0.92.
+The fit should return an oxide of 15.1 Å, a film of 80.0 Å with SLD 2.00 and roughness
+5.1 Å, and a D2O scale of 0.99. The reduced χ² of the joint fit is about 0.89, and each
+dataset's χ² per point is between 0.84 and 0.92.
 
 The **Fit** checkboxes in the `Data Explorer` choose which contrasts the next fit uses.
 Untick two of them to fit one contrast alone and compare the uncertainties in the `Error`
 column. The CMSi contrast alone, in which the substrate is invisible, gives a film
-roughness of 4.2 ± 1.1 Å and a thickness of 79.7 ± 1.3 Å. The three together give
-5.04 ± 0.09 Å and 79.99 ± 0.07 Å.
+thickness of 80.4 ± 1.1 Å. The three together give 80.05 ± 0.05 Å.
 
 The example *Film in three water contrasts* on the `Project` page is this project,
 ready to fit from the same starting guess.
@@ -321,14 +328,17 @@ data `Film in CMSi`. A wrong pairing gives a bad fit without an error message.
 :page: analysis
 :sidebar-tab: basic
 :target: analysis.parameterTable
-:done: params.free == 7 and params.is_free('sio2_thickness') and params.is_free('film_thickness') and params.is_free('film_sld') and params.is_free('film_roughness') and params.is_free('film_in_d2o_scale') and params.is_free('film_in_h2o_scale') and params.is_free('film_in_cmsi_scale')
-:do: call analysis.setParameterFit sio2_thickness true; call analysis.setParameterFit film_thickness true; call analysis.setParameterFit film_sld true; call analysis.setParameterFit film_roughness true; call analysis.setParameterFit film_in_d2o_scale true; call analysis.setParameterFit film_in_h2o_scale true; call analysis.setParameterFit film_in_cmsi_scale true; call analysis.setParameterFit h2o_sld false; call analysis.setParameterFit h2o_isld false; call analysis.setParameterFit cmsi_sld false; call analysis.setParameterFit cmsi_isld false; call analysis.setParameterFit film_in_d2o_subphase_roughness false
+:done: params.free == 5 and params.is_free('sio2_thickness') and params.is_free('film_thickness') and params.is_free('film_sld') and params.is_free('film_roughness') and params.is_free('film_in_d2o_scale')
+:do: call analysis.setParameterFit sio2_thickness true; call analysis.setParameterFit film_thickness true; call analysis.setParameterFit film_sld true; call analysis.setParameterFit film_roughness true; call analysis.setParameterFit film_in_d2o_scale true; call analysis.setParameterFit h2o_sld false; call analysis.setParameterFit h2o_isld false; call analysis.setParameterFit cmsi_sld false; call analysis.setParameterFit cmsi_isld false; call analysis.setParameterFit film_in_d2o_subphase_roughness false
 :more: multi_contrast.md#fit-the-three-contrasts-together
 
 On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,
-`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.
+`Film thickness`, `Film sld`, `Film roughness` and `Film in D2O scale`, and untick the rest.
 The shared parameters are marked **⇄**. The new waters have their
 `sld` and `isld` ticked: untick them, as the water SLDs are known.
+
+Only D2O has a critical edge, the plateau that fixes the scale. The H2O and CMSi data have
+none, so their scales stay at 1, as normalised in data reduction.
 ```
 
 ```{tutorial-step} Set the backgrounds
@@ -369,8 +379,8 @@ at most 10 % at a time.
 :more: multi_contrast.md#fit-the-three-contrasts-together
 
 Leave **Fit** ticked for all three experiments in the **Data Explorer** and press
-**Start fitting**. The joint fit finds the oxide at about 15.2 Å and the film at 80.0 Å,
-with SLD 2.00 and roughness 5.0 Å, at a reduced χ² of about 0.89.
+**Start fitting**. The joint fit finds the oxide at about 15.1 Å and the film at 80.0 Å,
+with SLD 2.00 and roughness 5.1 Å, at a reduced χ² of about 0.89.
 ```
 
 ```{tutorial-step} Read the results
