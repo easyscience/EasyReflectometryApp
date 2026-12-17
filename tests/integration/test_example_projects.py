@@ -176,6 +176,16 @@ def test_the_film_contrasts_table_names_each_layer(qcore_application):
     assert 'SiO2 thickness' in [row['display_name'] for row in logic.parameters]
 
 
+def test_the_film_contrasts_fit_only_the_scale_of_the_contrast_with_a_critical_edge(qcore_application):
+    """reflectometry-lib#494: only D2O has a critical edge; H2O and CMSi keep the scale of reduction."""
+    backend = backend_module.PyBackend()
+    backend._project.loadExample(str(EXAMPLES_DIR / 'FilmContrasts' / 'project.json'))
+
+    scales = [(model.name, model.scale.value, model.scale.fixed) for model in backend._project_lib.models]
+
+    assert scales == [('Film in D2O', 1.0, False), ('Film in H2O', 1.0, True), ('Film in CMSi', 1.0, True)]
+
+
 def test_creating_a_project_from_an_example_keeps_its_content(qcore_application, tmp_path):
     backend = backend_module.PyBackend()
     project = backend._project

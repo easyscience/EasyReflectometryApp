@@ -418,7 +418,9 @@ def main() -> None:
         background=2e-7,
         resolution_function=PercentageFwhm(RESOLUTION_PERCENT),
     )
-    waters = (('D2O', 6.36, 1.0, 2e-7), ('H2O', -0.56, 0.95, 5e-6), ('CMSi', 2.07, 1.0, 1e-6))
+    # One scale for all three, as after data reduction: only D2O has a critical edge (its SLD is
+    # above that of Si), so the H2O and CMSi data cannot fix a scale of their own (reflectometry-lib#494).
+    waters = (('D2O', 6.36, 1.0, 2e-7), ('H2O', -0.56, 1.0, 5e-6), ('CMSi', 2.07, 1.0, 1e-6))
     truth = (
         'TRUTH (all contrasts): Si | SiO2 15 A (SLD 3.47, roughness 3 A) | film 80 A (SLD 2.0, '
         'roughness 5 A) | water (roughness 4 A). Per contrast: '
