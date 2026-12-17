@@ -275,7 +275,11 @@ EaComponents.ApplicationWindow {
         footer: EaElements.DialogButtonBox {
             EaElements.Button {
                 text: qsTr('Cancel')
-                onClicked: closeDialog.close()
+                onClicked: {
+                    closeDialog.close()
+                    // The app stays open, so an update's "Close and Install" is off too.
+                    Globals.BackendWrapper.updater?.installOnQuit(false)
+                }
             }
 
             EaElements.Button {
@@ -322,6 +326,7 @@ EaComponents.ApplicationWindow {
         function onProjectSaveError(message) {
             // A failed "Save and exit" must not exit: the work is still only in memory.
             applicationWindow.quitAfterSave = false
+            Globals.BackendWrapper.updater?.installOnQuit(false)
             projectSaveErrorDialog.title = qsTr('Project Save Error')
             projectSaveErrorDialog.errorMessage = message
             projectSaveErrorDialog.open()
@@ -421,6 +426,9 @@ EaComponents.ApplicationWindow {
     Gui.LoadExampleDialog {
         id: loadExampleDialog
     }
+
+    // Preferences > Updates: "Check now", the check at start-up and their dialogs.
+    Gui.UpdateCheck {}
 
     ////////////////////////
     // INTERACTIVE TUTORIALS

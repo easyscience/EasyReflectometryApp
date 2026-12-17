@@ -60,6 +60,10 @@ QtObject {
     readonly property string homeUrlsDocumentation: activeBackend.home.urls.documentation
     readonly property string homeUrlsDependencies: activeBackend.home.urls.dependencies
 
+    // Preferences > Updates. The object itself rather than flat properties: it also stands in
+    // for EasyApplication's updater as EaGlobals.Vars.updater (see Gui/UpdateCheck.qml).
+    readonly property var updater: activeBackend.updater
+
 
     ///////////////
     // Project page

@@ -1,5 +1,17 @@
 # Unreleased
 
+- **Check now** in **Preferences** > **Updates** finds newer versions again
+  (reflectometry-lib#489), and the `Home` page has the same check as **Check
+  for updates**. Before, the button did nothing. It asks GitHub for the latest
+  release and, when it is newer, shows what changed since the running version
+  (the changelog of every newer version); otherwise it says that the app is up
+  to date, or that the check failed. The installed app then offers **Download
+  and Install**: it downloads the installer for the computer it runs on,
+  checks it against the release's checksum, and starts it when the app closes
+  (**Close and Install**, which asks first about unsaved changes). Run from the
+  Python package, the dialog links to the release's page instead. With **Check
+  on application start** ticked, the installed app checks by itself a few
+  seconds after it starts, and only speaks up when there is a newer version.
 - Installed in a folder that users cannot write to, such as
   `C:\Program Files (x86)`, the app no longer hangs at the first calculation
   with `refl1d`: loading the example *Magnetic iron film, polarized*, or
