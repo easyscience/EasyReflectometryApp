@@ -20,6 +20,10 @@
   always failed there and the new version went into a separate folder
   (reflectometry-lib#490). If the permission is declined, the page says so. A
   failed removal is reported at once, without the half-minute wait.
+- Tutorials accept the names they ask for in any case, and with spaces around
+  them: a material named `h2o` or a model named `film in h2o` completes the
+  step that asks for `H2O` or `Film in H2O`. Before, **Next** stayed
+  disabled until the case matched (reflectometry-lib#492).
 - The MaintenanceTool opens with **Remove all components** selected, and
   **Add or remove components** and **Update components** are disabled. The
   app has a single component and no online repository, so those two could

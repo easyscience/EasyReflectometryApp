@@ -57,6 +57,61 @@ def available_tutorials(directory: Path = TUTORIALS_DIR, examples_dir: Path = EX
     return tutorials
 
 
+class Name(str):
+    """A name the user types (of a material, model, assembly, layer or dataset) as a fact.
+
+    It equals another string whatever their case and the spaces around them, so that a
+    condition asking for 'H2O' also takes a material named `h2o` (reflectometry-lib#492).
+    The tutorial text gives the names, but nothing in the app tells the user that the case
+    matters to the tutorial, and the app itself takes either.
+    """
+
+    __slots__ = ()
+
+    @staticmethod
+    def _key(text: str) -> str:
+        return text.strip().casefold()
+
+    def __eq__(self, other):
+        if isinstance(other, str):
+            return self._key(self) == self._key(other)
+        return NotImplemented
+
+    def __ne__(self, other):
+        if isinstance(other, str):
+            return self._key(self) != self._key(other)
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self._key(self))
+
+
+def names(values) -> list[Name]:
+    """`values` as a list of Names: `count`, `in` and `==` then ignore case."""
+    return [Name(value) for value in values]
+
+
+class NameMap(dict):
+    """A dict keyed by Names: `get`, `[]` and `in` find a key whatever its case."""
+
+    def __init__(self, mapping: dict):
+        super().__init__((Name(key), value) for key, value in mapping.items())
+
+    @staticmethod
+    def _name(key):
+        # A plain str hashes by its own case: look it up as a Name.
+        return Name(key) if isinstance(key, str) else key
+
+    def __getitem__(self, key):
+        return super().__getitem__(self._name(key))
+
+    def __contains__(self, key):
+        return super().__contains__(self._name(key))
+
+    def get(self, key, default=None):
+        return super().get(self._name(key), default)
+
+
 class ParameterFacts:
     """`params.*`: the parameters by alias, read from the unfiltered table rows."""
 
