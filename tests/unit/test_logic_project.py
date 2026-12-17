@@ -72,16 +72,14 @@ def test_project_info_and_delegated_file_operations():
     logic.save()
     logic.load('demo.json')
     logic.load_experiment('exp.ort')
-    logic.load_new_experiment('new.ort')
-    assert logic.count_datasets_in_file('file.ort') == 3
-    assert logic.load_all_experiments_from_file('file.ort') == (2, False)
+    logic.load_experiments_from_file('file.ort', 1)
+    assert ('load_all_experiments_from_file', 'file.ort', 1) in project_lib.calls
 
     assert ('create',) in project_lib.calls
     assert ('save_as_json', False) in project_lib.calls
     assert ('save_as_json', True) in project_lib.calls
     assert ('load_from_json', 'demo.json') in project_lib.calls
     assert ('load_experiment_for_model_at_index', 'exp.ort', 0) in project_lib.calls
-    assert ('load_new_experiment', 'new.ort') in project_lib.calls
 
 
 def test_project_experimental_data_and_orso_model_updates():

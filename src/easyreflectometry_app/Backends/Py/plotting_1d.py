@@ -115,8 +115,8 @@ class Plotting1d(QObject):
         self._experiments_logic = ExperimentsLogic(project_lib)
         self._currentLib1d = 'QtCharts'
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
+        self._drop_analysis_curves()
 
         # Plot mode state
         self._plot_rq4 = False
@@ -190,7 +190,6 @@ class Plotting1d(QObject):
 
     def reset_data(self):
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
         self._residual_range_cache = None
         self._spin_asymmetry_cache = {}
@@ -198,6 +197,7 @@ class Plotting1d(QObject):
         self._model_channel_cache = {}
         self._volume_fraction_cache = {}
         self._analysis_range_cache = None
+        self._drop_analysis_curves()
         console.debug(IO.formatMsg('sub', 'Sample and SLD data cleared'))
 
     def _apply_rq4(self, x, y):
@@ -467,33 +467,6 @@ class Plotting1d(QObject):
         except IndexError:
             return DataSet1D(name='Sample Data empty', x=np.empty(0), y=np.empty(0))
 
-    @property
-    def model_data(self) -> DataSet1D:
-        """The calculated curve of the current experiment's model, for the Analysis chart.
-
-        The experiment's own pairing, not the Sample page's current model: re-pairing the
-        experiment in the Data Explorer leaves the current model alone, and the chart drew
-        the old model's curve in the new model's colour. Empty for an unpaired experiment,
-        as for its residuals (see `_get_experiment_model_index`).
-        """
-        idx = self._current_experiment_model_index()
-        if idx in self._model_data and self._model_data[idx] is not None:
-            return self._model_data[idx]
-        data = None
-        if idx is not None:
-            try:
-                data = self._project_lib.model_data_for_model_at_index(idx)
-            except IndexError:
-                pass
-        if data is None:
-            data = DataSet1D(
-                name='Model Data empty',
-                x=np.empty(0),
-                y=np.empty(0),
-            )
-        self._model_data[idx] = data
-        return data
-
     def _current_experiment_model_index(self) -> int | None:
         """Index of the model the current experiment is paired with; None without one."""
         index = self._project_lib.current_experiment_index
@@ -558,8 +531,7 @@ class Plotting1d(QObject):
             return individual_experiment_data_list(
                 self._project_lib,
                 self._experiments_logic.available(),
-                self._selection.drawn_indices,
-                self._visible_channels,
+                self._selection,
                 expand_channels=expand_channels,
             )
         except Exception as e:
@@ -1767,34 +1739,51 @@ class Plotting1d(QObject):
             warned.add(key)
             console.error(message)
 
-    def _get_aligned_analysis_values(self, experiment_index: int, channel: str = '') -> list[dict]:
-        """Return measured, calculated and sigma values aligned on experiment q points.
+    def _analysis_curve(self, experiment_index: int, channel: str = '') -> tuple | None:
+        """``(q, measured, sigma, calculated)`` of one dataset on all of its measured q; None without points.
+
+        The one place a dataset's calculated curve comes from: the single series, the overlays,
+        the residuals and the ranges all read it, so they agree and share one model calculation.
+        `calculated` is None when there is no curve to show. The arrays are as measured and
+        calculated: the q range and the plot mode are applied by `_get_aligned_analysis_values`.
 
         With `channel`, both the measured points and the calculated curve come
         from that spin channel — the calculated curve must be the channel's own
         cross-section, not the channel-agnostic one. Without it a polarized
         experiment falls back to its first visible channel.
+
+        Kept per dataset until `_drop_analysis_curves`, which every refresh after a change of
+        the data or of the model calls.
         """
         experiment = self._project_lib.experimental_data_for_model_at_index(experiment_index)
         if channel:
             exp_data = experiment[channel]
         else:
             exp_data = flatten_polarized(experiment, self._visible_channels)
+        # By dataset, not by row: rows are renumbered when an experiment is removed.
+        key = (id(exp_data), channel)
+        cached = self._analysis_curves.get(key)
+        if cached is not None and cached[0] is exp_data:
+            return cached[1]
+        curve = self._calculate_analysis_curve(experiment_index, experiment, exp_data, channel)
+        self._analysis_curves[key] = (exp_data, curve)
+        return curve
+
+    def _drop_analysis_curves(self) -> None:
+        self._analysis_curves = {}
+
+    def _calculate_analysis_curve(self, experiment_index: int, experiment, exp_data, channel: str) -> tuple | None:
         q_values = np.asarray(getattr(exp_data, 'x', np.empty(0)), dtype=float)
         measured_values = np.asarray(getattr(exp_data, 'y', np.empty(0)), dtype=float)
-        sigma_values = np.asarray(getattr(exp_data, 'ye', np.zeros_like(measured_values)), dtype=float)
-
+        variance_values = np.asarray(getattr(exp_data, 'ye', np.empty(0)), dtype=float)
         if q_values.size == 0 or measured_values.size == 0:
-            return []
-
-        q_mask = (q_values >= self._project_lib.q_min) & (q_values <= self._project_lib.q_max)
-        q_filtered = q_values[q_mask]
-        measured_filtered = measured_values[q_mask]
-        variance_filtered = sigma_values[q_mask] if sigma_values.size else np.zeros_like(measured_filtered)
+            return None
+        if not variance_values.size:
+            variance_values = np.zeros_like(measured_values)
         # ye holds variances (sigma**2), same convention as prepare_threaded_fit
         # and getSpinAsymmetryPoints; convert to one standard deviation here so
         # every consumer of 'sigma' (residuals, report error bars) agrees.
-        sigma_filtered = np.sqrt(np.clip(variance_filtered, 0.0, None))
+        sigma_values = np.sqrt(np.clip(variance_values, 0.0, None))
 
         # The stored experiment carries the pairing (a polarized one shares it across channels).
         model_index = self._get_experiment_model_index(experiment_index, experiment)
@@ -1826,12 +1815,11 @@ class Plotting1d(QObject):
 
         calc_values = np.asarray(getattr(calc_data, 'y', np.empty(0)), dtype=float)
         calc_q_values = np.asarray(getattr(calc_data, 'x', np.empty(0)), dtype=float)
-        has_calculated = True
         if calc_values.size == q_values.size and calc_values.size > 0:
-            calculated_filtered = calc_values[q_mask]
+            calculated = calc_values
         elif calc_q_values.size == calc_values.size and calc_values.size > 1:
             # Calculated on its own q grid: interpolate onto the measured q.
-            calculated_filtered = np.interp(q_filtered, calc_q_values, calc_values)
+            calculated = np.interp(q_values, calc_q_values, calc_values)
         else:
             # Nothing calculated, or values that cannot be placed on the measured q. No guessing
             # (repeating or stretching values would draw a curve that was never calculated):
@@ -1842,32 +1830,37 @@ class Plotting1d(QObject):
                     f'Calculated curve for experiment {experiment_index} has {calc_values.size} values '
                     f'for {q_values.size} measured points and no q to align them; it is not shown.',
                 )
-            has_calculated = False
-            calculated_filtered = np.full(q_filtered.size, np.nan)
+            calculated = None
+        return q_values, measured_values, sigma_values, calculated
 
-        measured_filtered = self._apply_rq4(q_filtered, measured_filtered)
-        calculated_filtered = self._apply_rq4(q_filtered, calculated_filtered)
-        sigma_filtered = self._apply_rq4(q_filtered, sigma_filtered)
+    def _get_aligned_analysis_values(self, experiment_index: int, channel: str = '') -> list[dict]:
+        """Measured, calculated and sigma values of one dataset inside the q range, in the plot mode.
 
-        points = []
-        for q_value, measured_value, calculated_value, sigma_value in zip(
-            q_filtered,
-            measured_filtered,
-            calculated_filtered,
-            sigma_filtered,
-        ):
-            points.append(
-                {
-                    'q': float(q_value),
-                    'measured': float(measured_value),
-                    'calculated': float(calculated_value),
-                    'sigma': float(sigma_value),
-                    # False when there is no curve to show (see above); 'calculated'
-                    # is then NaN and must not be drawn or used in a residual.
-                    'has_calculated': has_calculated,
-                }
-            )
-        return points
+        See `_analysis_curve` for `channel` and for where the values come from.
+        """
+        curve = self._analysis_curve(experiment_index, channel)
+        if curve is None:
+            return []
+        q_values, measured_values, sigma_values, calculated_values = curve
+        q_mask = (q_values >= self._project_lib.q_min) & (q_values <= self._project_lib.q_max)
+        q = q_values[q_mask]
+        # False when there is no curve to show; 'calculated' is then NaN and must not be
+        # drawn or used in a residual.
+        has_calculated = calculated_values is not None
+        calculated = calculated_values[q_mask] if has_calculated else np.full(q.size, np.nan)
+        measured, calculated, sigma = (
+            self._apply_rq4(q, values) for values in (measured_values[q_mask], calculated, sigma_values[q_mask])
+        )
+        return [
+            {
+                'q': float(q_value),
+                'measured': float(measured_value),
+                'calculated': float(calculated_value),
+                'sigma': float(sigma_value),
+                'has_calculated': has_calculated,
+            }
+            for q_value, measured_value, calculated_value, sigma_value in zip(q, measured, calculated, sigma)
+        ]
 
     @Slot(int, result='QVariantList')
     @Slot(int, str, result='QVariantList')
@@ -1917,15 +1910,37 @@ class Plotting1d(QObject):
             console.debug(f'Error getting residual data points for index {experiment_index}: {e}')
             return []
 
+    @Slot('QVariant', 'QVariant', 'QVariant', 'QVariant', int, str, float)
+    def fillAnalysisSeries(
+        self, measured, error_upper, error_lower, calculated, experiment_index: int, channel: str, offset: float
+    ) -> None:
+        """Fill the QML-owned series of one experiment (or spin channel) on the Analysis chart.
+
+        One call per series instead of one per point. `offset` (decades of the staggered
+        view) is taken off every value.
+        """
+        points = self.getAnalysisDataPoints(experiment_index, channel)
+        for series, key in ((measured, 'measured'), (error_upper, 'errorUpper'), (error_lower, 'errorLower')):
+            self._replace_series_points(series, ((point['x'], point[key] - offset) for point in points))
+        # A channel the model cannot calculate has no curve; its measured points still show.
+        self._replace_series_points(
+            calculated, ((point['x'], point['calculated'] - offset) for point in points if point['hasCalculated'])
+        )
+
+    @Slot('QVariant', int, str)
+    def fillResidualSeries(self, series, experiment_index: int, channel: str) -> None:
+        """Fill a QML-owned series with the residuals of one experiment (or spin channel) in one call."""
+        self._replace_series_points(series, self._xy(self.getResidualDataPoints(experiment_index, channel)))
+
     def refreshSamplePage(self):
         # Clear cached data so it gets recalculated
         self._sample_data = {}
-        self._model_data = {}
         self._sld_data = {}
         # The cross-sections follow every fitted parameter, exactly like the
         # curve they are drawn next to.
         self._model_channel_cache = {}
         self._volume_fraction_cache = {}
+        self._drop_analysis_curves()
         # Emit signals to update ranges and trigger QML refresh
         self.sampleChartRangesChanged.emit()
         self.sldChartRangesChanged.emit()
@@ -1936,7 +1951,7 @@ class Plotting1d(QObject):
         self.drawMeasuredOnExperimentChart()
 
     def refreshAnalysisPage(self):
-        self._model_data = {}
+        self._drop_analysis_curves()
         self._invalidate_residual_range_cache()
         self._analysis_range_cache = None
         self.drawCalculatedAndMeasuredOnAnalysisChart()
@@ -2085,7 +2100,14 @@ class Plotting1d(QObject):
         nr_points = self._replace_measured_series('analysisPage')
         console.debug(IO.formatMsg('sub', 'Measured curve', f'{nr_points} points', 'on analysis page', 'replaced'))
 
-        nr_points = self._replace_series_points(series_calculated, self._xy(self._reflectivity_points(self.model_data)))
+        # The same values as the overlays, the residuals and the ranges: the dataset's own q
+        # and resolution, which are what the fit compares it to.
+        calculated = [
+            point
+            for point in self.getAnalysisDataPoints(self._project_lib.current_experiment_index)
+            if point['hasCalculated']
+        ]
+        nr_points = self._replace_series_points(series_calculated, self._xy(calculated, 'calculated'))
         console.debug(IO.formatMsg('sub', 'Calculated curve', f'{nr_points} points', 'on analysis page', 'replaced'))
 
     # ------------------------------------------------------------------

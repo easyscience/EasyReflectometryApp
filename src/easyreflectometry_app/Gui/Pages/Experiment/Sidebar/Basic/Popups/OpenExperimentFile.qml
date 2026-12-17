@@ -12,6 +12,8 @@ FileDialog{
 
     id: openExperimentFileDialog
 
+    // Every selected file becomes an experiment of the current model
+    title: qsTr("Import data for model '%1'").arg(Globals.BackendWrapper.sampleCurrentModelName)
     fileMode: FileDialog.OpenFiles
     nameFilters: [ 'Experiment files (*.dat *.txt *.ort)']
 

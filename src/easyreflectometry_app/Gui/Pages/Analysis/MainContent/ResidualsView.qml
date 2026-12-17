@@ -163,7 +163,7 @@ Rectangle {
             axisY: axisY
             useOpenGL: EaGlobals.Vars.useOpenGL
             width: 1
-            color: Globals.Variables.experimentColor(
+            color: Globals.BackendWrapper.analysisExperimentColor(
                 Globals.BackendWrapper.analysisExperimentsCurrentIndex
             )
             visible: !useDynamicSeries
@@ -477,7 +477,6 @@ Rectangle {
         }
 
         const expIdx = Globals.BackendWrapper.analysisExperimentsCurrentIndex
-        const points = Globals.BackendWrapper.plottingGetResidualDataPoints(expIdx)
 
         if (chartView.useLogQAxis) {
             // Log mode: use dynamic series on log axis
@@ -488,16 +487,11 @@ Rectangle {
             logResidualSerie.width = singleResidualSerie.width
             logResidualSerie.useOpenGL = EaGlobals.Vars.useOpenGL
 
-            for (let i = 0; i < points.length; i++) {
-                logResidualSerie.append(points[i].x, points[i].y)
-            }
+            Globals.BackendWrapper.plottingFillResidualSeries(logResidualSerie, expIdx)
         } else {
             // Linear mode: use static series
             singleResidualSerie.visible = !useDynamicSeries
-            singleResidualSerie.clear()
-            for (let i = 0; i < points.length; i++) {
-                singleResidualSerie.append(points[i].x, points[i].y)
-            }
+            Globals.BackendWrapper.plottingFillResidualSeries(singleResidualSerie, expIdx)
         }
     }
 
@@ -526,10 +520,7 @@ Rectangle {
             serie.useOpenGL = EaGlobals.Vars.useOpenGL
             serie.hovered.connect((point, state) => showMainTooltip(chartView, dataToolTip, point, state))
 
-            const points = Globals.BackendWrapper.plottingGetResidualDataPoints(expData.index, expData.channel || "")
-            for (let j = 0; j < points.length; j++) {
-                serie.append(points[j].x, points[j].y)
-            }
+            Globals.BackendWrapper.plottingFillResidualSeries(serie, expData.index, expData.channel)
 
             residualSeries.push(serie)
         }

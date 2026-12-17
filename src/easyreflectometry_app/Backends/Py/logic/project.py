@@ -307,35 +307,29 @@ class Project:
 
     def load_experiment(self, path: str) -> bool:
         self._project_lib.load_experiment_for_model_at_index(path, self._project_lib._current_model_index)
-        return self._sync_q_max_with_loaded_experiments()
+        return self.sync_q_max_with_loaded_experiments()
 
-    def load_new_experiment(self, path: str) -> bool:
-        self._project_lib.load_new_experiment(path)
-        return self._sync_q_max_with_loaded_experiments()
+    def load_experiments_from_file(self, path: str, model_index: int) -> None:
+        """Add every dataset of the file as an experiment of the model at `model_index`.
 
-    def append_to_current_experiment(self, path: str) -> bool:
+        The library parses the file once and adds all of its datasets or none. The caller
+        settles the q range once its whole batch is in (`sync_q_max_with_loaded_experiments`).
+        """
+        self._project_lib.load_all_experiments_from_file(path, model_index=model_index)
+
+    def append_to_current_experiment(self, path: str) -> None:
         """Merge another measured curve of the same contrast into the current experiment.
 
         Every point keeps the resolution it was measured with, see
         ``Project.append_to_experiment_at_index``; a polarized experiment and a
         file holding several datasets are refused there with ``ValueError``.
-
-        :return: True if q_max was changed, False otherwise.
+        The caller settles the q range, as for `load_experiments_from_file`.
         """
         keys = [key for key, _ in ordered_experiment_items(self._project_lib)]
         position = self._project_lib._current_experiment_index
         if not 0 <= position < len(keys):
             raise IndexError('Select the experiment to add the file(s) to.')
         self._project_lib.append_to_experiment_at_index(keys[position], path)
-        return self._sync_q_max_with_loaded_experiments()
-
-    def count_datasets_in_file(self, path: str) -> int:
-        return self._project_lib.count_datasets_in_file(path)
-
-    def load_all_experiments_from_file(self, path: str) -> tuple[int, bool]:
-        loaded_count = self._project_lib.load_all_experiments_from_file(path)
-        q_max_changed = self._sync_q_max_with_loaded_experiments()
-        return loaded_count, q_max_changed
 
     def suggest_polarized_channel_assignment(self, paths: list[str]) -> dict[str, str]:
         """Suggested spin channel per file, as channel-value strings ('' when undetected)."""
@@ -348,7 +342,7 @@ class Project:
         :return: (list position of the new experiment, whether q_max changed).
         """
         key = self._project_lib.load_polarized_experiment(channel_to_path)
-        q_max_changed = self._sync_q_max_with_loaded_experiments()
+        q_max_changed = self.sync_q_max_with_loaded_experiments()
         return self._position_of_experiment(key), q_max_changed
 
     def experiment_count(self) -> int:
@@ -365,7 +359,7 @@ class Project:
         except ValueError:
             return -1
 
-    def _sync_q_max_with_loaded_experiments(self) -> bool:
+    def sync_q_max_with_loaded_experiments(self) -> bool:
         """Set model q_max to the largest q value found in loaded experiments.
 
         :return: True if q_max was changed, False otherwise.

@@ -29,6 +29,20 @@ def _local_path(path) -> str:
     return IO.generalizePath(path)
 
 
+def _local_paths(paths) -> list[str]:
+    """The local file paths of a QML file dialog's `selectedFiles` (a list of `QUrl`).
+
+    Also takes one URL or path, or paths joined by commas; a list is the only form
+    that keeps a comma in a file name.
+    """
+    paths = _from_qml(paths)
+    if isinstance(paths, str):
+        paths = paths.split(',')
+    elif isinstance(paths, QUrl):
+        paths = [paths]
+    return [_local_path(path) for path in paths if path and not (isinstance(path, QUrl) and path.isEmpty())]
+
+
 # The library's caveat for a file without a resolution column merged with
 # files that have one, in the words of the user guide.
 _NO_RESOLUTION_WARNING = 'carry no q-resolution'
@@ -133,38 +147,46 @@ class Experiment(QObject):
             self.externalExperimentChanged.emit()
 
     # Actions
-    @Slot(str)
-    def load(self, paths: str) -> None:
-        # paths is a string containing paths separated by a comma.
-        # make a list out of it
-        if isinstance(paths, str):
-            paths = paths.split(',')
+    def _settle_loaded_data(self) -> bool:
+        """After a whole batch of files: fit the q range to the data and tell this page.
 
-        q_range_changed = False
-        loaded = False
-        for path in paths:
-            generalized = IO.generalizePath(path)
-            # A file that cannot be read is reported and skipped; the library adds
-            # all of a file's datasets or none.
+        Returns whether the q range changed; the caller announces it (`qRangeUpdated`)
+        after the signal that redraws the charts.
+        """
+        q_range_changed = self._project_logic.sync_q_max_with_loaded_experiments()
+        self.experimentChanged.emit()
+        return q_range_changed
+
+    @Slot('QVariant')
+    def load(self, paths) -> None:
+        """Add the files' datasets as new experiments of the current model.
+
+        `paths` is as for `_local_paths`. Every file goes to the model that is current
+        when the call starts. A file is added with all of its datasets or not at all;
+        one that cannot be read is skipped and the others are still added. The refusals
+        of one call are reported together through `loadFailed`, and the pages are told
+        once, when all the files are in.
+        """
+        model_index = self._model_logic.index
+        count_before = self._project_logic.experiment_count()
+        failures = []
+        for path in _local_paths(paths):
             try:
-                if self._project_logic.count_datasets_in_file(generalized) > 1:
-                    _count, changed = self._project_logic.load_all_experiments_from_file(generalized)
-                else:
-                    changed = self._project_logic.load_new_experiment(generalized)
+                self._project_logic.load_experiments_from_file(path, model_index)
             except Exception as error:  # noqa: BLE001 - any parse error reaches the user, not the event loop
-                console.error(f'Import of {generalized} failed: {error}')
-                self.loadFailed.emit(f'{os.path.basename(generalized)}: {error}')
-                continue
-            loaded = True
-            if changed:
-                q_range_changed = True
-            self.experimentChanged.emit()
-            self.externalExperimentChanged.emit()
+                console.error(f'Import of {path} failed: {error}')
+                failures.append(f'{os.path.basename(path)}: {error}')
+        if failures:
+            self.loadFailed.emit('\n'.join(failures))
+        count = self._project_logic.experiment_count()
+        if count == count_before:
+            return
+        q_range_changed = self._settle_loaded_data()
+        # Show what was just imported, the last new experiment the current one. The Analysis
+        # backend then announces the experiments to the other pages and the charts.
+        self.experimentLoaded.emit(count - 1)
         if q_range_changed:
             self.qRangeUpdated.emit()
-        if loaded:
-            # Show what was just imported next to the rest, the last new experiment the current one.
-            self.experimentLoaded.emit(self._project_logic.experiment_count() - 1)
 
     @Slot('QVariant')
     def appendToCurrent(self, paths) -> None:
@@ -175,8 +197,7 @@ class Experiment(QObject):
         are merged into the current experiment and keep their own resolution,
         so the fit smears each point with the width it was measured with.
 
-        `paths` is a list of `QUrl` (a QML file dialog's `selectedFiles`), file
-        URLs or local paths.
+        `paths` is as for `_local_paths`.
 
         A file that cannot be added (a polarized experiment, a file holding
         several datasets, a parse error) is skipped; the others are still added.
@@ -185,17 +206,10 @@ class Experiment(QObject):
         are reported together: through `loadFailed` when any file was refused,
         otherwise through `loadWarning`.
         """
-        paths = _from_qml(paths)
-        if isinstance(paths, (str, QUrl)):
-            paths = paths.split(',') if isinstance(paths, str) else [paths]
-
         failures = []
         caveats = []
-        q_range_changed = False
-        for path in paths:
-            if not path or (isinstance(path, QUrl) and path.isEmpty()):
-                continue
-            generalized = _local_path(path)
+        added = False
+        for generalized in _local_paths(paths):
             name = os.path.basename(generalized)
             # catch_warnings swaps the process-wide warning state; the Experimental
             # data group is disabled while a fit runs, so no worker thread is
@@ -203,7 +217,7 @@ class Experiment(QObject):
             try:
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always')
-                    changed = self._project_logic.append_to_current_experiment(generalized)
+                    self._project_logic.append_to_current_experiment(generalized)
             except Exception as error:  # noqa: BLE001 - any refusal reaches the user, not the event loop
                 console.error(f'Adding {generalized} to the current experiment failed: {error}')
                 failures.append(f'{name}: {error}')
@@ -221,12 +235,12 @@ class Experiment(QObject):
                         caught_warning.filename,
                         caught_warning.lineno,
                     )
-            if changed:
-                q_range_changed = True
-            self.experimentChanged.emit()
+            added = True
+        if added:
+            q_range_changed = self._settle_loaded_data()
             self.externalExperimentChanged.emit()
-        if q_range_changed:
-            self.qRangeUpdated.emit()
+            if q_range_changed:
+                self.qRangeUpdated.emit()
         # One message per call: the GUI shows a single dialog, so per-file
         # emissions would leave only the last one visible.
         if failures:
@@ -244,10 +258,7 @@ class Experiment(QObject):
         Returns one ``{'path': ..., 'name': ..., 'channel': ...}`` row per file
         (``channel`` is '' when undetected) for the assignment dialog to edit.
         """
-        paths = _from_qml(paths)
-        if isinstance(paths, str):
-            paths = paths.split(',')
-        generalized = [IO.generalizePath(path) for path in paths]
+        generalized = _local_paths(paths)
         suggestion = self._project_logic.suggest_polarized_channel_assignment(generalized)
         return [
             {'path': path, 'name': os.path.basename(path), 'channel': channel}
@@ -274,13 +285,10 @@ class Experiment(QObject):
         channel_to_path = self._validated_channel_assignment(assignments)
         new_index, q_range_changed = self._project_logic.load_polarized_experiment(channel_to_path)
         self.experimentChanged.emit()
-        self.externalExperimentChanged.emit()
+        # Show what was just imported, see `load`.
+        self.experimentLoaded.emit(new_index)
         if q_range_changed:
             self.qRangeUpdated.emit()
-        if new_index >= 0:
-            # Show what was just imported: without this the new experiment is
-            # only added to the list while the chart stays on the previous one.
-            self.experimentLoaded.emit(new_index)
 
     def _validated_channel_assignment(self, assignments) -> dict:
         """Turn dialog rows into a validated ``{channel: path}`` mapping."""

@@ -1,5 +1,54 @@
 # Unreleased
 
+- The Data Explorer handles many experiments (see
+  `MANY_EXPERIMENTS_DESIGN.md`, stage 3). It is the same table on the
+  `Experiment` and `Analysis` pages:
+  - With more than 10 experiments, a field above the table filters them by
+    name. The filter changes what is listed, not what is selected, and both
+    pages share it.
+  - **Shift+Click** selects the listed rows from the one clicked last to the
+    one clicked; **Select all** selects the listed rows.
+  - With several experiments selected, buttons above the table act on all
+    of them and say how many: **Include N in fit** and **Exclude N** on
+    the `Analysis` page, **Delete N…** (after a confirmation that names
+    them) on the `Experiment` page, and **Set model for N** on both. A
+    click in one row's Fit or Model cell still changes that row only.
+  - **Clear selection** goes back to the current experiment, where it used
+    to go to the first one.
+  - The `Experiment` page's table shows 10 rows before it scrolls.
+- The fit results dialog lists the fitted datasets in a list that scrolls
+  after 8 rows, the worst fitted (largest chi2 per point) first unless the
+  box above it is unticked. A click on a dataset shows it on the charts.
+- The publication plot of the `Summary` page draws the first 10 experiments
+  and says so in its title when there are more; before, it stacked all of
+  them a decade apart.
+- Projects with many experiments stay responsive
+  (see `MANY_EXPERIMENTS_DESIGN.md`, stage 2):
+  - **Import experiment data** adds all the selected files in one step and
+    redraws the charts once, where each file used to redraw everything
+    loaded so far. Files that cannot be read are reported together, and a
+    comma in a file name no longer splits it in two.
+  - Every imported file becomes an experiment of the **current model**,
+    which the file dialog names in its title. Before, the first files went
+    to the first models in turn and the rest to the first model. Use the
+    model column of the Data Explorer to move an experiment to another
+    model.
+  - The charts draw at most 10 of the selected experiments, each in its own
+    colour; before, colours repeated from the eleventh on. More can be
+    selected: the Data Explorer says how many are plotted, selected and
+    in the fit, and a row's name is coloured only while the charts draw it.
+    The SLD chart shows the models of the experiments drawn.
+  - With more than 10 experiments, importing data or opening a project
+    shows the current experiment alone, not all of them.
+  - Ticking **Fit** for an experiment no longer redraws the charts.
+  - The `Analysis` and residuals charts calculate each experiment's curve
+    once per refresh, not once per chart, and fill their series in one step.
+- With one experiment shown, the calculated curve of the `Analysis` chart is
+  that experiment's own: at its measured q and with the resolution it was
+  measured with, the curve the fit compares it to. Before, it was the model's
+  curve with the model's resolution, so a dataset with a measured resolution
+  could show a sharper line than the one fitted; with several experiments
+  shown, and in the residuals, the curve was already the right one.
 - Installed in a folder that users cannot write to, such as
   `C:\Program Files (x86)`, the app no longer hangs at the first calculation
   with `refl1d`: loading the example *Magnetic iron film, polarized*, or

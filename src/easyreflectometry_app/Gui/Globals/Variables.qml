@@ -42,15 +42,8 @@ QtObject {
     property real sldZMin: NaN
     property real sldZMax: NaN
 
-    // Shared experiment color palette — used by Data Explorer table, Experiment chart, and Analysis charts
-    // Muted/pastel palette to match the application's professional aesthetic
-    readonly property var experimentColorPalette: [
-        '#7BA6C4', '#E8B889', '#8DBF8D', '#D48787', '#B296B8',
-        '#A68F7F', '#D4A8BC', '#A5A5A5', '#B8B87D', '#7BB8B8'
-    ]
-    function experimentColor(index) {
-        return experimentColorPalette[index % experimentColorPalette.length]
-    }
+    // The Data Explorer's name filter, shared by the Experiment and Analysis pages
+    property string experimentsFilter: ""
 
     function lineStyleSymbol(style) {
         switch (style) {

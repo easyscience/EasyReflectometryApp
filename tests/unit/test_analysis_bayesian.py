@@ -43,6 +43,12 @@ class StubExperimentLogic:
     def available(self):
         return ['Exp 1']
 
+    def model_indices(self):
+        return [0]
+
+    def channel_counts(self):
+        return [0]
+
     def current_index(self):
         return self._current_index
 

@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject
 from PySide6.QtCore import Signal
 
 from easyreflectometry_app.Backends.Py import analysis as analysis_module
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import MAX_DRAWN
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
 from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
@@ -31,6 +32,12 @@ class StubExperimentLogic:
 
     def available(self):
         return ['Exp 1']
+
+    def model_indices(self):
+        return [0]
+
+    def channel_counts(self):
+        return [0]
 
     def current_index(self):
         return 0
@@ -644,7 +651,7 @@ def test_hiding_an_experiment_keeps_it_selected_and_included(monkeypatch, qcore_
 
     analysis.setExperimentShown(1, False)
 
-    assert analysis.experimentsShown == [True, False, True]
+    assert [analysis.selection.is_shown(index) for index in range(3)] == [True, False, True]
     assert analysis.selection.drawn_indices == [0, 2]
     assert analysis.selectedExperimentIndices == [0, 1, 2]
     assert analysis.experimentsIncludedInFit == [True, True, True]
@@ -723,6 +730,33 @@ def test_reset_selects_every_experiment_and_keeps_the_current_one(monkeypatch, q
     assert project._current_experiment_index == 1
 
 
+def test_an_imported_experiment_is_shown_alone_when_the_charts_cannot_draw_them_all(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, MAX_DRAWN + 2)
+    analysis._selection._current = lambda: project.current_experiment_index
+
+    analysis.showImportedExperiment(MAX_DRAWN + 1)
+
+    assert analysis.selectedExperimentIndices == [MAX_DRAWN + 1]
+    assert analysis.drawnExperimentIndices == [MAX_DRAWN + 1]
+    assert [bool(color) for color in analysis.experimentColors] == [False] * (MAX_DRAWN + 1) + [True]
+
+
+def test_a_fit_tick_changes_the_fit_scope_and_leaves_the_charts_alone(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    emitted = []
+    for name in ('experimentsChanged', 'externalExperimentChanged', 'fitScopeChanged', 'parametersChanged'):
+        getattr(analysis, name).connect(lambda name=name: emitted.append(name))
+
+    analysis.setExperimentIncludedInFit(1, False)
+
+    assert analysis.experimentsIncludedInFit == [True, False, True]
+    # No experimentsChanged: that one redraws every chart. parametersChanged marks the project changed.
+    assert emitted == ['fitScopeChanged', 'parametersChanged']
+
+    analysis.setExperimentIncludedInFit(1, False)  # unchanged
+    assert emitted == ['fitScopeChanged', 'parametersChanged']
+
+
 def test_an_imported_experiment_is_current_and_shown_with_the_rest(monkeypatch, qcore_application):
     analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
     analysis.setSelectedExperimentIndices([0])
@@ -735,3 +769,58 @@ def test_an_imported_experiment_is_current_and_shown_with_the_rest(monkeypatch, 
     assert analysis.selectedExperimentIndices == [0, 1, 2]
     assert project._current_experiment_index == 2
     assert emitted == ['experiments', 'external']
+
+
+def _table_rows(analysis, role: str) -> list:
+    """What the Data Explorer lists for `role`, through its (filtered) table model."""
+    table = analysis.experimentsTableModel
+    number = analysis._experiments_model.role(role)
+    return [table.data(table.index(row, 0), number) for row in range(table.rowCount())]
+
+
+def test_the_data_explorer_rows_follow_the_experiments_and_announce_only_what_changed(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 3)
+    model = analysis._experiments_model
+    changed, resets = [], []
+    model.dataChanged.connect(lambda first, last: changed.append(first.row()))
+    model.modelReset.connect(lambda: resets.append('reset'))
+
+    assert _table_rows(analysis, 'name') == ['E0', 'E1', 'E2']
+    assert _table_rows(analysis, 'selected') == [True, True, True]
+
+    analysis.setExperimentIncludedInFit(1, False)  # one cell: one row announced, no reset
+    assert _table_rows(analysis, 'includedInFit') == [True, False, True]
+    assert (changed, resets) == ([1], [])
+
+    analysis.setSelectedExperimentIndices([2])
+    assert _table_rows(analysis, 'selected') == [False, False, True]
+    assert [bool(color) for color in _table_rows(analysis, 'color')] == [False, False, True]
+
+
+def test_the_data_explorer_filter_keeps_the_experiments_own_indices(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 12)
+
+    analysis.experimentsTableModel.setFilterFixedString('e1')  # E1, E10, E11; the case is ignored
+
+    assert _table_rows(analysis, 'name') == ['E1', 'E10', 'E11']
+    # What the slots take: the experiment's index, not its place in the filtered table
+    assert _table_rows(analysis, 'row') == [1, 10, 11]
+
+
+def test_actions_on_several_experiments_announce_once(monkeypatch, qcore_application):
+    analysis, project = _make_analysis_with_experiments(monkeypatch, 5)
+    emitted = []
+    for name in ('experimentsChanged', 'fitScopeChanged', 'parametersChanged'):
+        getattr(analysis, name).connect(lambda name=name: emitted.append(name))
+
+    analysis.setExperimentsIncludedInFit([4, 1, 9], False)  # nonadjacent rows; 9 does not exist
+    assert analysis.experimentsIncludedInFit == [True, False, True, True, False]
+    assert emitted == ['fitScopeChanged', 'parametersChanged']
+
+    emitted.clear()
+    analysis.setSelectedExperimentIndices([3])
+    emitted.clear()
+    analysis.removeExperiments([0, 2, 4])
+    assert analysis.experimentsAvailable == ['E1', 'E3']
+    assert analysis.selectedExperimentIndices == [1]  # E3, which was selected, is row 1 now
+    assert emitted.count('experimentsChanged') == 1
