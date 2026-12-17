@@ -334,11 +334,11 @@
     {
       "id": "fit-flags",
       "title": "Choose the parameters to fit",
-      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and the three scales, and untick the rest.\nThe shared parameters are marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.",
+      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and `Film in D2O scale`, and untick the rest.\nThe shared parameters are marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.\n\nOnly D2O has a critical edge, the plateau that fixes the scale. The H2O and CMSi data have\nnone, so their scales stay at 1, as normalised in data reduction.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",
-      "done": "params.free == 7 and params.is_free('sio2_thickness') and params.is_free('film_thickness') and params.is_free('film_sld') and params.is_free('film_roughness') and params.is_free('film_in_d2o_scale') and params.is_free('film_in_h2o_scale') and params.is_free('film_in_cmsi_scale')",
+      "done": "params.free == 5 and params.is_free('sio2_thickness') and params.is_free('film_thickness') and params.is_free('film_sld') and params.is_free('film_roughness') and params.is_free('film_in_d2o_scale')",
       "actions": [
         {
           "verb": "call",
@@ -377,22 +377,6 @@
           "args": [
             "analysis.setParameterFit",
             "film_in_d2o_scale",
-            true
-          ]
-        },
-        {
-          "verb": "call",
-          "args": [
-            "analysis.setParameterFit",
-            "film_in_h2o_scale",
-            true
-          ]
-        },
-        {
-          "verb": "call",
-          "args": [
-            "analysis.setParameterFit",
-            "film_in_cmsi_scale",
             true
           ]
         },
@@ -534,7 +518,7 @@
     {
       "id": "fit",
       "title": "Fit the three contrasts together",
-      "body": "Leave **Fit** ticked for all three experiments in the **Data Explorer** and press\n**Start fitting**. The joint fit finds the oxide at about 15.2 Å and the film at 80.0 Å,\nwith SLD 2.00 and roughness 5.0 Å, at a reduced χ² of about 0.89.",
+      "body": "Leave **Fit** ticked for all three experiments in the **Data Explorer** and press\n**Start fitting**. The joint fit finds the oxide at about 15.1 Å and the film at 80.0 Å,\nwith SLD 2.00 and roughness 5.1 Å, at a reduced χ² of about 0.89.",
       "page": "analysis",
       "sidebarTab": "",
       "target": "analysis.startFitting",

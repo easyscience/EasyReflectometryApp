@@ -16,9 +16,12 @@ from PySide6.QtCore import Signal
 from PySide6.QtCore import Slot
 
 from .logic.tutorial import DATA_DIR
+from .logic.tutorial import Name
+from .logic.tutorial import NameMap
 from .logic.tutorial import ParameterFacts
 from .logic.tutorial import TutorialRun
 from .logic.tutorial import available_tutorials
+from .logic.tutorial import names
 
 logger = logging.getLogger(__name__)
 
@@ -204,25 +207,29 @@ class Tutorial(QObject):
     # Facts and events
 
     def _facts(self) -> dict:
+        # Names the user types are Names (or in NameMaps): conditions compare them
+        # without regard to case.
         project, sample, analysis = self._project, self._sample, self._analysis
         return {
             'ui': SimpleNamespace(**self._ui),
             'project': SimpleNamespace(is_example=project.isExample, created=project.created, name=project.name),
             'models': SimpleNamespace(
                 count=len(sample.modelsNames),
-                names=list(sample.modelsNames),
+                names=names(sample.modelsNames),
                 # {model name: the material of its subphase}: what a contrast replaced
-                subphases=sample._models_logic.subphase_materials,
+                subphases=NameMap(
+                    {model: Name(material) for model, material in sample._models_logic.subphase_materials.items()}
+                ),
             ),
             'sample': SimpleNamespace(
-                assembly=sample.currentAssemblyName,
-                assemblies=list(sample.assembliesNames),  # of the selected model
-                material_slds={material['label']: _number(material['sld']) for material in sample.materials},
+                assembly=Name(sample.currentAssemblyName),
+                assemblies=names(sample.assembliesNames),  # of the selected model
+                material_slds=NameMap({material['label']: _number(material['sld']) for material in sample.materials}),
                 # The layers of the selected assembly, in the order of the Layer editor
                 layers=[
                     SimpleNamespace(
-                        name=layer['label'],
-                        material=layer['material'],
+                        name=Name(layer['label']),
+                        material=Name(layer['material']),
                         thickness=_number(layer['thickness']),
                         roughness=_number(layer['roughness']),
                     )
@@ -237,12 +244,12 @@ class Tutorial(QObject):
             ),
             'experiments': SimpleNamespace(
                 count=len(analysis.experimentsAvailable),
-                names=list(analysis.experimentsAvailable),
+                names=names(analysis.experimentsAvailable),
                 # The model each experiment is paired with ('' for none)
-                models=[
+                models=names(
                     sample.modelsNames[index] if 0 <= index < len(sample.modelsNames) else ''
                     for index in analysis.experimentsModelIndices
-                ],
+                ),
                 # The measured spin channels of each experiment (0 for an unpolarised one)
                 channels=list(analysis.experimentsChannelCount),
             ),
