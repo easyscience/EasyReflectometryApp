@@ -14,6 +14,12 @@
   **Remove the earlier version** (and install in its place) and **install
   into a separate folder** (named after the new version). A failed removal
   is reported on the page, and can be tried again.
+- On Windows, removing the earlier version from the installer works in the
+  default folder, `C:\Program Files (x86)`, and in other folders that need
+  administrator rights: Windows asks to allow the change. Before, the removal
+  always failed there and the new version went into a separate folder
+  (reflectometry-lib#490). If the permission is declined, the page says so. A
+  failed removal is reported at once, without the half-minute wait.
 - The MaintenanceTool opens with **Remove all components** selected, and
   **Add or remove components** and **Update components** are disabled. The
   app has a single component and no online repository, so those two could
