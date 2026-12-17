@@ -1,10 +1,10 @@
 """Model spin cross-sections on the sample page reflectivity chart.
 
 The SLD chart splits a magnetic model into rho-up/rho-down; the reflectivity
-chart next to it drew a single curve. That curve is not an unpolarized average:
-with magnetism enabled the calculator returns the cross-section of its current
-polarization channel ('pp'). These tests pin both halves of that — the split
-being available, and the plain curve being the up-up cross-section.
+chart next to it draws a single curve, the unpolarized reflectivity
+(R++ + R+- + R-+ + R--) / 2. It used to be the up-up cross-section alone
+(issue #499). These tests pin both halves: the split being available, and the
+plain curve being the unpolarized average of the cross-sections.
 
 As in test_magnetic_display.py, the regression that matters most is the first
 one: a project without magnetism must behave exactly as it did before.
@@ -43,6 +43,14 @@ def _y_values(points: list) -> np.ndarray:
     return np.array([point['y'] for point in points])
 
 
+def _unpolarized_from_channels(up_up: np.ndarray, down_down: np.ndarray) -> np.ndarray:
+    """The plain curve of a moment collinear with the field, in chart units (log10 R).
+
+    Without spin-flip both spin-flip channels hold only the background, which
+    the unpolarized sum carries once, so it is the mean of R++ and R--."""
+    return np.log10(0.5 * (10.0**up_up + 10.0**down_down))
+
+
 class TestNonMagneticProjectIsUnchanged:
     def test_no_cross_sections_are_drawn(self, qcore_application):
         plotting = Plotting1d(project_lib=_plain_project(), parent=None)
@@ -70,19 +78,20 @@ class TestNonMagneticProjectIsUnchanged:
 
 
 class TestCrossSectionsOfAMagneticModel:
-    def test_the_plain_curve_is_the_up_up_cross_section(self, qcore_application):
-        """Why the split is worth showing: today's single curve is R↑↑.
+    def test_the_plain_curve_is_the_unpolarized_average(self, qcore_application):
+        """Issue #499: the single curve was R↑↑, drawn under the R↑↑ curve.
 
-        If this ever fails the calculator's polarization channel has moved, and
-        the note in the Magnetic profile group is wrong.
+        If this fails the note in the Magnetic profile group is wrong.
         """
         plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
 
         plain = _y_values(plotting.getSampleDataPointsForModel(0))
         up_up = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'pp'))
+        down_down = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'mm'))
 
         assert up_up.size == plain.size
-        assert np.array_equal(up_up, plain)
+        assert not np.allclose(up_up, plain)
+        np.testing.assert_allclose(plain, _unpolarized_from_channels(up_up, down_down), rtol=1e-9)
 
     def test_down_down_departs_from_it(self, qcore_application):
         plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
@@ -110,9 +119,11 @@ class TestCrossSectionsOfAMagneticModel:
         # on the calculator, which a fit in the worker thread reads concurrently.
         with patch.object(wrapper, 'set_resolution_function', wraps=wrapper.set_resolution_function) as registered:
             up_up = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'pp'))
+            down_down = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'mm'))
             plain = _y_values(plotting.getSampleDataPointsForModel(0))
 
-        assert np.array_equal(up_up, plain)
+        # Smearing only the plain curve would break the average.
+        np.testing.assert_allclose(plain, _unpolarized_from_channels(up_up, down_down), rtol=1e-9)
         assert not registered.called
         # ... and the model keeps the resolution it came with.
         assert project.models[0].resolution_function is model_resolution

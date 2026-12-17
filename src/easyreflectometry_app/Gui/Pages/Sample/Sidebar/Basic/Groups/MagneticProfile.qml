@@ -39,14 +39,12 @@ EaElements.GroupBox {
             onToggled: Globals.BackendWrapper.plottingSetShowModelChannels(checked)
         }
 
-        // Without this the coinciding R↑↑ curve reads as a drawing fault rather
-        // than as what it is: the plain curve of a magnetic sample is not an
-        // unpolarized average, it is that one cross-section.
+        // Says what the solid curve is, next to the dashed cross-sections.
         EaElements.Label {
             color: EaStyle.Colors.themeForegroundMinor
             wrapMode: Text.WordWrap
             width: EaStyle.Sizes.sideBarContentWidth
-            text: qsTr("The model curve already is the ↑↑ cross-section, so R↑↑ is drawn on top of it.")
+            text: qsTr("The solid model curve is the unpolarized reflectivity, ½(R↑↑ + R↑↓ + R↓↑ + R↓↓).")
         }
     }
 }

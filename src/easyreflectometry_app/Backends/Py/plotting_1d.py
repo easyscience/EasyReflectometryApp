@@ -25,6 +25,7 @@ from .logic.experiments import CHANNEL_LABELS
 from .logic.experiments import Experiments as ExperimentsLogic
 from .logic.experiments import experiment_channel_values
 from .logic.experiments import flatten_polarized
+from .logic.experiments import flattened_channel
 from .logic.volume_fraction import profile_grid
 from .logic.volume_fraction import volume_fraction_series
 from .logic.volume_fraction import z_window
@@ -1302,11 +1303,10 @@ class Plotting1d(QObject):
 
     # Model spin cross-sections on the sample chart.
     #
-    # The plain model curve of a magnetic sample is not an unpolarized average:
-    # with magnetism enabled the calculator returns the cross-section of its
-    # current polarization channel, which is 'pp' and is never changed from
-    # here. So these curves are drawn *next to* that curve, and 'pp' lands on
-    # top of it — which is exactly what says that the plain curve is R↑↑.
+    # The plain model curve of a magnetic sample is the unpolarized
+    # reflectivity: the calculator's polarization channel is never set from
+    # here, so it stays None. These curves are drawn next to it; with no
+    # spin-flip the plain curve is their mean (issue #499).
     MODEL_SPIN_CHANNELS = ('pp', 'mm')
 
     def _model_channel_data(self, model_index: int, channel: str):
@@ -1773,13 +1773,14 @@ class Plotting1d(QObject):
         With `channel`, both the measured points and the calculated curve come
         from that spin channel — the calculated curve must be the channel's own
         cross-section, not the channel-agnostic one. Without it a polarized
-        experiment falls back to its first visible channel.
+        experiment falls back to its first visible channel, for both: the
+        channel-agnostic curve of a magnetic model is the unpolarized one.
         """
         experiment = self._project_lib.experimental_data_for_model_at_index(experiment_index)
-        if channel:
-            exp_data = experiment[channel]
-        else:
-            exp_data = flatten_polarized(experiment, self._visible_channels)
+        if not channel:
+            fallback = flattened_channel(experiment, self._visible_channels)
+            channel = '' if fallback is None else fallback.value
+        exp_data = experiment[channel] if channel else experiment
         q_values = np.asarray(getattr(exp_data, 'x', np.empty(0)), dtype=float)
         measured_values = np.asarray(getattr(exp_data, 'y', np.empty(0)), dtype=float)
         sigma_values = np.asarray(getattr(exp_data, 'ye', np.zeros_like(measured_values)), dtype=float)

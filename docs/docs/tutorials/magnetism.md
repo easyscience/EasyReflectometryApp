@@ -88,7 +88,7 @@ and minus the part of `ρM` along the field.
 :more: magnetism.md#the-moment-angle-slider
 
 Select the *Fe film* row and drag the slider below the table to 90°, or type `90` as its
-`θM`. (The example limits `θM` to 0-90° for its fit; the slider stops there.) With the
+`θM`. (The example fits `θM` within 0-90°; an angle outside that range widens it.) With the
 guide field at its default 270°, the moment now points straight against the field. That is
 collinear again, with no spin-flip scattering, so the dashed curves spread out to the full
 `ρM`.
@@ -297,8 +297,9 @@ sidebar look as before.
 
 !!! note
 
-    For a magnetic sample the plain model curve is not an unpolarised average. The calculator
-    returns the ↑↑ cross-section, so `R↑↑` is drawn on top of it. The sidebar notes this too.
+    For a magnetic sample the solid model curve is the unpolarised reflectivity,
+    `½(R↑↑ + R↑↓ + R↓↑ + R↓↓)`. With the moment along the field there is no spin-flip, so it is
+    the mean of `R↑↑` and `R↓↓`. The sidebar notes this too.
 
 This switch does not affect the `Analysis` reflectivity chart, which already draws one
 calculated curve per measured spin channel for a polarised experiment.
