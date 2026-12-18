@@ -1,7 +1,14 @@
 # Unreleased
 
-- **Check now** in **Preferences** > **Updates** finds newer versions again
-  (reflectometry-lib#489), and the `Home` page has the same check as **Check
+- **Structure tab**: magnetic moments are drawn in a separate **Top view**
+  column beside the side-on layer stack. Drawn inside
+  the boxes, an arrow pointing up the screen looked like a moment out of the
+  sample plane. Each magnetic layer now has a dial level with its box: the
+  layer seen from above, with its moment inside, highlighted when the layer
+  is selected. The **H** reference sits above the column. A non-magnetic
+  sample's view is unchanged.
+- **Check now** in **Preferences** > **Updates** finds newer versions again,
+  and the `Home` page has the same check as **Check
   for updates**. Before, the button did nothing. It asks GitHub for the latest
   release and, when it is newer, shows what changed since the running version
   (the changelog of every newer version); otherwise it says that the app is up
