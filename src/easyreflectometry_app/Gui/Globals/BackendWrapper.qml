@@ -1131,18 +1131,19 @@ QtObject {
     }
 
     // Model spin cross-sections on the sample page reflectivity chart
-    readonly property bool plottingShowModelChannels: {
+    // The channels drawn ('pp', 'pm', 'mp', 'mm'), in that order; [] for none.
+    readonly property var plottingShownModelChannels: {
         try {
-            return activeBackend.plotting.showModelChannels || false
+            return activeBackend.plotting.shownModelChannels || []
         } catch (e) {
-            return false
+            return []
         }
     }
-    function plottingSetShowModelChannels(visible) {
+    function plottingSetModelChannelShown(channel, shown) {
         try {
-            activeBackend.plotting.setShowModelChannels(visible)
+            activeBackend.plotting.setModelChannelShown(channel, shown)
         } catch (e) {
-            console.warn("plottingSetShowModelChannels failed:", e)
+            console.warn("plottingSetModelChannelShown failed:", e)
         }
     }
     function plottingFillSampleChannelSeriesForModel(series, index, channel) {

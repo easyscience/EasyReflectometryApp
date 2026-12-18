@@ -11,7 +11,7 @@
     {
       "id": "example",
       "title": "The iron film",
-      "body": "The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a\nmagnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is\ncalculated with `refl1d`.",
+      "body": "The example *Magnetic iron film, polarized* is loaded: an iron film on silicon. The magnetic SLD\nof the iron layer is 3. The magnetic moment of the iron layer is canted 60° with respect\nto the applied magnetic field.",
       "page": "project",
       "sidebarTab": "",
       "target": "",
@@ -86,9 +86,9 @@
     {
       "id": "rho-m-curve",
       "title": "Show the magnetic profile",
-      "body": "In the **Magnetic profile** group, tick **Show ρM**. The SLD chart now also draws the\nmagnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus\nand minus the part of `ρM` along the field.",
+      "body": "In **Advanced controls**, in the **Magnetic profile** group, tick **Show ρM**. The SLD\nchart now also draws the magnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus\nand minus the part of `ρM` along the field.",
       "page": "sample",
-      "sidebarTab": "basic",
+      "sidebarTab": "advanced",
       "target": "sample.showRhoM",
       "done": "plot.sld_curves.count('rho_m') == 1",
       "actions": [

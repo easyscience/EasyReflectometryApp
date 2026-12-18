@@ -15,6 +15,12 @@ EaComponents.SideBarColumn {
     }
     Gui.SldZRangeControl{
     }
+    // Display options, so with the other chart controls, as the Experiment
+    // page keeps its Polarization channels in its advanced controls.
+    Groups.MagneticProfile {
+        collapsed: false
+        enabled: Globals.BackendWrapper.analysisIsFitFinished
+    }
     Groups.CalculationEngine {
         collapsed: true
         enabled: Globals.BackendWrapper.analysisIsFitFinished

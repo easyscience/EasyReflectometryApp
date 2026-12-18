@@ -55,16 +55,18 @@ class TestNonMagneticProjectIsUnchanged:
     def test_no_cross_sections_are_drawn(self, qcore_application):
         plotting = Plotting1d(project_lib=_plain_project(), parent=None)
 
-        assert plotting.showModelChannels is False
+        assert plotting.shownModelChannels == []
         assert plotting.getSampleChannelDataPointsForModel(0, 'pp') == []
 
     def test_asking_for_them_anyway_draws_nothing(self, qcore_application):
         """The control is hidden without magnetism; the backend must agree."""
         plotting = Plotting1d(project_lib=_plain_project(), parent=None)
 
-        plotting.setShowModelChannels(True)
+        for channel in Plotting1d.MODEL_SPIN_CHANNELS:
+            plotting.setModelChannelShown(channel, True)
 
-        assert plotting.getSampleChannelDataPointsForModel(0, 'mm') == []
+        for channel in Plotting1d.MODEL_SPIN_CHANNELS:
+            assert plotting.getSampleChannelDataPointsForModel(0, channel) == []
 
     def test_sample_range_is_the_plain_range(self, qcore_application):
         project = _plain_project()
@@ -143,27 +145,49 @@ class TestCrossSectionsOfAMagneticModel:
 
         assert plotting.getSampleChannelDataPointsForModel(0, 'nonsense') == []
 
-    def test_the_split_is_off_until_asked_for(self, qcore_application):
-        """R↓↓ genuinely departs from R↑↑, so the headline chart of an existing
-        project is not silently changed."""
+    def test_the_cross_sections_are_off_until_asked_for(self, qcore_application):
+        """A cross-section genuinely departs from the model curve, so the
+        headline chart of an existing project is not silently changed."""
         plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
         emitted = {'count': 0}
         plotting.magneticProfileChanged.connect(lambda: emitted.__setitem__('count', emitted['count'] + 1))
 
-        assert plotting.showModelChannels is False
+        assert plotting.shownModelChannels == []
 
-        plotting.setShowModelChannels(True)
-        assert plotting.showModelChannels is True
+        plotting.setModelChannelShown('mm', True)
+        assert plotting.shownModelChannels == ['mm']
         assert emitted['count'] == 1
 
         # A repeated toggle changes nothing, so it must not redraw either.
-        plotting.setShowModelChannels(True)
+        plotting.setModelChannelShown('mm', True)
         assert emitted['count'] == 1
+
+    def test_each_cross_section_is_switched_on_its_own(self, qcore_application):
+        """Issue #501: the spin-flip pair too, reported in channel order."""
+        plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
+
+        plotting.setModelChannelShown('mp', True)
+        plotting.setModelChannelShown('pp', True)
+        plotting.setModelChannelShown('pm', True)
+        assert plotting.shownModelChannels == ['pp', 'pm', 'mp']
+
+        plotting.setModelChannelShown('pp', False)
+        assert plotting.shownModelChannels == ['pm', 'mp']
+
+    def test_an_unknown_channel_cannot_be_shown(self, qcore_application):
+        plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
+        emitted = {'count': 0}
+        plotting.magneticProfileChanged.connect(lambda: emitted.__setitem__('count', emitted['count'] + 1))
+
+        plotting.setModelChannelShown('uu', True)
+
+        assert plotting.shownModelChannels == []
+        assert emitted['count'] == 0
 
     def test_a_parameter_change_recomputes_the_curves(self, qcore_application):
         project = _magnetic_project(rho_m=3.0)
         plotting = Plotting1d(project_lib=project, parent=None)
-        plotting.setShowModelChannels(True)
+        plotting.setModelChannelShown('mm', True)
 
         before = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'mm'))
         project.models[0].sample[1].layers[0].magnetism.rho_m.value = 1.0
@@ -178,11 +202,22 @@ class TestGuiWiring:
 
     def test_the_switch_sits_with_the_magnetic_profile_ones(self):
         group = (
-            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
+            ROOT
+            / 'src'
+            / 'easyreflectometry_app'
+            / 'Gui'
+            / 'Pages'
+            / 'Sample'
+            / 'Sidebar'
+            / 'Advanced'
+            / 'Groups'
             / 'MagneticProfile.qml'
         ).read_text(encoding='utf-8')
 
-        assert 'plottingSetShowModelChannels' in group
+        assert 'plottingSetModelChannelShown' in group
+        # One checkbox per cross-section, the spin-flip pair included (issue #501).
+        for channel in ('pp', 'pm', 'mp', 'mm'):
+            assert f"channel: '{channel}'" in group
         # Hidden entirely until a layer is magnetic, like the SLD controls.
         assert 'plottingAnyModelHasMagnetism' in group
 
@@ -195,3 +230,82 @@ class TestGuiWiring:
         assert 'ChannelCurves.refresh' in view
         # Toggling the split must rebuild the series, not just refill them.
         assert 'function onMagneticProfileChanged' in view
+
+
+class TestSpinFlipCrossSections:
+    """Issue #501: R↑↓ and R↓↑ on the sample chart, next to R↑↑ and R↓↓."""
+
+    def test_a_canted_moment_has_spin_flip_curves(self, qcore_application):
+        plotting = Plotting1d(project_lib=_magnetic_project(theta_m=225.0), parent=None)
+
+        up_down = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'pm'))
+        down_up = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'mp'))
+        up_up = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'pp'))
+
+        assert up_down.size == up_up.size and down_up.size == up_up.size
+        assert np.all(np.isfinite(up_down)) and np.all(np.isfinite(down_up))
+        assert not np.allclose(up_down, up_up)
+
+    def test_the_model_curve_is_half_the_sum_of_all_four(self, qcore_application):
+        """With spin-flip, the unpolarized curve needs the spin-flip pair too:
+        each cross-section carries the background, the sum carries it once."""
+        project = _magnetic_project(theta_m=225.0)
+        plotting = Plotting1d(project_lib=project, parent=None)
+        background = project.models[0].background.value
+
+        plain = _y_values(plotting.getSampleDataPointsForModel(0))
+        channels = {
+            channel: 10.0 ** _y_values(plotting.getSampleChannelDataPointsForModel(0, channel))
+            for channel in Plotting1d.MODEL_SPIN_CHANNELS
+        }
+
+        expected = np.log10(0.5 * sum(channels.values()) - background)
+        # atol: below the critical edge R is 1, so log10 R is 0 and rtol alone is unmeetable.
+        np.testing.assert_allclose(plain, expected, rtol=1e-9, atol=1e-12)
+
+    def test_a_shown_cross_section_extends_the_y_range(self, qcore_application):
+        project = _magnetic_project(theta_m=225.0)
+        project.models[0].background.value = 0.0
+        plotting = Plotting1d(project_lib=project, parent=None)
+        _, _, plain_min, plain_max = plotting._get_all_models_sample_range()
+        lowest_spin_flip = _y_values(plotting.getSampleChannelDataPointsForModel(0, 'pm')).min()
+        assert lowest_spin_flip < plain_min  # otherwise this test proves nothing
+
+        plotting.setModelChannelShown('pm', True)
+        _, _, min_y, max_y = plotting._get_all_models_sample_range()
+
+        assert min_y == lowest_spin_flip
+        assert max_y >= plain_max
+
+    def test_spin_flip_rounding_noise_leaves_the_y_range_alone(self, qcore_application):
+        """A moment along the field has no spin-flip: refl1d's ~1e-16 must not
+        stretch the axis over a dozen empty decades."""
+        project = _magnetic_project(theta_m=270.0)
+        project.models[0].background.value = 0.0
+        plotting = Plotting1d(project_lib=project, parent=None)
+        before = plotting._get_all_models_sample_range()
+
+        plotting.setModelChannelShown('pm', True)
+        plotting.setModelChannelShown('mp', True)
+
+        assert plotting._get_all_models_sample_range() == before
+
+    def test_switching_a_cross_section_announces_a_new_range(self, qcore_application):
+        plotting = Plotting1d(project_lib=_magnetic_project(), parent=None)
+        emitted = {'count': 0}
+        plotting.sampleChartRangesChanged.connect(lambda: emitted.__setitem__('count', emitted['count'] + 1))
+
+        plotting.setModelChannelShown('pm', True)
+
+        assert emitted['count'] == 1
+
+    def test_a_running_fit_is_not_read_for_a_new_cross_section(self, qcore_application):
+        """The fit writes the parameters meanwhile; a cross-section switched on
+        mid-fit is calculated after it, not from a half-written model."""
+        plotting = Plotting1d(project_lib=_magnetic_project(theta_m=225.0), parent=None)
+        plotting.set_fit_running(True)
+
+        assert plotting.getSampleChannelDataPointsForModel(0, 'pm') == []
+
+        plotting.set_fit_running(False)
+        assert plotting.getSampleChannelDataPointsForModel(0, 'pm') != []

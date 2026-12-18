@@ -91,12 +91,13 @@ class Plotting1d(QObject):
     # Why the magnetic profiles of a magnetic model could not be computed
     # ('' = no failure). Class-level default for test stubs without __init__.
     _magnetic_profile_error: str = ''
-    # Whether the sample chart splits a magnetic model into its spin
-    # cross-sections. Off by default, unlike the SLD pair: those collapse onto
-    # the curve they sit next to where a layer is non-magnetic, while R↓↓
-    # genuinely departs from R↑↑ — so the headline chart of an existing project
-    # stays as it was until the user asks for the split.
-    _show_model_channels: bool = False
+    # The spin cross-sections ('pp', 'pm', 'mp', 'mm') the sample chart draws
+    # next to a magnetic model's curve. None by default, unlike the SLD pair:
+    # those collapse onto the curve they sit next to where a layer is
+    # non-magnetic, while a cross-section genuinely departs from the
+    # unpolarized curve — so the headline chart of an existing project stays
+    # as it was until the user asks for one.
+    _shown_model_channels: frozenset = frozenset()
     # Cached result of the library channel-API check (None = not checked yet).
     _channel_api_error = None
     # Reflectivity y axis: log10 (the default) or linear. Class-level default for test stubs.
@@ -140,7 +141,7 @@ class Plotting1d(QObject):
         self._magnetic_profile_error = ''
         # Model cross-sections on the sample chart, and their cache (keyed by
         # model index and channel; cleared with the other plot data).
-        self._show_model_channels = False
+        self._shown_model_channels = frozenset()
         self._model_channel_cache: dict = {}
         # Volume fraction profiles per (model index, z window); cleared with the other plot
         # data. The last window each page's chart asked for: during a fit every model is
@@ -618,10 +619,19 @@ class Plotting1d(QObject):
                 if data.x.size > 0:
                     min_x = min(min_x, data.x.min())
                     max_x = max(max_x, data.x.max())
-                extent = self._chart_y_extent(data.x, data.y)
-                if extent is not None:
-                    min_y = min(min_y, extent[0])
-                    max_y = max(max_y, extent[1])
+                extents = [self._chart_y_extent(data.x, data.y)]
+                # The cross-sections drawn next to the curve: a spin-flip one
+                # can lie decades below it.
+                for channel in self._shown_model_channels:
+                    channel_data = self._model_channel_data(idx, channel)
+                    if channel_data is not None:
+                        y = np.asarray(channel_data.y, dtype=float)
+                        keep = y >= self.MODEL_CHANNEL_RANGE_FLOOR
+                        extents.append(self._chart_y_extent(np.asarray(channel_data.x)[keep], y[keep]))
+                for extent in extents:
+                    if extent is not None:
+                        min_y = min(min_y, extent[0])
+                        max_y = max(max_y, extent[1])
             except (IndexError, ValueError):
                 continue
 
@@ -1306,8 +1316,14 @@ class Plotting1d(QObject):
     # The plain model curve of a magnetic sample is the unpolarized
     # reflectivity: the calculator's polarization channel is never set from
     # here, so it stays None. These curves are drawn next to it; with no
-    # spin-flip the plain curve is their mean (issue #499).
-    MODEL_SPIN_CHANNELS = ('pp', 'mm')
+    # spin-flip the plain curve is the mean of R↑↑ and R↓↓ (issue #499). All
+    # four can be drawn, the spin-flip pair too (issue #501).
+    MODEL_SPIN_CHANNELS = ('pp', 'pm', 'mp', 'mm')
+    # Spin-flip cross-sections of a moment along the field are refl1d's
+    # rounding noise (about 1e-16) rather than zero. A cross-section below this
+    # reflectivity does not set the chart's y range, which it would otherwise
+    # stretch over a dozen empty decades.
+    MODEL_CHANNEL_RANGE_FLOOR = 1e-15
 
     def _model_channel_data(self, model_index: int, channel: str):
         """One spin cross-section of a model, or None when there is none.
@@ -1323,9 +1339,11 @@ class Plotting1d(QObject):
         resolution is calculator state a fit in the worker thread reads, so it
         is never swapped.
 
-        Cached per (model, channel): both cross-sections come out of one refl1d
-        evaluation, but each call still crosses the library, and a chart refresh
-        asks for every curve twice (once to fill, once for the range).
+        Cached per (model, channel): all four cross-sections come out of one
+        refl1d evaluation, but each call still crosses the library, and a chart
+        refresh asks for every curve twice (once to fill, once for the range).
+        A miss while a fit runs draws nothing, uncached: the fit is writing the
+        parameters (a cross-section switched on mid-fit appears afterwards).
         """
         cache = getattr(self, '_model_channel_cache', None)
         if cache is None:
@@ -1333,6 +1351,8 @@ class Plotting1d(QObject):
         key = (model_index, channel)
         if key in cache:
             return cache[key]
+        if self._fit_running and not self._in_fit_preview:
+            return None
 
         data = None
         if channel in self.MODEL_SPIN_CHANNELS and self.modelHasMagnetism(model_index):
@@ -1367,18 +1387,23 @@ class Plotting1d(QObject):
             return
         self._replace_series_points(series, self._xy(self.getSampleChannelDataPointsForModel(model_index, channel)))
 
-    @Property(bool, notify=magneticProfileChanged)
-    def showModelChannels(self) -> bool:
-        """Whether the sample chart splits a magnetic model into R↑↑ and R↓↓."""
-        return self._show_model_channels
+    @Property('QVariantList', notify=magneticProfileChanged)
+    def shownModelChannels(self) -> list:
+        """The cross-sections the sample chart draws for a magnetic model, in channel order."""
+        return [channel for channel in self.MODEL_SPIN_CHANNELS if channel in self._shown_model_channels]
 
-    @Slot(bool)
-    def setShowModelChannels(self, visible: bool) -> None:
-        """Show or hide the cross-sections. They are one control: a lone curve
-        says nothing, the information is in how the pair splits."""
-        if visible != self._show_model_channels:
-            self._show_model_channels = visible
+    @Slot(str, bool)
+    def setModelChannelShown(self, channel: str, shown: bool) -> None:
+        """Show or hide one cross-section on the sample chart; unknown channels are ignored."""
+        if channel not in self.MODEL_SPIN_CHANNELS:
+            console.debug(f'Not a spin channel: {channel!r}')
+            return
+        channels = self._shown_model_channels | {channel} if shown else self._shown_model_channels - {channel}
+        if channels != self._shown_model_channels:
+            self._shown_model_channels = frozenset(channels)
+            # The set of series changes (rebuilt on this signal), and so may the y range.
             self.magneticProfileChanged.emit()
+            self.sampleChartRangesChanged.emit()
 
     # Spin asymmetry (Phase 5b/5c)
     def _spin_asymmetry(self, experiment_index: int = None) -> dict:
