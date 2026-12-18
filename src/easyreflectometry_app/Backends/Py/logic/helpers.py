@@ -22,8 +22,8 @@ def set_value_widening_bounds(parameter, value: float) -> None:
     For the Sample page's edits, which have no bound cells beside them: the core
     would clamp the value to the default window the library put around the
     parameter. The user's value wins, and the widened bound shows red in the
-    Analysis table when it is unphysical (see `parameters.physical_range`). Not
-    for parameters whose bounds are their domain (an angle's 0-360).
+    Analysis table when it is unphysical (see `parameters.physical_range`). An
+    angle is brought into its 0-360 domain first (`layers._set_angle_value`).
     """
     if value < parameter.min:
         parameter.min = value
