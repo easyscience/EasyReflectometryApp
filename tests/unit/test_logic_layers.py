@@ -259,3 +259,89 @@ def test_a_negative_moment_points_the_arrow_the_other_way():
 
     # theta_m is along the guide field, so the moment itself points against it.
     assert logic.magnetism[1]['phi'] == '180.0'
+
+
+def _real_theta_m_logic(fit_max: float):
+    """A layer with a real LayerMagnetism whose theta_m fit window is 0-`fit_max`.
+
+    Real, not a fake: the clamping to the fit window that issue #499 hit lives
+    in the core Parameter, which the fakes do not reproduce."""
+    from easyreflectometry.sample import LayerMagnetism
+
+    magnetism = LayerMagnetism(rho_m=3.0, theta_m=60.0)
+    magnetism.theta_m.max = fit_max
+    logic, _ = _magnetism_logic()
+    logic._layers[1].magnetism = magnetism
+    return logic, magnetism
+
+
+def test_theta_m_past_its_fit_window_widens_it_rather_than_clamping():
+    # Issue #499: the FePolarized example fits theta_m within 0-90; typing 270
+    # (aligned with the default guide field) gave 90.
+    logic, magnetism = _real_theta_m_logic(fit_max=90.0)
+
+    assert logic.set_theta_m_at_index(1, 270.0) is True
+
+    assert magnetism.theta_m.value == 270.0
+    assert (magnetism.theta_m.min, magnetism.theta_m.max) == (0.0, 270.0)
+
+
+def test_theta_m_is_taken_modulo_360():
+    logic, magnetism = _real_theta_m_logic(fit_max=360.0)
+
+    assert logic.set_theta_m_at_index(1, -90.0) is True
+    assert magnetism.theta_m.value == 270.0
+    assert logic.set_theta_m_at_index(1, 400.0) is True
+    assert magnetism.theta_m.value == 40.0
+    assert (magnetism.theta_m.min, magnetism.theta_m.max) == (0.0, 360.0)
+
+
+def test_theta_m_keeps_the_360_end_of_its_domain():
+    # The slider reaches 360; taking it modulo 360 stored 0 and widened the window to 0-360.
+    logic, magnetism = _real_theta_m_logic(fit_max=360.0)
+    magnetism.theta_m.value = 355.0
+    magnetism.theta_m.min = 300.0
+
+    assert logic.set_theta_m_at_index(1, 360.0) is True
+
+    assert magnetism.theta_m.value == 360.0
+    assert (magnetism.theta_m.min, magnetism.theta_m.max) == (300.0, 360.0)
+
+
+def test_a_negative_guide_field_angle_inside_its_window_is_kept():
+    # -90 lies in the guide field's -360-360 domain: no wrapping to 270, which
+    # widened a -100 to -80 fit window to -100 to 270.
+    from easyreflectometry.model import Model
+
+    logic, _ = _magnetism_logic()
+    guide_field = Model().guide_field_angle
+    guide_field.value = -95.0
+    guide_field.min, guide_field.max = -100.0, -80.0
+    logic._project_lib._models[0].guide_field_angle = guide_field
+
+    assert logic.set_field('guide_field_angle', -90.0) is True
+
+    assert guide_field.value == -90.0
+    assert (guide_field.min, guide_field.max) == (-100.0, -80.0)
+
+
+def test_a_guide_field_angle_outside_its_domain_is_wrapped_and_widens_the_window():
+    from easyreflectometry.model import Model
+
+    logic, _ = _magnetism_logic()
+    guide_field = Model().guide_field_angle
+    guide_field.min, guide_field.max = 260.0, 280.0
+    logic._project_lib._models[0].guide_field_angle = guide_field
+
+    assert logic.set_field('guide_field_angle', 450.0) is True
+
+    assert guide_field.value == 90.0
+    assert (guide_field.min, guide_field.max) == (90.0, 280.0)
+
+
+def test_theta_m_rejects_input_that_is_not_an_angle():
+    logic, magnetism = _real_theta_m_logic(fit_max=360.0)
+
+    for bad in ('abc', float('nan'), float('inf')):
+        assert logic.set_theta_m_at_index(1, bad) is False
+    assert magnetism.theta_m.value == 60.0

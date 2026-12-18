@@ -26,6 +26,30 @@
   **Remove the earlier version** (and install in its place) and **install
   into a separate folder** (named after the new version). A failed removal
   is reported on the page, and can be tried again.
+- On Windows, removing the earlier version from the installer works in the
+  default folder, `C:\Program Files (x86)`, and in other folders that need
+  administrator rights: Windows asks to allow the change. Before, the removal
+  always failed there and the new version went into a separate folder
+  (reflectometry-lib#490). If the permission is declined, the page says so. A
+  failed removal is reported at once, without the half-minute wait.
+- Tutorials accept the names they ask for in any case, and with spaces around
+  them: a material named `h2o` or a model named `film in h2o` completes the
+  step that asks for `H2O` or `Film in H2O`. Before, **Next** stayed
+  disabled until the case matched (reflectometry-lib#492).
+- The tutorial *Fitting several contrasts* and the example *Film in three
+  water contrasts* fit only the scale of the D2O contrast. The H2O and CMSi
+  scales stay at 1, as normalised in data reduction: only D2O has a critical
+  edge, so only its data can fix a scale. Before, the tutorial fitted all
+  three scales, and `film_contrasts.ort` was simulated with an H2O scale of
+  0.95 to make that necessary. All three datasets now have a scale of 1
+  (reflectometry-lib#494).
+- The MaintenanceTool opens with **Remove all components** selected, and
+  **Add or remove components** and **Update components** are disabled. The
+  app has a single component and no online repository, so those two could
+  only fail, for example with "Cannot initialize cache: Cannot create lock
+  file" (reflectometry-lib#491). New versions are installed with the
+  installer, as before. This applies to installations made with this version
+  onwards.
 - With one experiment shown, the `Analysis` chart (and **Reset axes**) spans
   the measured data and the calculated curve at their q, as it already did
   with several. Before, it spanned the model's curve on its whole q range:

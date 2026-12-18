@@ -79,7 +79,54 @@ function waitOneSecond() {
   }
 }
 
-// Runs the earlier version's own maintenance tool; true if it is gone afterwards.
+var PURGE_ARGUMENTS = ["purge", "--confirm-command", "--accept-messages"]
+
+// Outcomes of removeInstallation().
+var REMOVAL_DONE = "done"
+var REMOVAL_FAILED = "failed"
+var REMOVAL_CANCELLED = "cancelled"
+
+// Windows' ERROR_CANCELLED: the user declined the elevation (UAC) prompt.
+var WIN_ERROR_CANCELLED = 1223
+
+// A PowerShell string literal of `text`.
+function powerShellQuote(text) {
+  return "'" + String(text).replace(/'/g, "''") + "'"
+}
+
+// Runs the maintenance tool's purge on Windows; returns its exit code.
+//
+// A maintenance tool run from the command line cannot ask for admin rights:
+// when the installation folder is not writable, which is the case in the
+// default C:\Program Files (x86), purge fails at once with "Cannot elevate
+// access rights while running from command line" (issue reflectometry-lib#490).
+// So the tool is started through PowerShell, elevated (UAC prompt) when this
+// process cannot write to the folder. installer.gainAdminRights() is not used:
+// when elevation is declined it throws a C++ exception into the script engine.
+// If starting the tool fails, the exit code is the Windows error code, e.g.
+// WIN_ERROR_CANCELLED.
+function runPurgeOnWindows(tool, dir) {
+  var command = [
+    "$ErrorActionPreference = 'Stop'",
+    "$psi = New-Object Diagnostics.ProcessStartInfo " + powerShellQuote(installer.toNativeSeparators(tool)),
+    "$psi.Arguments = " + powerShellQuote(PURGE_ARGUMENTS.join(" ")),
+    "$psi.UseShellExecute = $true",
+    "$psi.WindowStyle = 'Hidden'",
+    "$probe = Join-Path " + powerShellQuote(installer.toNativeSeparators(dir)) +
+      " ('.write-test-' + [guid]::NewGuid().ToString('N'))",
+    "try { [IO.File]::WriteAllText($probe, ''); Remove-Item -LiteralPath $probe -Force } catch { $psi.Verb = 'runas' }",
+    "try { $p = [Diagnostics.Process]::Start($psi); $p.WaitForExit(); exit $p.ExitCode } catch { " +
+      "$e = $_.Exception; while ($e -and -not ($e -is [ComponentModel.Win32Exception])) { $e = $e.InnerException }; " +
+      "if ($e) { exit $e.NativeErrorCode } else { exit 1 } }"
+  ].join("; ")
+  var powershell = installer.environmentVariable("SystemRoot") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  var result = installer.execute(powershell,
+    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command])
+  return result.length > 1 ? Number(result[1]) : -1
+}
+
+// Runs the earlier version's own maintenance tool; REMOVAL_DONE if it is gone
+// afterwards.
 //
 // On Windows a running program cannot delete itself, so purge leaves a
 // detached script (uninstall.vbs) that deletes MaintenanceTool.exe once per
@@ -90,8 +137,19 @@ function waitOneSecond() {
 function removeInstallation(dir) {
   var tool = maintenanceToolPath(dir)
   console.log("* removing the existing installation with: " + tool + " purge")
-  installer.execute(tool, ["purge", "--confirm-command", "--accept-messages"])
-  for (var waited = 0; waited < REMOVAL_TIMEOUT_SECONDS; waited++) {
+  var exitCode
+  if (installer.value("os") === "win") {
+    exitCode = runPurgeOnWindows(tool, dir)
+  } else {
+    var result = installer.execute(tool, PURGE_ARGUMENTS)
+    exitCode = result.length > 1 ? Number(result[1]) : -1
+  }
+  console.log("* purge exit code: " + exitCode)
+  if (exitCode === WIN_ERROR_CANCELLED && installer.value("os") === "win") {
+    return REMOVAL_CANCELLED
+  }
+  // A failed purge (non-zero exit code) removes nothing: no need to wait.
+  for (var waited = 0; exitCode === 0 && waited < REMOVAL_TIMEOUT_SECONDS; waited++) {
     if (!installer.fileExists(dir)) {
       break
     }
@@ -104,7 +162,7 @@ function removeInstallation(dir) {
   }
   var removed = !containsInstallation(dir)
   console.log("* existing installation " + (removed ? "removed" : "still present") + " in " + dir)
-  return removed
+  return removed ? REMOVAL_DONE : REMOVAL_FAILED
 }
 
 Controller.prototype.TargetDirectoryPageCallback = function () {
@@ -205,8 +263,13 @@ function onExistingInstallationLink(link) {
   } catch (e) {
     // only the progress text is lost
   }
-  if (removeInstallation(dir)) {
+  var outcome = removeInstallation(dir)
+  if (outcome === REMOVAL_DONE) {
     showTargetDirMessage("The earlier version was removed. This version will be installed in its place.")
+  } else if (outcome === REMOVAL_CANCELLED) {
+    showTargetDirMessage("<span style=\"color:red\">The earlier version was not removed:</span> removing it " +
+      "from this folder needs administrator rights, which were not given. Try again and allow the change, " +
+      "or install into a separate folder.")
   } else {
     showTargetDirMessage("<span style=\"color:red\">The earlier version could not be removed.</span> Close " +
       productName + " if it is running and try again, or remove it with the MaintenanceTool in its folder.")

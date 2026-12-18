@@ -1,8 +1,10 @@
 import logging
+import math
 from typing import Optional
 from typing import Union
 
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.model.model import DEFAULTS as MODEL_DEFAULTS
 from easyreflectometry.sample import LayerAreaPerMolecule
 from easyreflectometry.sample import LayerCollection
 from easyreflectometry.sample import LayerMagnetism
@@ -21,6 +23,12 @@ logger = logging.getLogger(__name__)
 # preview cannot drift away from what `LayerMagnetism()` actually creates.
 _DEFAULT_RHO_M = MAGNETISM_DEFAULTS['rho_m']['value']
 _DEFAULT_THETA_M = MAGNETISM_DEFAULTS['theta_m']['value']
+
+# Each angle's domain, as the library defines it (both ends included): theta_m
+# is 0-360, the guide field -360-360. Not a parameter's current bounds, which
+# may be a narrower fit window.
+_THETA_M_DOMAIN = (MAGNETISM_DEFAULTS['theta_m']['min'], MAGNETISM_DEFAULTS['theta_m']['max'])
+_GUIDE_FIELD_DOMAIN = (MODEL_DEFAULTS['guide_field_angle']['min'], MODEL_DEFAULTS['guide_field_angle']['max'])
 
 
 def repeats_of_assembly(assembly) -> int:
@@ -326,6 +334,8 @@ class Layers:
         model = self._current_model()
         if model is None:
             return False
+        if name == 'guide_field_angle':
+            return _set_angle_value(model.guide_field_angle, new_value, _GUIDE_FIELD_DOMAIN)
         return _set_parameter_value(getattr(model, name), new_value)
 
     def _ensure_calculator_magnetism(self) -> None:
@@ -355,8 +365,9 @@ class Layers:
         magnetism = self.magnetism_at_index(index)
         if magnetism is None:
             return False
-        # theta_m's 0-360 bounds are the angle's domain, not a default window to widen.
-        return _set_parameter_value(getattr(magnetism, attribute), new_value, widen_bounds=attribute == 'rho_m')
+        if attribute == 'theta_m':
+            return _set_angle_value(magnetism.theta_m, new_value, _THETA_M_DOMAIN)
+        return _set_parameter_value(magnetism.rho_m, new_value, widen_bounds=True)
 
     def magnetism_at_index(self, index: int) -> Optional[LayerMagnetism]:
         """The layer's magnetism, or None when the layer is not magnetic/valid."""
@@ -377,6 +388,27 @@ def _set_layer_parameter(parameter, new_value) -> bool:
         return False
     set_value_widening_bounds(parameter, new_value)
     return True
+
+
+def _set_angle_value(parameter, new_value, domain: tuple[float, float]) -> bool:
+    """Set an angle from an edit, as `_set_parameter_value` does.
+
+    A value inside `domain` (both ends included) is kept as entered: -90 is
+    a guide field angle of its own, and 360 a theta_m. Only a value outside
+    it is taken modulo 360, which lands in 0-360, inside either domain;
+    theta_m's -90 means 270. A narrower fit window (an example limits
+    theta_m to 0-90 for its fit) is widened to take the value, never
+    clamped: clamping turned an entered 270 into 90 (issue #499)."""
+    try:
+        value = float(new_value)
+    except (TypeError, ValueError):
+        return False
+    if not math.isfinite(value):
+        return False
+    low, high = domain
+    if not low <= value <= high:
+        value %= 360.0
+    return _set_parameter_value(parameter, value, widen_bounds=True)
 
 
 def _set_parameter_value(parameter, new_value, widen_bounds: bool = False) -> bool:

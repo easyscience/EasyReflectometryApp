@@ -23,9 +23,9 @@ and fitting measured spin channels is described in [polarised data](./polarized_
 :page: project
 :more: magnetism.md#magnetic-layers
 
-The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a
-magnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is
-calculated with `refl1d`.
+The example *Magnetic iron film, polarized* is loaded: an iron film on silicon. The magnetic SLD
+of the iron layer is 3. The magnetic moment of the iron layer is canted 60° with respect
+to the applied magnetic field.
 ```
 
 ```{tutorial-step} Open the Sample page
@@ -67,14 +67,14 @@ switch to `refl1d` first.
 ```{tutorial-step} Show the magnetic profile
 :id: rho-m-curve
 :page: sample
-:sidebar-tab: basic
+:sidebar-tab: advanced
 :target: sample.showRhoM
 :done: plot.sld_curves.count('rho_m') == 1
 :do: call plotting.setSldCurveVisible rho_m true
 :more: magnetism.md#magnetic-depth-profiles
 
-In the **Magnetic profile** group, tick **Show ρM**. The SLD chart now also draws the
-magnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus
+In **Advanced controls**, in the **Magnetic profile** group, tick **Show ρM**. The SLD
+chart now also draws the magnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus
 and minus the part of `ρM` along the field.
 ```
 
@@ -88,7 +88,7 @@ and minus the part of `ρM` along the field.
 :more: magnetism.md#the-moment-angle-slider
 
 Select the *Fe film* row and drag the slider below the table to 90°, or type `90` as its
-`θM`. (The example limits `θM` to 0-90° for its fit; the slider stops there.) With the
+`θM`. (The example fits `θM` within 0-90°; an angle outside that range widens it.) With the
 guide field at its default 270°, the moment now points straight against the field. That is
 collinear again, with no spin-flip scattering, so the dashed curves spread out to the full
 `ρM`.
@@ -263,9 +263,9 @@ moments and the field.
 
 ## Magnetic depth profiles
 
-Once at least one layer is magnetic, the **Magnetic profile** group appears in the basic
-controls, below **Magnetism**. The same switches are also in `Analysis` › `Extra controls` ›
-`Plot control`, and both places share one selection. With every switch on, the iron example
+Once at least one layer is magnetic, the **Magnetic profile** group appears in the
+`Sample` page's **Advanced controls**, below the chart controls. Its SLD switches are also
+in `Analysis` › `Extra controls` › `Plot control`, and both places share one selection. With every switch on, the iron example
 looks like this:
 
 ![The Magnetic profile group with every curve shown](./_images/sample_magnetic_profile.png)
@@ -279,12 +279,16 @@ looks like this:
 - **Show ρM**: the magnetic SLD profile alone.
 - **Show θM**: the in-plane moment angle, on its own right-hand axis. `θM` is defined only
   where there is a moment, so the curve is drawn in pieces and not joined across the gaps.
-- **Show R↑↑ and R↓↓**: splits each magnetic model's reflectivity into its two
-  non-spin-flip cross-sections on the `Sample` page reflectivity chart, dashed in the
-  model's colour with their own legend rows. Off by default.
+- **Reflectivity cross-sections** `↑↑ pp`, `↑↓ pm`, `↓↑ mp`, `↓↓ mm`: draw each magnetic
+  model's spin cross-sections on the `Sample` page reflectivity chart, in the model's colour
+  with their own legend rows: the non-spin-flip `R↑↑` and `R↓↓` dashed, the spin-flip `R↑↓`
+  dotted and `R↓↑` dash-dotted. Each is switched on by itself; all are off by default. They
+  are independent of the **Polarization channels** on the `Experiment` page, which choose
+  the measured data shown.
 
-The y-range of the SLD chart covers every visible curve and grows when you switch a curve
-on, so `ρ + ρM` is never clipped. If no model is magnetic, the chart, its legend and the
+The y-ranges of both charts cover every visible curve and grow when you switch a curve
+on, so `ρ + ρM` and a spin-flip cross-section decades below the model curve are never
+clipped. If no model is magnetic, the chart, its legend and the
 sidebar look as before.
 
 !!! note
@@ -297,8 +301,9 @@ sidebar look as before.
 
 !!! note
 
-    For a magnetic sample the plain model curve is not an unpolarised average. The calculator
-    returns the ↑↑ cross-section, so `R↑↑` is drawn on top of it. The sidebar notes this too.
+    For a magnetic sample the solid model curve is the unpolarised reflectivity,
+    `½(R↑↑ + R↑↓ + R↓↑ + R↓↓)`. With the moment along the field there is no spin-flip, so it is
+    the mean of `R↑↑` and `R↓↓`. The sidebar notes this too.
 
 This switch does not affect the `Analysis` reflectivity chart, which already draws one
 calculated curve per measured spin channel for a polarised experiment.

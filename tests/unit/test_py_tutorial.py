@@ -384,6 +384,26 @@ def test_the_subphase_of_each_model_is_a_fact(qcore_application):
     assert part.step['state'] == 'done'
 
 
+def test_material_and_model_names_are_facts_without_regard_to_case(qcore_application):
+    # The multi-contrast tutorial asks for `H2O`; a user who types `h2o` may go on (reflectometry-lib#492).
+    part, _, _ = _tutorial(
+        qcore_application,
+        _step('waters', done="abs(sample.material_slds.get('H2O', 9) + 0.56) < 0.001"),
+        _step('contrast', done="models.names.count('Film in H2O') == 1 and models.subphases.get('Film in H2O') == 'H2O'"),
+    )
+    sample = part._sample
+
+    sample.materials = [*StubSample.materials, {'label': 'h2o', 'sld': '-0.56'}]
+    sample.externalSampleChanged.emit()
+    assert part.step['state'] == 'done'
+
+    part.next()
+    sample.modelsNames = ['Film', 'film in h2o']
+    sample._models_logic = SimpleNamespace(subphase_materials={'Film': 'D2O', 'film in h2o': 'h2o'})
+    sample.modelsTableChanged.emit()
+    assert part.step['state'] == 'done'
+
+
 def test_a_sample_import_does_not_stop_a_tutorial(qcore_application, clear_global_map):
     # Loading a sample from a file replaces the models, not the session: a tutorial may ask for it.
     from easyreflectometry_app.Backends.Py.logic.tutorial import DATA_DIR
