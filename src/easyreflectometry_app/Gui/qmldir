@@ -9,6 +9,7 @@ LogQAxis LogQAxis.qml
 LogRAxis LogRAxis.qml
 MagnetizationAngleSlider MagnetizationAngleSlider.qml
 MagnetizationArrow MagnetizationArrow.qml
+MomentDial MomentDial.qml
 ExperimentModelComboBox ExperimentModelComboBox.qml
 ExperimentShownCheckBox ExperimentShownCheckBox.qml
 ModelShownCheckBox ModelShownCheckBox.qml
