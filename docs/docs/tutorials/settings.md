@@ -14,9 +14,27 @@ the minimiser settings on the `Analysis` page, keep theirs. **Enable user guides
 greyed out: the app has no user guides yet.
 
 ## Updates
-**Check on application start** and **Check now** are placeholders: this version of the app
-does not look for updates. New versions are listed on the
-[installation](../installation.md) page and on the
+**Check now**, like **Check for updates** on the `Home` page, asks GitHub for the latest
+released version. When it is newer than the running one, a dialog shows both versions and
+what changed since the running one (the changelog of every newer version). Otherwise the
+dialog says that the app is up to date, or that the check failed (for example, without an
+internet connection).
+
+In the installed app, **Download and Install** downloads the new installer for your system
+(a few hundred MB), with its progress in the dialog: **Hide** lets it go on while you work,
+and the dialog comes back when it is done. **Close and Install** then closes the app (asking
+first about unsaved changes) and starts the installer. On its **Installation Folder** page,
+choose **Remove the earlier version** to replace the running version. **Later** keeps the
+downloaded installer while the app stays open: the next check offers it again.
+
+Run from the Python package (`pip install`), or when a release has no installer for your
+system, the dialog offers **Open Release Page** instead, to download it from the browser.
+
+With **Check on application start** ticked, the installed app makes the same check a few
+seconds after it starts, and only says something when there is a newer version. A run from
+the Python package checks only when asked.
+
+New versions are also listed on the [installation](../installation.md) page and on the
 [releases page](https://github.com/EasyScience/EasyReflectometryApp/releases).
 
 ## Appearance

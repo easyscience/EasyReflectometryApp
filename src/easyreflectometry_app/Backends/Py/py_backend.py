@@ -9,6 +9,7 @@ from PySide6.QtCore import Slot
 
 from .analysis import Analysis
 from .experiment import Experiment
+from .home import PYPROJECT
 from .home import Home
 from .logic.experiment_selection import ExperimentSelection
 from .plotting_1d import Plotting1d
@@ -17,6 +18,7 @@ from .sample import Sample
 from .status import Status
 from .summary import Summary
 from .tutorial import Tutorial
+from .updater import Updater
 
 # Signals whose emission changes what `Project.save()` would write to disk. Every one of them
 # marks the project dirty (see `_connect_dirty_tracking`). The inventory is explicit rather than
@@ -99,6 +101,9 @@ class PyBackend(QObject):
 
         self._logger = LoggerLevelHandler(self)
 
+        # Preferences > Updates: not a project part either.
+        self._updater = Updater(PYPROJECT['project']['version'], parent=self)
+
         # Cross-page handlers held back while one user action emits several signals
         # (see _coalesced), in the order they were first asked for.
         self._coalescing = 0
@@ -152,6 +157,10 @@ class PyBackend(QObject):
     @Property('QVariant', constant=True)
     def logger(self):
         return self._logger
+
+    @Property('QVariant', constant=True)
+    def updater(self) -> Updater:
+        return self._updater
 
     # Analysis properties and methods for multi-experiment selection
     @Property(int, notify=multiExperimentSelectionChanged)
