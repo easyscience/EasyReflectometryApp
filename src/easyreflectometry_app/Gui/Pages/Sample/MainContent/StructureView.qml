@@ -149,8 +149,9 @@ Rectangle {
                         visible: parent.height >= root.minBoxPx
                         text: `${index}  ${modelData.label}`
                         elide: Text.ElideRight
-                        width: Math.min(implicitWidth, thickness.visible ? box.width - 2 * (thickness.width + thickness.anchors.rightMargin)
-                                                                         : box.width - EaStyle.Sizes.fontPixelSize)
+                        // Never negative: a narrow view's box can be narrower than the annotations
+                        width: Math.max(0, Math.min(implicitWidth, thickness.visible ? box.width - 2 * (thickness.width + thickness.anchors.rightMargin)
+                                                                                     : box.width - EaStyle.Sizes.fontPixelSize))
                     }
 
                     // Thickness annotation

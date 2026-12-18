@@ -205,6 +205,11 @@ def centre_y(rect):
     return rect['y'] + rect['h'] / 2
 
 
+#: Centre anchors snap to whole pixels (anchors.alignWhenCentered), so an item whose
+#: height differs from its box's by an odd number of pixels sits half a pixel off.
+CENTRE_TOLERANCE = 0.5
+
+
 def overlap(a, b):
     return a['x'] < b['x'] + b['w'] and b['x'] < a['x'] + a['w'] and a['y'] < b['y'] + b['h'] and b['y'] < a['y'] + a['h']
 
@@ -215,7 +220,7 @@ def test_each_dial_is_centred_on_its_box_and_inside_the_view(layout, width):
     dials = [row for row in layout[width]['rows'] if row['dial']['visible']]
     assert len(dials) == 3  # two adjacent 22 px layers and the substrate
     for row in dials:
-        assert abs(centre_y(row['dial']) - centre_y(row['box'])) < 0.5, row
+        assert abs(centre_y(row['dial']) - centre_y(row['box'])) <= CENTRE_TOLERANCE, row
         dial = row['dial']
         assert flickable['x'] <= dial['x'] and dial['x'] + dial['w'] <= flickable['x'] + flickable['w'], row
 
@@ -231,7 +236,8 @@ def test_header_legend_and_captions_do_not_overlap_or_reach_the_stack(layout, wi
 def test_the_repeat_badge_sits_on_its_own_box_right_of_the_dial_column(layout):
     wide = layout['wide']
     (row,) = [row for row in wide['rows'] if row['badge']['visible']]
-    assert abs(centre_y(row['badge']) - centre_y(row['box'])) < 0.5, row
+    # The badge's height follows the font: 19 px in a 22 px box on Linux and macOS
+    assert abs(centre_y(row['badge']) - centre_y(row['box'])) <= CENTRE_TOLERANCE, row
     assert row['badge']['x'] >= row['box']['x'] + row['box']['w'] + wide['dialColumnPx'], row
 
 
