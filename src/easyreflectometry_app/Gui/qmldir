@@ -22,4 +22,5 @@ SldChart SldChart.qml
 SldZRangeControl SldZRangeControl.qml
 DepthProfileControl DepthProfileControl.qml
 StatusBar StatusBar.qml
+UpdateCheck UpdateCheck.qml
 VolumeFractionChart VolumeFractionChart.qml
