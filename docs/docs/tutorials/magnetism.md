@@ -130,8 +130,10 @@ so the moment lies along the field again. The arrows keep their frame; only **H*
 
 On the **Analysis** page, `ρM`, `θM` and the field are in the parameter table like any
 other parameter, for example *Fe on Si Fe film theta_m*, and can be fitted. Type `magnetic`
-in the name filter to list only those. Fitting them to measured spin channels is the
-subject of the polarised data tutorial.
+in the name filter to list only those. A layer that takes `ρM` from a magnetic material is
+fitted through that material instead: its moment and its density, which sets the number
+density `N`. Fitting them to measured spin channels is the subject of the polarised data
+tutorial.
 ```
 
 ## The Magnetism group
@@ -176,8 +178,33 @@ current value.
 
 The moment is the effective in-plane net moment per formula unit. It equals the moment per
 atom only when the formula unit is a single atom, as for Fe (`Fe2` is one element but two
-atoms). In the `Analysis` table the moment is greyed out until a layer takes `ρM` from the
-material, and when the last such layer stops doing so, the moment is removed from the fit.
+atoms).
+
+### Fitting the moment and the number density
+
+A layer that takes `ρM` from its material is fitted through the material, not through its
+own `ρM`. In the `Analysis` table the layer's `ρM` (for example *Fe on Si Fe film rho_m*) and
+the material's resulting `ρM` (*Fe material rho_m*) become dependent parameters: they show
+the value computed from the material and cannot be ticked for fitting. Fit these rows of the
+material instead:
+
+| Row | What it fits |
+|---|---|
+| *Fe magnetic_moment* | The **Moment**, in µB per formula unit. |
+| *Fe density* | The mass density, in g/cm³ (shown as kg/L), and with it the number density `N`. |
+
+`N` has no row of its own. It is the number of formula units per Å³, worked out from the
+mass density and the mass of one formula unit: `N = density × N_A / M`, with `M` the molar
+mass of the formula. The formula fixes `M`, so fitting the density fits `N`. For bulk iron,
+7.874 g/cm³ is `N = 0.0849 Å⁻³`.
+
+While **SLD computed from formula and density** is ticked, as it is for a new magnetic
+material, `N` also sets the material's nuclear SLD. The nuclear scattering then pins `N`
+and the magnetic scattering pins the moment, so you can fit both at once. All layers that
+take `ρM` from the material follow the fitted values together.
+
+In the `Analysis` table the moment is greyed out until a layer takes `ρM` from the material,
+and when the last such layer stops doing so, the moment is removed from the fit.
 
 If the material's SLD is set directly (**SLD computed from formula and density** unticked),
 its density still sets `ρM` for any layer that takes `ρM` from it. The data then constrain
