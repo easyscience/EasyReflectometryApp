@@ -102,9 +102,10 @@ collinear again, with no spin-flip scattering, so the dashed curves spread out t
 :do: click sample.structureTab
 :more: magnetism.md#which-way-the-moments-point
 
-Open the **Structure** tab. The iron film's box shows an arrow, seen from above the
-sample: it points left, against the guide field, whose direction the **H →** reference at
-the top right of the view shows. That is `φ = θM − 270° = −180°`.
+Open the **Structure** tab. The stack is drawn side-on, and the iron film has a dial beside
+it, under **Top view**: the sample seen from above. Its arrow points left, against the
+guide field, whose direction the **H →** reference at the top right of the view shows.
+That is `φ = θM − 270° = −180°`.
 ```
 
 ```{tutorial-step} Reverse the guide field
@@ -369,17 +370,19 @@ magnitude, and the tooltip gives the exact value.
 
 ### On the Structure tab {#moment-arrows-on-the-structure-tab}
 
-Each magnetic layer's box gets an arrow between its name and its thickness label. There is
-no switch for this: the arrow appears as soon as a layer is magnetic. Boxes too short for a
-readable arrow leave it out and show the direction in the tooltip. A non-magnetic sample's
-box layout is unchanged.
+The boxes are a side view of the sample: depth runs down the screen. The moments lie in the
+sample plane, so they are drawn in a separate **Top view** column: each magnetic layer has
+a dial, showing the layer seen from above with its moment inside. The
+selected layer's dial is highlighted, and hovering over or clicking a dial does the same as
+for its box. There is no switch for this: the column appears as soon as a layer is
+magnetic. A non-magnetic sample's view is unchanged.
 
 ![The Structure tab of the iron example: θM = 60°, so φ = 150°](./_images/sample_magnetic_structure.png)
 
 The Structure tab draws the current model; switch models in the header to look at another
-one. When the tab collapses a repeating multilayer to its repeat unit, it shows one arrow
+one. When the tab collapses a repeating multilayer to its repeat unit, it shows one dial
 per drawn box, giving the direction of the repeat unit that every repeat shares.
 
-Gradient layers get no arrow. A gradient has no single moment, and one representative
+Gradient layers get no dial. A gradient has no single moment, and one representative
 arrow would mislead when its slices point in opposite directions. For graded structures,
 use the `ρM(z)` and `θM(z)` curves.
