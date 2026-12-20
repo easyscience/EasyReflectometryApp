@@ -10,22 +10,21 @@ import Gui.Globals as Globals
 
 // Schematic of the current model's layer stack: one colored box per layer,
 // heights proportional to thickness (clamped), semi-infinite caps fixed.
+// Magnetic layers get a top-view dial in a column beside the side-view stack.
 // Data contract: MD/VISUAL_LAYERS_PLAN.md §3.2
 Rectangle {
     id: root
 
-    readonly property var boxes: Globals.BackendWrapper.sampleStructure
+    // Writable so a test harness can supply its own stack.
+    property var boxes: Globals.BackendWrapper.sampleStructure
 
     readonly property real capPx: 28
     readonly property real minBoxPx: 22
     readonly property real maxBoxPx: 120
-    // Moment arrows: below the floor the glyph is unreadable and is dropped
-    // (the tooltip still carries the direction); the cap keeps it a marker
-    // rather than a picture.
-    readonly property real minGlyphPx: 12
-    readonly property real maxGlyphPx: 32
     readonly property bool anyBoxMagnetic: boxes.some(box => box.magnetic === true)
-    readonly property real stackWidth: Math.min(600, Math.max(Math.min(300, width - 4 * EaStyle.Sizes.fontPixelSize), 0.4 * width))
+    readonly property real dialColumnPx: anyBoxMagnetic ? topViewCaption.implicitWidth + EaStyle.Sizes.fontPixelSize : 0
+    // Boxes and dial column together are as wide as the stack alone without dials.
+    readonly property real stackWidth: Math.max(0, Math.min(600, Math.max(Math.min(300, width - 4 * EaStyle.Sizes.fontPixelSize), 0.4 * width)) - dialColumnPx)
     // Sum of proportional (non-cap) thicknesses
     readonly property real totalT: boxes.reduce((sum, box) => sum + (isCap(box) ? 0 : box.thickness), 0)
 
@@ -56,25 +55,53 @@ Rectangle {
         color: EaStyle.Colors.themeForegroundMinor
     }
 
-    // Model name header (only useful when several models exist)
-    EaElements.Label {
-        id: header
+    // Fixed above the scrolling stack: model name and H reference, then the view captions.
+    Column {
+        id: topRows
         anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: EaStyle.Sizes.fontPixelSize * 0.5
-        visible: Globals.BackendWrapper.sampleModels.length > 1 && root.boxes.length > 0
-        text: Globals.BackendWrapper.sampleModels[Globals.BackendWrapper.sampleCurrentModelIndex]?.label ?? ''
-        color: EaStyle.Colors.themeForegroundMinor
-    }
+        width: parent.width
 
-    // The reference the arrows are measured from, on screen rather than in the
-    // user's memory. Only where there is an arrow to reference.
-    Gui.GuideFieldLegend {
-        z: 1
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: EaStyle.Sizes.fontPixelSize
-        visible: root.anyBoxMagnetic
+        Item {
+            width: parent.width
+            height: Math.max(header.visible ? header.implicitHeight : 0, legend.visible ? legend.implicitHeight : 0)
+            visible: header.visible || legend.visible
+
+            // Model name header (only useful when several models exist)
+            EaElements.Label {
+                id: header
+                anchors.centerIn: parent
+                visible: Globals.BackendWrapper.sampleModels.length > 1 && root.boxes.length > 0
+                text: Globals.BackendWrapper.sampleModels[Globals.BackendWrapper.sampleCurrentModelIndex]?.label ?? ''
+                color: EaStyle.Colors.themeForegroundMinor
+            }
+
+            Gui.GuideFieldLegend {
+                id: legend
+                anchors.right: parent.right
+                anchors.rightMargin: EaStyle.Sizes.fontPixelSize
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.anyBoxMagnetic
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: topViewCaption.implicitHeight
+            visible: root.anyBoxMagnetic
+
+            EaElements.Label {
+                x: flickable.x + stack.x + (root.stackWidth - width) / 2
+                text: qsTr('Side view')
+                color: EaStyle.Colors.themeForegroundMinor
+            }
+            EaElements.Label {
+                id: topViewCaption
+                x: flickable.x + stack.x + root.stackWidth + (root.dialColumnPx - width) / 2
+                text: qsTr('Top view')
+                color: EaStyle.Colors.themeForegroundMinor
+            }
+        }
     }
 
     Flickable {
@@ -84,6 +111,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: EaStyle.Sizes.fontPixelSize * 2
+        anchors.topMargin: Math.max(anchors.margins, topRows.y + topRows.height + EaStyle.Sizes.fontPixelSize * 0.5)
         contentHeight: stack.height
         clip: true
         ScrollIndicator.vertical: ScrollIndicator {}
@@ -91,7 +119,7 @@ Rectangle {
         Column {
             id: stack
             width: root.stackWidth
-            x: (flickable.width - width) / 2
+            x: (flickable.width - width - root.dialColumnPx) / 2
 
             Repeater {
                 model: root.boxes
@@ -101,16 +129,6 @@ Rectangle {
 
                     readonly property bool selected: modelData.assembly_index === Globals.BackendWrapper.sampleCurrentAssemblyIndex
                                                      && modelData.layer_index === Globals.BackendWrapper.sampleCurrentLayerIndex
-
-                    // Arrow zone: a square in the middle of the box, as tall as
-                    // the box allows. It exists only for a magnetic layer, so a
-                    // non-magnetic project keeps the two-column layout (centred
-                    // name, right-pinned thickness) it has always had.
-                    readonly property real gap: EaStyle.Sizes.fontPixelSize * 0.5
-                    readonly property real glyphPx: modelData.magnetic === true ? Math.min(height, root.maxGlyphPx) : 0
-                    readonly property bool showArrow: glyphPx >= root.minGlyphPx
-                    readonly property real nameWidthLimit: showArrow ? Math.max(0, (width - glyphPx) / 2 - 2 * gap)
-                                                                     : width - EaStyle.Sizes.fontPixelSize
 
                     width: stack.width
                     height: root.pixelHeight(modelData)
@@ -125,31 +143,20 @@ Rectangle {
                         GradientStop { position: 1.0; color: root.fillColor(modelData.color_end || modelData.color) }
                     }
 
+                    // Centred, and never reaching the thickness annotation
                     EaElements.Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: box.showArrow ? box.gap : (box.width - width) / 2
+                        anchors.centerIn: parent
                         visible: parent.height >= root.minBoxPx
                         text: `${index}  ${modelData.label}`
                         elide: Text.ElideRight
-                        width: Math.min(implicitWidth, box.nameWidthLimit)
-                    }
-
-                    // The layer's in-plane moment, in the middle column between
-                    // the name and the thickness annotation.
-                    Gui.MagnetizationArrow {
-                        anchors.centerIn: parent
-                        visible: box.showArrow
-                        width: box.glyphPx
-                        height: box.glyphPx
-                        phi: modelData.phi ?? 0
-                        hasMoment: modelData.has_moment === true
-                        // Not `channel_shade`: that only knows the spin channels.
-                        // Against the box fill, a darker shade of the box colour.
-                        color: Qt.darker(Qt.color(String(modelData.color)), 1.6)
+                        // Never negative: a narrow view's box can be narrower than the annotations
+                        width: Math.max(0, Math.min(implicitWidth, thickness.visible ? box.width - 2 * (thickness.width + thickness.anchors.rightMargin)
+                                                                                     : box.width - EaStyle.Sizes.fontPixelSize))
                     }
 
                     // Thickness annotation
                     EaElements.Label {
+                        id: thickness
                         anchors.right: parent.right
                         anchors.rightMargin: EaStyle.Sizes.fontPixelSize * 0.5
                         anchors.verticalCenter: parent.verticalCenter
@@ -158,18 +165,30 @@ Rectangle {
                         color: EaStyle.Colors.themeForegroundMinor
                     }
 
-                    // Repetition badge for a collapsed repeat unit
+                    // The layer's in-plane moment, centred under the 'Top view' caption
+                    Gui.MomentDial {
+                        x: box.width + (root.dialColumnPx - width) / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: modelData.magnetic === true
+                        phi: modelData.phi ?? 0
+                        hasMoment: modelData.has_moment === true
+                        selected: box.selected
+                    }
+
+                    // Repetition badge for a collapsed repeat unit, right of the dial column
                     EaElements.Label {
                         anchors.left: parent.right
-                        anchors.leftMargin: EaStyle.Sizes.fontPixelSize * 0.5
+                        anchors.leftMargin: root.dialColumnPx + EaStyle.Sizes.fontPixelSize * 0.5
                         anchors.verticalCenter: parent.verticalCenter
                         visible: modelData.repetitions > 1
                         text: `× ${modelData.repetitions}`
                     }
 
+                    // Covers the dial too, so it shares the box's tooltip and selection
                     MouseArea {
                         id: boxMouse
                         anchors.fill: parent
+                        anchors.rightMargin: -root.dialColumnPx
                         hoverEnabled: true
                         onClicked: {
                             Globals.BackendWrapper.sampleSetCurrentAssemblyIndex(modelData.assembly_index)
@@ -198,7 +217,7 @@ Rectangle {
                                          .arg(modelData.theta_m.toFixed(1))
                                          .arg(modelData.rho_m.toFixed(3))
                                        : qsTr('Magnetic, no moment (ρM %1)').arg(modelData.rho_m.toFixed(3)))
-                            lines.push(qsTr('Along the field %1, across it %2 (mostly spin flip)')
+                            lines.push(qsTr('Along the field %1, across %2 (mostly spin flip)')
                                        .arg(modelData.m_par.toFixed(3))
                                        .arg(modelData.m_perp.toFixed(3)))
                             if (modelData.repetitions > 1)

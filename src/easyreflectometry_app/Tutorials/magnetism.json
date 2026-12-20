@@ -134,7 +134,7 @@
     {
       "id": "structure",
       "title": "See the moment as an arrow",
-      "body": "Open the **Structure** tab. The iron film's box shows an arrow, seen from above the\nsample: it points left, against the guide field, whose direction the **H →** reference at\nthe top right of the view shows. That is `φ = θM − 270° = −180°`.",
+      "body": "Open the **Structure** tab. The stack is drawn side-on, and the iron film has a dial beside\nit, under **Top view**: the sample seen from above. Its arrow points left, against the\nguide field, whose direction the **H →** reference at the top right of the view shows.\nThat is `φ = θM − 270° = −180°`.",
       "page": "sample",
       "sidebarTab": "",
       "target": "sample.structureTab",
