@@ -179,7 +179,7 @@
     {
       "id": "fitting",
       "title": "Fitting the moments",
-      "body": "On the **Analysis** page, `ρM`, `θM` and the field are in the parameter table like any\nother parameter, for example *Fe on Si Fe film theta_m*, and can be fitted. Type `magnetic`\nin the name filter to list only those. A layer that takes `ρM` from a magnetic material is\nfitted through that material instead: its moment and its density, which sets the number\ndensity `N`. Fitting them to measured spin channels is the subject of the polarised data\ntutorial.",
+      "body": "On the **Analysis** page, `ρM`, `θM` and the field are in the parameter table like any\nother parameter, for example *Fe film theta_m*, and can be fitted. Type `magnetic`\nin the name filter to list only those. A layer that takes `ρM` from a magnetic material is\nfitted through that material instead: its moment and its density, which sets the number\ndensity `N`. Fitting them to measured spin channels is the subject of the polarised data\ntutorial.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",

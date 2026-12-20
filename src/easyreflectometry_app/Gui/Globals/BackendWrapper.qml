@@ -212,7 +212,7 @@ QtObject {
     // `rebindTo`: the model the removed model's experiments move to, or -1 to remove them too
     function sampleRemoveModel(index, rebindTo) { activeBackend.sample.removeModel(index, rebindTo) }
     function sampleContrastCandidates(index) { return activeBackend.sample.contrastCandidates?.(index) ?? [] }
-    function sampleAddContrast(referenceIndex, name, choices) { return activeBackend.sample.addContrast(referenceIndex, name, choices) }
+    function sampleAddContrast(referenceIndex, name, choices, tieScale) { return activeBackend.sample.addContrast(referenceIndex, name, choices, tieScale) }
     function sampleDetachParameter(uniqueName, modelIndex) { return activeBackend.sample.detachParameter(uniqueName, modelIndex) }
     function sampleExperimentsUsingModel(index) { return activeBackend.sample.experimentsUsingModel?.(index) ?? [] }
     function sampleAddNewModel() { activeBackend.sample.addNewModel() }

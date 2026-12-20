@@ -32,14 +32,14 @@ def project_and_sample(qcore_application):
     return project, sample
 
 
-def _contrast(project, sample) -> None:
+def _contrast(project, sample, tie_scale=False) -> None:
     """A second model of the same structure with the D2O replaced by H2O (a new palette material)."""
     from easyreflectometry.sample import Material
 
     project.add_material(Material(sld=-0.56, isld=0.0, name='H2O'))
     rows = sample.contrastCandidates(0)
     d2o = next(index for index, row in enumerate(rows) if row['label'] == 'D2O')
-    result = sample.addContrast(0, 'H2O', [{'candidate': d2o, 'material': sample.materialNames.index('H2O')}])
+    result = sample.addContrast(0, 'H2O', [{'candidate': d2o, 'material': sample.materialNames.index('H2O')}], tie_scale)
     assert result == {'success': True, 'message': ''}
 
 
@@ -100,13 +100,13 @@ class TestContrast:
         project.models[0].add_assemblies(SurfactantLayer())
         rows = sample.contrastCandidates(0)
         tail = next(index for index, row in enumerate(rows) if row['kind'] == 'formula')
-        assert sample.addContrast(0, 'same', [{'candidate': tail, 'formula': ''}])['success']
-        assert sample.addContrast(0, 'bad', [{'candidate': tail, 'formula': 'C10H(('}])['success'] is False
+        assert sample.addContrast(0, 'same', [{'candidate': tail, 'formula': ''}], False)['success']
+        assert sample.addContrast(0, 'bad', [{'candidate': tail, 'formula': 'C10H(('}], False)['success'] is False
 
     def test_unknown_substitution_is_reported(self, project_and_sample):
         project, sample = project_and_sample
         sample.contrastCandidates(0)
-        result = sample.addContrast(0, 'x', [{'candidate': 0, 'formula': 'H2O'}])  # Air is not formula-based
+        result = sample.addContrast(0, 'x', [{'candidate': 0, 'formula': 'H2O'}], False)  # Air is not formula-based
         assert result['success'] is False
 
     def test_parameters_table_lists_a_shared_parameter_once(self, project_and_sample):
@@ -126,7 +126,7 @@ class TestContrast:
         rows = sample.contrastCandidates(0)
         project.models.duplicate_model(0)
         sample.contrastCandidates(1)  # the dialog was opened again, for another model
-        result = sample.addContrast(0, 'x', [{'candidate': 0, 'material': 0}])
+        result = sample.addContrast(0, 'x', [{'candidate': 0, 'material': 0}], False)
         assert result['success'] is False and 'open it again' in result['message']
         assert len(project.models) == 2 and rows
 
@@ -137,6 +137,134 @@ class TestContrast:
         assert sample.detachParameter(roughness.unique_name, 1)['success']
         assert project.models[1].sample[0] is not project.models[0].sample[0]
         assert project.models[1].sample[0].layers[0].roughness.independent
+
+
+def _free_reference_scale(project):
+    scale = project.models[0].scale
+    scale.min, scale.max, scale.value = 0.5, 1.5, 0.9
+    scale.fixed = False
+    return scale
+
+
+def _scale_row_index(sample, scale) -> int:
+    return next(i for i, row in enumerate(sample.constraintsList) if row.get('uniqueName') == scale.unique_name)
+
+
+class TestContrastScale:
+    """reflectometry-lib#493: a new contrast's scale follows the reference's, or is its own and fixed."""
+
+    def test_a_tied_scale_follows_the_reference(self, project_and_sample):
+        project, sample = project_and_sample
+        reference = _free_reference_scale(project)
+        _contrast(project, sample, tie_scale=True)
+        scale = project.models[1].scale
+        sample.contrastCandidates(1)
+        assert sample.addContrast(1, 'H2O again', [], True)['success']  # a contrast of the contrast
+        second = project.models[2].scale
+
+        reference.value = 1.2
+
+        assert not scale.independent and not second.independent
+        assert scale.value == second.value == pytest.approx(1.2)
+
+    def test_a_tied_scale_is_listed_and_cannot_be_fitted(self, project_and_sample):
+        project, sample = project_and_sample
+        _contrast(project, sample, tie_scale=True)
+        scale = project.models[1].scale
+
+        row = sample.constraintsList[_scale_row_index(sample, scale)]
+        table = Parameters(project)
+        table.set_variability_filter_criteria('all')
+        parameter = next(row for row in table.parameters if row['unique_name'] == scale.unique_name)
+
+        assert row['type'] == 'dynamic' and project.models[0].name in row['expression']
+        assert parameter['independent'] is False
+        assert table.set_parameter_fit(parameter['alias'], True) is False
+
+    def test_an_own_scale_is_a_fixed_copy(self, project_and_sample):
+        project, sample = project_and_sample
+        _free_reference_scale(project)
+        _contrast(project, sample, tie_scale=False)
+        scale = project.models[1].scale
+
+        assert scale.independent and scale.fixed
+        assert (scale.value, scale.min, scale.max) == pytest.approx((0.9, 0.5, 1.5))
+
+    def test_removing_the_tie_leaves_the_scale_fixed(self, project_and_sample):
+        project, sample = project_and_sample
+        reference = _free_reference_scale(project)
+        _contrast(project, sample, tie_scale=True)
+        scale = project.models[1].scale
+        reference.value = 1.1
+
+        sample.removeConstraintByIndex(_scale_row_index(sample, scale))
+
+        assert scale.independent and scale.fixed and scale.value == pytest.approx(1.1)
+        assert [row['type'] for row in sample.constraintsList] == ['dynamic', 'dynamic']  # the subphase ties
+
+    def test_removing_a_tie_loaded_from_a_project_leaves_the_scale_fixed(self, qcore_application):
+        from easyreflectometry_app.Backends.Py.logic.project import EXAMPLES_DIR
+        from easyreflectometry_app.Backends.Py.py_backend import PyBackend
+
+        backend = PyBackend()
+        backend._project.loadExample(str(EXAMPLES_DIR / 'LinkedFilmContrasts' / 'project.json'))
+        sample, scale = backend._sample, backend._project_lib.models[1].scale
+        value = scale.value
+        index = next(i for i, row in enumerate(sample.constraintsList) if row['dependentName'] == 'Film in H2O scale')
+
+        sample.removeConstraintByIndex(index)
+
+        assert scale.independent and scale.fixed and scale.value == pytest.approx(value)
+
+    def _constrain_to_twice_the_reference(self, project, sample, scale):
+        entries = sample._constrainable_parameter_entries()
+        index = next(i for i, entry in enumerate(entries) if entry['object'] is scale)
+        alias = next(e['alias'] for e in sample._parameters_logic.all_parameters() if e['object'] is project.models[0].scale)
+        assert sample.addConstraint(index, '=', f'2 * {alias}')['success']
+
+    def test_removing_a_constraint_on_an_own_scale_gives_back_its_fit_tick(self, project_and_sample):
+        project, sample = project_and_sample
+        _free_reference_scale(project)
+        _contrast(project, sample, tie_scale=False)
+        scale = project.models[1].scale
+        scale.fixed = False
+        self._constrain_to_twice_the_reference(project, sample, scale)
+
+        sample.removeConstraintByIndex(_scale_row_index(sample, scale))
+
+        assert scale.independent and scale.free
+
+    def test_removing_the_reference_model_leaves_the_scales_fixed(self, project_and_sample):
+        project, sample = project_and_sample
+        reference = _free_reference_scale(project)
+        _contrast(project, sample, tie_scale=True)
+        sample.setCurrentModelIndex(0)
+        sample.contrastCandidates(0)
+        assert sample.addContrast(0, 'D2O again', [], True)['success']
+        reference.value = 1.1
+
+        sample.removeModel(0, -1)
+
+        for model in project.models:
+            assert model.scale.independent and model.scale.fixed
+            assert model.scale.value == pytest.approx(1.1)
+
+    def test_a_tied_scale_survives_saving_and_loading(self, project_and_sample, tmp_path):
+        from easyreflectometry_app.Backends.Py.logic.project import Project as ProjectLogic
+
+        project, sample = project_and_sample
+        _contrast(project, sample, tie_scale=True)
+        project.set_path_project_parent(tmp_path)
+        project._info['name'] = 'tied scale'
+        sample._project_logic.save()
+
+        global_object.registry.clear()
+        reloaded = Project()
+        ProjectLogic(project_lib=reloaded).load(str(project.path_json))
+        reference, contrast = (model.scale for model in reloaded.models)
+        reference.value = 1.3
+
+        assert not contrast.independent and contrast.value == pytest.approx(1.3)
 
 
 class TestLinkModels:
@@ -535,7 +663,7 @@ def test_the_film_demo_sets_up_three_paired_contrasts(qcore_application):
         rows = sample.contrastCandidates(0)
         d2o = next(index for index, row in enumerate(rows) if row['label'] == 'D2O')
         choice = {'candidate': d2o, 'material': sample.materialNames.index(name)}
-        assert sample.addContrast(0, name, [choice])['success']
+        assert sample.addContrast(0, name, [choice], False)['success']
     backend._experiment.load([url])
     for row in range(3):
         backend.analysis.setModelOnExperiment(row, row)

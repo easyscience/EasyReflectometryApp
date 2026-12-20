@@ -139,8 +139,9 @@ first one, the D2O stack.
 | `3_CMSi` | CMSi, water contrast-matched to Si (2.07) | 1.00 | 1e-6 |
 
 The scales are equal, as after data reduction. Only D2O has a critical edge (its SLD is
-above that of Si), so only the D2O data can fix a scale: fit that one and keep the H2O
-and CMSi scales at 1, or tie them to it.
+above that of Si), so only the D2O data can fix a scale. The H2O and CMSi scales follow
+the D2O scale, as **Add contrast** ties them by default; the example project
+*Film in three water contrasts* has the same ties.
 
 **Demo script**
 1. *Sample* › **Load sample from file** with `film_contrasts.ort`. This builds
@@ -151,8 +152,9 @@ and CMSi scales at 1, or tie them to it.
    model again** and add the second contrast: replace D2O with CMSi. The new
    models share the D2O model's oxide and film, which are one object in all
    three: editing the film thickness in any model changes all three. Each
-   contrast has its own subphase, whose roughness is tied to the D2O one: edit
-   that in the D2O model.
+   contrast has its own subphase, whose roughness is tied to the D2O one, and its
+   scale follows the D2O scale (**Scale** left at `follow reference`): edit both in
+   the D2O model.
 3. *Experiment* › **Load experiment(s) from file(s)** with the same file. This
    creates three experiments ("Film on silicon in D2O / H2O / CMSi"), all bound
    to the model selected at the time. Pair **each** of the three with its model
@@ -169,9 +171,9 @@ and CMSi scales at 1, or tie them to it.
      1e-6, gives the same structure and backgrounds within 5 %.
    - **Untick Fit** on two experiments to fit one contrast alone. D2O alone and
      CMSi alone land near the original values; CMSi gives the film thickness
-     to ±1.1 Å instead of ±0.05 Å, because the substrate is invisible in that
+     to ±1.3 Å instead of ±0.05 Å, because the substrate is invisible in that
      contrast. H2O alone, from the guess above, ends in a local minimum
-     (reduced χ² about 14).
+     (reduced χ² about 17).
 5. Save and reload the project. The contrasts still share the structure, and
    each experiment keeps its model pairing.
 
@@ -250,6 +252,8 @@ exercises the formula substitution and a solvent shared by two layers.
      subphase and the head solvent.
    - `h-DPPC / D2O`: give the tail layer the formula `C32H64`.
 
+   Set **Scale** to `own` both times: each contrast gets its own scale.
+
    Each contrast has its own copy of the surfactant layer, with its parameters
    tied to the reference's: edit the tail thickness, APM, solvation and
    roughness in the d-DPPC / D2O model, and all three follow.
@@ -258,7 +262,8 @@ exercises the formula substitution and a solvent shared by two layers.
    the model selected at the time. Pair **each** of the three with its model in
    the experiments table.
 4. *Analysis*: free the tail and head thicknesses, the APM, the head solvent
-   fraction, the roughness, and each model's scale and background. Fit.
+   fraction, the roughness, and each model's scale and background. The own
+   scales of the two new contrasts start fixed: tick them. Fit.
    - **D2O contrast alone** (untick **Fit** on the other two): the head solvation
      runs to its bound of 0, the head thickness drops to about 8.4 Å, and no
      uncertainties come out. A single contrast cannot tell head hydration from

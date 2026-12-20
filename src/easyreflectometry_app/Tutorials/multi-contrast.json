@@ -206,7 +206,8 @@
                 "candidate": 3,
                 "material": 4
               }
-            ]
+            ],
+            true
           ]
         }
       ],
@@ -243,7 +244,8 @@
                 "candidate": 3,
                 "material": 5
               }
-            ]
+            ],
+            true
           ]
         }
       ],
@@ -256,7 +258,7 @@
     {
       "id": "shared",
       "title": "What the contrasts share",
-      "body": "In the **Model editor**, the superphase and `Oxide and film` are marked **⇄**: the three\nmodels share them, so they have one film thickness between them. Each model has its own\nsubphase, with its own water, and its own scale and background.",
+      "body": "In the **Model editor**, the superphase and `Oxide and film` are marked **⇄**: the three\nmodels share them, so they have one film thickness between them. Each model has its own\nsubphase, with its own water, and its own background. Its scale follows the scale of\n`Film in D2O`.",
       "page": "sample",
       "sidebarTab": "basic",
       "target": "sample.assemblies",
@@ -334,7 +336,7 @@
     {
       "id": "fit-flags",
       "title": "Choose the parameters to fit",
-      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and `Film in D2O scale`, and untick the rest.\nThe shared parameters are marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.\n\nOnly D2O has a critical edge, the plateau that fixes the scale. The H2O and CMSi data have\nnone, so their scales stay at 1, as normalised in data reduction.",
+      "body": "On the **Analysis** page, tick **Fit** for exactly these: `SiO2 thickness`,\n`Film thickness`, `Film sld`, `Film roughness` and `Film in D2O scale`, and untick the rest.\nThe shared parameters are marked **⇄**. The new waters have their\n`sld` and `isld` ticked: untick them, as the water SLDs are known.\n\nOnly D2O has a critical edge, the plateau that fixes the scale. The H2O and CMSi data have\nnone. Their scales follow the D2O scale, so one fitted scale serves all three.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",
@@ -563,7 +565,7 @@
     {
       "id": "detach",
       "title": "Let one parameter differ in one contrast",
-      "body": "Select the `Film roughness` row. Below the table, pick `Film in CMSi` after\n**Detach in** and press **Detach**. `Film in CMSi` now has its own copy of\n`Oxide and film`, and its film roughness is a row of its own, `Film in CMSi Film roughness`.\nEvery other parameter of the copy still follows the shared one.",
+      "body": "Select the `Film roughness` row. Below the table, pick `Film in CMSi` after\n**Detach in** and press **Detach**. `Film in CMSi` now has its own copy of\n`Oxide and film`, and its film roughness is a row of its own: it reads `Film roughness`,\nand its tooltip `Film in CMSi Film roughness`.\nEvery other parameter of the copy still follows the shared one.",
       "page": "analysis",
       "sidebarTab": "basic",
       "target": "analysis.parameterTable",

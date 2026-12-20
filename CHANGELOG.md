@@ -1,5 +1,21 @@
 # Unreleased
 
+- **Add contrast** ties the new contrast's scale to the reference's by
+  default: the dialog's new **Scale** row offers `follow reference` and
+  `own`. The tie is a constraint in `Single constraints`, saved with the
+  project, and the tied scale cannot be ticked for fitting. Before, each
+  contrast got a copy of the reference's scale, ticked for fitting whenever
+  the reference's was, so the tutorial *Fitting several contrasts* ended with
+  three free scales (reflectometry-lib#493). An `own` scale starts fixed, and
+  so does a scale whose tie is removed, or whose reference model is removed.
+  The tutorial and the example *Film in three water contrasts* now share the
+  D2O scale with the other two contrasts.
+- In the `Analysis` parameter table, a layer parameter of one model is listed
+  without the model's name, which its tooltip gives: `Subphase roughness`,
+  with the tooltip `Film in D2O Subphase roughness`. Before, the middle of the
+  long name was cut off, the layer with it, and the row read
+  `Film in D2… roughness` (reflectometry-lib#493). Aliases, the name filter
+  and constraints still use the full name.
 - **Check now** in **Preferences** > **Updates** finds newer versions again
   (reflectometry-lib#489), and the `Home` page has the same check as **Check
   for updates**. Before, the button did nothing. It asks GitHub for the latest
@@ -37,9 +53,9 @@
   step that asks for `H2O` or `Film in H2O`. Before, **Next** stayed
   disabled until the case matched (reflectometry-lib#492).
 - The tutorial *Fitting several contrasts* and the example *Film in three
-  water contrasts* fit only the scale of the D2O contrast. The H2O and CMSi
-  scales stay at 1, as normalised in data reduction: only D2O has a critical
-  edge, so only its data can fix a scale. Before, the tutorial fitted all
+  water contrasts* fit only the scale of the D2O contrast, which the H2O and
+  CMSi scales follow: only D2O has a critical edge, so only its data can fix a
+  scale. Before, the tutorial fitted all
   three scales, and `film_contrasts.ort` was simulated with an H2O scale of
   0.95 to make that necessary. All three datasets now have a scale of 1
   (reflectometry-lib#494).

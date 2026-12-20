@@ -266,6 +266,7 @@ EaElements.GroupBox {
 
     EaElements.Dialog {
         id: addContrastDialog
+        objectName: 'sample.addContrastDialog'
 
         property int referenceIndex: -1
         property var candidates: []
@@ -278,6 +279,7 @@ EaElements.GroupBox {
             candidates = Globals.BackendWrapper.sampleContrastCandidates(index)
             contrastName.text = (Globals.BackendWrapper.sampleModels[index]?.label ?? '') + qsTr(' contrast')
             contrastError.text = ''
+            scaleChoice.currentIndex = 0
             open()
         }
 
@@ -292,7 +294,8 @@ EaElements.GroupBox {
                     choices.push(choice)
                 }
             }
-            const result = Globals.BackendWrapper.sampleAddContrast(referenceIndex, contrastName.text, choices)
+            const result = Globals.BackendWrapper.sampleAddContrast(referenceIndex, contrastName.text, choices,
+                                                                    scaleChoice.currentIndex === 0)
             contrastError.text = result.success ? '' : result.message
         }
 
@@ -308,7 +311,8 @@ EaElements.GroupBox {
                 width: 2 * addContrastDialog.columnWidth + addContrastDialog.columnSpacing
                 wrapMode: Text.WordWrap
                 text: qsTr("The new model shares the structure of '%1': editing a shared layer edits both. "
-                           + "Choose what this contrast changes; scale, background and resolution are its own.")
+                           + "Choose what this contrast changes. Its scale follows the reference's scale "
+                           + "unless you give it its own; background and resolution are its own.")
                       .arg(Globals.BackendWrapper.sampleModels[addContrastDialog.referenceIndex]?.label ?? '')
             }
 
@@ -361,6 +365,21 @@ EaElements.GroupBox {
                         text: modelData.formula ?? ''
                         ToolTip.text: qsTr("Chemical formula, e.g. with D for deuterium")
                     }
+                }
+            }
+
+            Row {
+                spacing: addContrastDialog.columnSpacing
+                EaElements.Label {
+                    width: addContrastDialog.columnWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Scale")
+                }
+                EaElements.ComboBox {
+                    id: scaleChoice
+                    objectName: 'sample.addContrastScale'
+                    width: addContrastDialog.columnWidth
+                    model: [qsTr("follow reference"), qsTr("own")]
                 }
             }
         }

@@ -215,8 +215,9 @@ as on the Experiment page.
 ### Contrasts
 A *contrast* is the same sample measured under another scattering length density
 condition: the film in D2O and in H2O, or a monolayer with deuterated and with
-hydrogenated tails. Each contrast is a model of its own, with its own scale,
-background and resolution, while the structure is common to all of them. Fitted
+hydrogenated tails. Each contrast is a model of its own, with its own background and
+resolution, while the structure is common to all of them. Its scale follows the
+reference's unless you give it its own. Fitted
 together, the contrasts determine what no single one of them can.
 [Fitting several contrasts together](./multi_contrast.md) walks through the whole
 workflow on two examples; this section describes the controls.
@@ -235,7 +236,12 @@ lists what the contrast can change:
 - every layer or density material defined by a chemical formula, with its formula to
   **re-formulate** it, e.g. `C32H64` instead of `C32D64` for hydrogenated tails. The
   material a surfactant layer builds from its formula is changed this way, not
-  replaced.
+  replaced;
+- **Scale**: `follow reference`, the default, ties the new model's scale to the
+  reference's, as a constraint listed in `Single constraints`. Edit the scale in the
+  reference model. `own` gives the new model a scale of its own, with the reference's
+  value, fixed until you tick it for fitting. If you remove the tie, or the model it
+  follows, the scale is fixed the same way.
 
 Press **OK**: the new model is added and becomes the selected one, so select the
 reference again before adding the next contrast.
@@ -251,7 +257,8 @@ What the contrast does not change is shared with the reference:
   molecule and solvent fraction of the reference. Edit these in the reference model.
 
 On the `Analysis` page a parameter shared by several models is listed once, marked
-**⇄**, with the models in its tooltip. To let it differ in one contrast, select it and
+**⇄**, with the models in its tooltip. A layer parameter of one model is listed without
+the model's name, which its tooltip gives. To let it differ in one contrast, select it and
 use **Detach in** below the table: that model gets its own copy of the assembly, with
 every other parameter still following the shared one.
 
