@@ -130,7 +130,7 @@ so the moment lies along the field again. The arrows keep their frame; only **H*
 :more: polarized_data.md
 
 On the **Analysis** page, `ρM`, `θM` and the field are in the parameter table like any
-other parameter, for example *Fe on Si Fe film theta_m*, and can be fitted. Type `magnetic`
+other parameter, for example *Fe film theta_m*, and can be fitted. Type `magnetic`
 in the name filter to list only those. A layer that takes `ρM` from a magnetic material is
 fitted through that material instead: its moment and its density, which sets the number
 density `N`. Fitting them to measured spin channels is the subject of the polarised data
@@ -184,7 +184,7 @@ atoms).
 ### Fitting the moment and the number density
 
 A layer that takes `ρM` from its material is fitted through the material, not through its
-own `ρM`. In the `Analysis` table the layer's `ρM` (for example *Fe on Si Fe film rho_m*) and
+own `ρM`. In the `Analysis` table the layer's `ρM` (for example *Fe film rho_m*) and
 the material's resulting `ρM` (*Fe material rho_m*) become dependent parameters: they show
 the value computed from the material and cannot be ticked for fitting. Fit these rows of the
 material instead:
@@ -283,8 +283,8 @@ and shows a message on both pages.
 ## Fitting ρM and θM
 
 `ρM` and `θM` appear in the `Analysis` parameter table like any other layer parameter,
-named after their model and assembly, for example `Fe on Si Fe film rho_m` in the
-iron example. They have default
+named after their assembly, for example `Fe film rho_m` in the iron example. The
+tooltip adds the model: `Fe on Si Fe film rho_m`. They have default
 limits and a fit checkbox, and you can use them in constraints. Type `magnetic` in the
 parameter name filter to show only the magnetic parameters: `ρM`, `θM`, the material
 moments and the field.

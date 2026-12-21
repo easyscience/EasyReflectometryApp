@@ -136,6 +136,7 @@ def test_from_parameters_to_list_of_dicts_prefixes_layers_and_deduplicates_share
     assert result[0]['alias'] == 'layera_thickness'
     assert result[0]['sharedBy'] == ['M1', 'M2'] and result[0]['sharedByIndices'] == [0, 1]
     assert result[2]['sharedBy'] == [] and result[1]['followedBy'] == 0
+    assert result[0]['modelPrefix'] == result[1]['modelPrefix'] == ''
 
 
 def test_layer_alias_attributes_do_not_shortcut_the_canonical_path(monkeypatch):
@@ -198,6 +199,9 @@ def test_from_parameters_to_list_of_dicts_classifies_by_owner_not_by_name(monkey
     assert rows['rho_m']['display_name'] == 'M1 Film rho_m'
     assert rows['impostor']['display_name'] == 'Background Material thickness'
     assert rows['scale_named']['display_name'] == 'Background Material scale'
+    # The Name cell leaves out the model name a per-model layer row starts with (#493)
+    assert rows['thickness']['modelPrefix'] == rows['rho_m']['modelPrefix'] == 'M1'
+    assert rows['impostor']['modelPrefix'] == rows['scale']['modelPrefix'] == ''
 
 
 def test_layer_rows_are_named_after_their_layer_and_told_apart(monkeypatch):

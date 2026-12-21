@@ -314,11 +314,15 @@ EaElements.GroupBox {
                     // ⇄: one parameter of several models (contrasts sharing a layer or material)
                     readonly property var sharedBy: parameterRow.param.sharedBy ?? []
                     readonly property int followedBy: parameterRow.param.followedBy ?? 0
-                    text: (parameterRow.derived ? 'ƒ ' : '') + (sharedBy.length > 1 ? '⇄ ' : '') + parameterRow.param.name
+                    readonly property string fullName: (parameterRow.derived ? 'ƒ ' : '') + (sharedBy.length > 1 ? '⇄ ' : '') + parameterRow.param.name
+                    // A per-model layer parameter's name starts with its model's name; the
+                    // column has no room for both, so the cell leaves it to the tooltip.
+                    readonly property string modelPrefix: parameterRow.param.modelPrefix ?? ''
+                    text: modelPrefix === '' ? fullName : fullName.slice(modelPrefix.length + 1)
                     textFormat: Text.PlainText
                     color: parameterRow.editable ? EaStyle.Colors.themeForeground : EaStyle.Colors.themeForegroundDisabled
-                    // The tooltip gives the full name of a truncated one (e.g.
-                    // 'Ni on Si L... roughness'). Derived and inactive rows also say
+                    // The tooltip gives the full name, with the model the cell leaves out
+                    // or the part an elided name loses. Derived and inactive rows also say
                     // what they are computed from, constrained rows their constraint
                     // (e.g. 'M2 scale = M1 scale'), and shared or followed rows the
                     // other models involved.
@@ -331,13 +335,13 @@ EaElements.GroupBox {
                     }
                     ToolTip.text: parameterRow.derived
                                   ? qsTr("%1 — derived, read-only: %2")
-                                        .arg(text)
+                                        .arg(fullName)
                                         .arg(parameterRow.param.dependency || '')
                                   : parameterRow.inactive
                                   ? qsTr("%1 — %2")
-                                        .arg(text)
+                                        .arg(fullName)
                                         .arg(parameterRow.param.dependency || '')
-                                  : text
+                                  : fullName
                                     + (constraint !== '' ? qsTr("\nConstrained, read-only: %1").arg(constraint) : '')
                                     + (sharedBy.length > 1 ? qsTr("\nShared by %1: any change applies to each.").arg(sharedBy.join(', ')) : '')
                                     + (followedBy > 0 ? qsTr("\n%1 parameter(s) in other models are tied to this one and change with it.").arg(followedBy) : '')

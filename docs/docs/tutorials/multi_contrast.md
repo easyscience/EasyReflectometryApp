@@ -59,7 +59,7 @@ material in the `Material editor`.
 1. Select `Film in D2O` in the `Models selector` and press
    **Add contrast of the selected model…**.
 2. Name the new model `Film in H2O`. Leave every material at `keep` except D2O, which you
-   replace with `H2O`. Press **OK**.
+   replace with `H2O`. Leave **Scale** at `follow reference`. Press **OK**.
 
     ![Add contrast dialog](./_images/sample_add_contrast.png)
 
@@ -81,13 +81,18 @@ shared the same way.
 
 The subphase holds the replaced water, so each contrast gets its own copy of it. The copy's
 other parameters still follow the reference: the subphase roughness of `Film in H2O` is
-tied to that of `Film in D2O`. These ties are listed in the `Active Constraints` table
+tied to that of `Film in D2O`. So is its scale, because **Scale** was left at
+`follow reference`. These ties are listed in the `Active Constraints` table
 (`Advanced controls` › `Single constraints`) as rows of type `expr`, such as
-`Film in H2O Subphase roughness = Film in D2O Subphase roughness`. Edit them in the
-reference model.
+`Film in H2O Subphase roughness = Film in D2O Subphase roughness` and
+`Film in H2O scale = Film in D2O scale`. Edit these parameters in the reference model. The
+`Scaling` field on the `Experiment` page does not accept a value for a scale that follows
+another, so set the scale of `Film in D2O` instead.
 
-Scale, background and resolution are never shared. Each contrast has its own. To fit one
-resolution for all contrasts, tie their `resolution` parameters with a constraint.
+Choose `own` for **Scale** when a contrast needs a scale of its own. It starts with the
+reference's value and is fixed until you tick it for fitting. Background and resolution
+are never shared: each contrast has its own. To fit one resolution for all contrasts, tie
+their `resolution` parameters with a constraint.
 
 ### 3. Load the data and pair it with the models {#load-the-data-and-pair-it-with-the-models}
 
@@ -103,9 +108,12 @@ multi-contrast fit looks wrong.
 
 ### 4. Fit the three contrasts together {#fit-the-three-contrasts-together}
 
-On the `Analysis` page, a shared parameter is one row, however many models use it. It is
-marked **⇄** and has no model name in front of it. Scale, background and the subphase
-are listed once per model.
+On the `Analysis` page, a shared parameter is one row, however many models use it, marked
+**⇄**. Background and the subphase are listed once per model. The Name column has no room
+for the model name, so these rows read alike, for example `Subphase roughness` for each
+model. The row's tooltip gives the full name, such as `Film in H2O Subphase roughness`.
+The H2O and CMSi scales follow the D2O scale, so their rows only appear when the filter
+above the table is set to **All parameters**.
 
 ![Shared parameters on the Analysis page](./_images/anal_contrast_parameters.png)
 
@@ -116,11 +124,8 @@ are listed once per model.
 
         Only the D2O contrast has a critical edge: D2O is the only water with a higher SLD
         than silicon, so only its curve has the plateau of total reflection that fixes the
-        scale. The H2O and CMSi data have no such feature, and a free scale there trades
-        off against the film. Keep their scales at 1, as normalised in data reduction. To
-        give all three one fitted scale instead, tie the H2O and CMSi scales to
-        `film_in_d2o_scale` with constraints, as in
-        [Constraints between contrasts](#constraints-between-contrasts).
+        scale. The H2O and CMSi data have no such feature. Their scales follow the D2O
+        scale, so one fitted scale serves all three.
 
     !!! note
 
@@ -143,7 +148,7 @@ dataset's χ² per point is between 0.84 and 0.92.
 The **Fit** checkboxes in the `Data Explorer` choose which contrasts the next fit uses.
 Untick two of them to fit one contrast alone and compare the uncertainties in the `Error`
 column. The CMSi contrast alone, in which the substrate is invisible, gives a film
-thickness of 80.4 ± 1.1 Å. The three together give 80.05 ± 0.05 Å.
+thickness of 79.7 ± 1.3 Å. The three together give 80.02 ± 0.05 Å.
 
 The example *Film in three water contrasts* on the `Project` page is this project,
 ready to fit from the same starting guess.
@@ -158,7 +163,8 @@ roughness could differ in one water. To free one parameter in one model:
    offers the models. Pick `Film in CMSi` and press **Detach**.
 
 `Film in CMSi` now has its own copy of `Oxide and film`. Its film roughness is
-a parameter of its own, listed as `Film in CMSi Film roughness`. Every other parameter of
+a parameter of its own, listed as `Film roughness`, with the tooltip
+`Film in CMSi Film roughness`. Every other parameter of
 the copy (film thickness, oxide thickness and roughness) still follows the shared one, as
 `expr` rows in the `Active Constraints` table. `Film in D2O` and `Film in H2O` still
 share the original assembly.
@@ -259,7 +265,7 @@ In the **Material editor**, press **Add material** twice. Name the new rows `H2O
 :sidebar-tab: basic
 :target: sample.addContrast
 :done: models.names.count('Film in H2O') == 1 and models.subphases.get('Film in H2O') == 'H2O'
-:do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in H2O" '[{"candidate":3,"material":4}]'
+:do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in H2O" '[{"candidate":3,"material":4}]' true
 :show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
 
@@ -275,7 +281,7 @@ kept would share its subphase too: remove it and add it again.
 :sidebar-tab: basic
 :target: sample.addContrast
 :done: models.names.count('Film in CMSi') == 1 and models.subphases.get('Film in CMSi') == 'CMSi'
-:do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in CMSi" '[{"candidate":3,"material":5}]'
+:do: call sample.contrastCandidates 0; call sample.addContrast 0 "Film in CMSi" '[{"candidate":3,"material":5}]' true
 :show-me: from-start
 :more: multi_contrast.md#make-the-other-contrasts-with-add-contrast
 
@@ -292,7 +298,8 @@ contrast named `Film in CMSi` that replaces `D2O` with `CMSi`.
 
 In the **Model editor**, the superphase and `Oxide and film` are marked **⇄**: the three
 models share them, so they have one film thickness between them. Each model has its own
-subphase, with its own water, and its own scale and background.
+subphase, with its own water, and its own background. Its scale follows the scale of
+`Film in D2O`.
 ```
 
 ```{tutorial-step} Load the three measurements
@@ -338,7 +345,7 @@ The shared parameters are marked **⇄**. The new waters have their
 `sld` and `isld` ticked: untick them, as the water SLDs are known.
 
 Only D2O has a critical edge, the plateau that fixes the scale. The H2O and CMSi data have
-none, so their scales stay at 1, as normalised in data reduction.
+none. Their scales follow the D2O scale, so one fitted scale serves all three.
 ```
 
 ```{tutorial-step} Set the backgrounds
@@ -405,7 +412,8 @@ of the total, all three close to 1. Press **OK**.
 
 Select the `Film roughness` row. Below the table, pick `Film in CMSi` after
 **Detach in** and press **Detach**. `Film in CMSi` now has its own copy of
-`Oxide and film`, and its film roughness is a row of its own, `Film in CMSi Film roughness`.
+`Oxide and film`, and its film roughness is a row of its own: it reads `Film roughness`,
+and its tooltip `Film in CMSi Film roughness`.
 Every other parameter of the copy still follows the shared one.
 ```
 
@@ -429,7 +437,8 @@ ticked, gives:
 - the oxide, film and substrate parameters are `shared object`: they are already one
   parameter in both models, so there is nothing to tie;
 - the subphase roughness `already follows the reference`;
-- scale and background are `per contrast` and are never tied;
+- scale and background are `per contrast`: a link never ties them (the scale of a contrast
+  made with **Add contrast** already follows the reference's);
 - the H2O SLD is offered unticked (`material chemistry`), since the waters are meant to
   differ.
 
@@ -515,7 +524,8 @@ as the subphase and as the solvent in the head group.
 
 The reference is air | surfactant layer | D2O. The surfactant layer's head group uses the
 same D2O material as the subphase. The other two models were made with
-**Add contrast of the selected model…**, each from the reference:
+**Add contrast of the selected model…**, each from the reference, with **Scale** set to
+`own`, since the fit gives each model its own scale:
 
 - `d70-DSPC in D2O`: the dialog lists each surfactant layer with its chemical formula. The
   tail formula is changed to `C34D70` and the head formula to `C10H18NO8P`. A formula

@@ -479,6 +479,9 @@ def _build_row(parameter: Parameter, path: list, model_idx: int, context: _RowCo
     return {
         'name': display_name,
         'display_name': display_name,
+        # The model name `display_name` starts with, '' for none: the table's Name cell
+        # leaves it out (the column is too narrow for model and layer) and the tooltip shows it.
+        'modelPrefix': model.name if is_layer_param and not is_shared else '',
         'group': group_name,
         'alias': '',  # given once every row's name is final
         'unique_name': parameter.unique_name,

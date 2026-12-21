@@ -3,6 +3,7 @@ from collections import Counter
 from typing import Union
 
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.constraints import constrain_equal
 from easyreflectometry.contrasts import ReplaceFormula
 from easyreflectometry.contrasts import ReplaceMaterial
 from easyreflectometry.contrasts import substitution_candidates
@@ -24,6 +25,15 @@ def _set_model_parameter(parameter, new_value: float) -> bool:
         return False
     set_value_widening_bounds(parameter, new_value)
     return True
+
+
+def fix_freed_scales(models, parameters) -> None:
+    """Fix each of `parameters` that is a model's scale and has become independent:
+    a scale that no longer follows another is not fitted until the user ticks it."""
+    scales = {id(model.scale) for model in models}
+    for parameter in parameters:
+        if id(parameter) in scales and is_independent(parameter):
+            parameter.fixed = True
 
 
 def _formula_of(target) -> str:
@@ -192,10 +202,11 @@ class Models:
                 row['label'] = f"{row['label']} #{seen[row['label']]}"
         return rows
 
-    def add_contrast(self, index: int, name: str, choices: list[dict]) -> int:
+    def add_contrast(self, index: int, name: str, choices: list[dict], tie_scale: bool) -> int:
         """Add a contrast of the model at `index`; `choices` refer to the rows of the last
         :meth:`contrast_candidates`, each with a palette ``material`` index or a ``formula``.
-        Returns the new model's index.
+        With `tie_scale` the new model's scale follows the reference's; otherwise it is its
+        own and starts fixed. Returns the new model's index.
 
         Raises ValueError when the model changed since the candidates were listed: a row
         would then name another object."""
@@ -213,7 +224,13 @@ class Models:
                     substitutions.append(ReplaceMaterial(candidate, material))
             elif str(choice['formula']).strip() not in ('', _formula_of(candidate)):
                 substitutions.append(ReplaceFormula(candidate, str(choice['formula'])))
-        return self._project_lib.add_contrast(index, name, substitutions)
+        new_index = self._project_lib.add_contrast(index, name, substitutions)
+        scale = self._project_lib.models[new_index].scale
+        if tie_scale:
+            constrain_equal(scale, self._project_lib.models[index].scale)
+        else:
+            scale.fixed = True
+        return new_index
 
     def experiments_using(self, index: int) -> list[str]:
         """Names of the experiments bound to the model at `index`."""
