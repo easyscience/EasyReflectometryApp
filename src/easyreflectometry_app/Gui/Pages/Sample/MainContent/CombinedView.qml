@@ -54,9 +54,15 @@ Rectangle {
     property var sampleSeries: []
 
     // Model spin cross-sections: one entry per drawn curve. Empty unless a model
-    // is magnetic and the user asked for the split, so an ordinary project
+    // is magnetic and the user picked a cross-section, so an ordinary project
     // draws exactly the curves it always did.
     property var channelSeries: []
+
+    // A cross-section switched on or off can move the y range (a spin-flip one
+    // may lie decades below the model curve): fit the axes to it, once the
+    // series are rebuilt (onMagneticProfileChanged).
+    readonly property var shownModelChannels: Globals.BackendWrapper.plottingShownModelChannels
+    onShownModelChannelsChanged: sampleCombinedResetAxesTimer.start()
 
     SplitView {
         anchors.fill: parent
@@ -294,7 +300,7 @@ Rectangle {
                             EaElements.Label {
                                 readonly property var entry: container.channelSeries[index]
                                 visible: ShownModels.includes(container.shownModels, entry.modelIndex)
-                                text: '┄  ' + entry.label
+                                text: entry.glyph + '  ' + entry.label
                                 color: entry.series.color
                             }
                         }
@@ -494,8 +500,8 @@ Rectangle {
         function onSamplePageDataChanged() {
             refreshAllCharts()
         }
-        // The split was switched on/off, or a layer became (non-)magnetic: the
-        // set of series changes, so they are rebuilt rather than just refilled.
+        // A cross-section was switched on/off, or a layer became (non-)magnetic:
+        // the set of series changes, so they are rebuilt rather than just refilled.
         function onMagneticProfileChanged() {
             Qt.callLater(recreateAllSeries)
         }

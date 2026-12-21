@@ -107,6 +107,25 @@ Item {
             }
             // Left links
 
+            // Middle links
+            Column {
+                spacing: EaStyle.Sizes.fontPixelSize
+
+                // The same check as Preferences > Updates > Check now; Gui/UpdateCheck.qml
+                // shows the result.
+                EaElements.Button {
+                    objectName: 'home.checkForUpdates'
+                    readonly property var updater: Globals.BackendWrapper.updater
+                    enabled: !(updater?.checking ?? false)
+                    text: enabled ? qsTr('Check for updates') : qsTr('Checking for updates…')
+                    onClicked: {
+                        updater.silentCheck = false
+                        updater.checkUpdate()
+                    }
+                }
+            }
+            // Middle links
+
             // Right links
             Column {
                 spacing: EaStyle.Sizes.fontPixelSize

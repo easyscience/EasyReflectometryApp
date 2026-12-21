@@ -23,9 +23,9 @@ and fitting measured spin channels is described in [polarised data](./polarized_
 :page: project
 :more: magnetism.md#magnetic-layers
 
-The example *Magnetic iron film, polarized* is loaded: an iron film on silicon, with a
-magnetic SLD `ρM` of 3 and its moment at `θM` = 60°, canted against the guide field. It is
-calculated with `refl1d`.
+The example *Magnetic iron film, polarized* is loaded: an iron film on silicon. The magnetic SLD
+of the iron layer is 3. The magnetic moment of the iron layer is canted 60° with respect
+to the applied magnetic field.
 ```
 
 ```{tutorial-step} Open the Sample page
@@ -67,14 +67,14 @@ switch to `refl1d` first.
 ```{tutorial-step} Show the magnetic profile
 :id: rho-m-curve
 :page: sample
-:sidebar-tab: basic
+:sidebar-tab: advanced
 :target: sample.showRhoM
 :done: plot.sld_curves.count('rho_m') == 1
 :do: call plotting.setSldCurveVisible rho_m true
 :more: magnetism.md#magnetic-depth-profiles
 
-In the **Magnetic profile** group, tick **Show ρM**. The SLD chart now also draws the
-magnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus
+In **Advanced controls**, in the **Magnetic profile** group, tick **Show ρM**. The SLD
+chart now also draws the magnetic SLD of the film. The dashed curves, shown by default, are the nuclear SLD plus
 and minus the part of `ρM` along the field.
 ```
 
@@ -88,7 +88,7 @@ and minus the part of `ρM` along the field.
 :more: magnetism.md#the-moment-angle-slider
 
 Select the *Fe film* row and drag the slider below the table to 90°, or type `90` as its
-`θM`. (The example limits `θM` to 0-90° for its fit; the slider stops there.) With the
+`θM`. (The example fits `θM` within 0-90°; an angle outside that range widens it.) With the
 guide field at its default 270°, the moment now points straight against the field. That is
 collinear again, with no spin-flip scattering, so the dashed curves spread out to the full
 `ρM`.
@@ -102,9 +102,10 @@ collinear again, with no spin-flip scattering, so the dashed curves spread out t
 :do: click sample.structureTab
 :more: magnetism.md#which-way-the-moments-point
 
-Open the **Structure** tab. The iron film's box shows an arrow, seen from above the
-sample: it points left, against the guide field, whose direction the **H →** reference at
-the top right of the view shows. That is `φ = θM − 270° = −180°`.
+Open the **Structure** tab. The stack is drawn side-on, and the iron film has a dial beside
+it, under **Top view**: the sample seen from above. Its arrow points left, against the
+guide field, whose direction the **H →** reference at the top right of the view shows.
+That is `φ = θM − 270° = −180°`.
 ```
 
 ```{tutorial-step} Reverse the guide field
@@ -129,9 +130,11 @@ so the moment lies along the field again. The arrows keep their frame; only **H*
 :more: polarized_data.md
 
 On the **Analysis** page, `ρM`, `θM` and the field are in the parameter table like any
-other parameter, for example *Fe on Si Fe film theta_m*, and can be fitted. Type `magnetic`
-in the name filter to list only those. Fitting them to measured spin channels is the
-subject of the polarised data tutorial.
+other parameter, for example *Fe film theta_m*, and can be fitted. Type `magnetic`
+in the name filter to list only those. A layer that takes `ρM` from a magnetic material is
+fitted through that material instead: its moment and its density, which sets the number
+density `N`. Fitting them to measured spin channels is the subject of the polarised data
+tutorial.
 ```
 
 ## The Magnetism group
@@ -176,8 +179,33 @@ current value.
 
 The moment is the effective in-plane net moment per formula unit. It equals the moment per
 atom only when the formula unit is a single atom, as for Fe (`Fe2` is one element but two
-atoms). In the `Analysis` table the moment is greyed out until a layer takes `ρM` from the
-material, and when the last such layer stops doing so, the moment is removed from the fit.
+atoms).
+
+### Fitting the moment and the number density
+
+A layer that takes `ρM` from its material is fitted through the material, not through its
+own `ρM`. In the `Analysis` table the layer's `ρM` (for example *Fe film rho_m*) and
+the material's resulting `ρM` (*Fe material rho_m*) become dependent parameters: they show
+the value computed from the material and cannot be ticked for fitting. Fit these rows of the
+material instead:
+
+| Row | What it fits |
+|---|---|
+| *Fe magnetic_moment* | The **Moment**, in µB per formula unit. |
+| *Fe density* | The mass density, in g/cm³ (shown as kg/L), and with it the number density `N`. |
+
+`N` has no row of its own. It is the number of formula units per Å³, worked out from the
+mass density and the mass of one formula unit: `N = density × N_A / M`, with `M` the molar
+mass of the formula. The formula fixes `M`, so fitting the density fits `N`. For bulk iron,
+7.874 g/cm³ is `N = 0.0849 Å⁻³`.
+
+While **SLD computed from formula and density** is ticked, as it is for a new magnetic
+material, `N` also sets the material's nuclear SLD. The nuclear scattering then pins `N`
+and the magnetic scattering pins the moment, so you can fit both at once. All layers that
+take `ρM` from the material follow the fitted values together.
+
+In the `Analysis` table the moment is greyed out until a layer takes `ρM` from the material,
+and when the last such layer stops doing so, the moment is removed from the fit.
 
 If the material's SLD is set directly (**SLD computed from formula and density** unticked),
 its density still sets `ρM` for any layer that takes `ρM` from it. The data then constrain
@@ -255,17 +283,17 @@ and shows a message on both pages.
 ## Fitting ρM and θM
 
 `ρM` and `θM` appear in the `Analysis` parameter table like any other layer parameter,
-named after their model and assembly, for example `Fe on Si Fe film rho_m` in the
-iron example. They have default
+named after their assembly, for example `Fe film rho_m` in the iron example. The
+tooltip adds the model: `Fe on Si Fe film rho_m`. They have default
 limits and a fit checkbox, and you can use them in constraints. Type `magnetic` in the
 parameter name filter to show only the magnetic parameters: `ρM`, `θM`, the material
 moments and the field.
 
 ## Magnetic depth profiles
 
-Once at least one layer is magnetic, the **Magnetic profile** group appears in the basic
-controls, below **Magnetism**. The same switches are also in `Analysis` › `Extra controls` ›
-`Plot control`, and both places share one selection. With every switch on, the iron example
+Once at least one layer is magnetic, the **Magnetic profile** group appears in the
+`Sample` page's **Advanced controls**, below the chart controls. Its SLD switches are also
+in `Analysis` › `Extra controls` › `Plot control`, and both places share one selection. With every switch on, the iron example
 looks like this:
 
 ![The Magnetic profile group with every curve shown](./_images/sample_magnetic_profile.png)
@@ -279,12 +307,16 @@ looks like this:
 - **Show ρM**: the magnetic SLD profile alone.
 - **Show θM**: the in-plane moment angle, on its own right-hand axis. `θM` is defined only
   where there is a moment, so the curve is drawn in pieces and not joined across the gaps.
-- **Show R↑↑ and R↓↓**: splits each magnetic model's reflectivity into its two
-  non-spin-flip cross-sections on the `Sample` page reflectivity chart, dashed in the
-  model's colour with their own legend rows. Off by default.
+- **Reflectivity cross-sections** `↑↑ pp`, `↑↓ pm`, `↓↑ mp`, `↓↓ mm`: draw each magnetic
+  model's spin cross-sections on the `Sample` page reflectivity chart, in the model's colour
+  with their own legend rows: the non-spin-flip `R↑↑` and `R↓↓` dashed, the spin-flip `R↑↓`
+  dotted and `R↓↑` dash-dotted. Each is switched on by itself; all are off by default. They
+  are independent of the **Polarization channels** on the `Experiment` page, which choose
+  the measured data shown.
 
-The y-range of the SLD chart covers every visible curve and grows when you switch a curve
-on, so `ρ + ρM` is never clipped. If no model is magnetic, the chart, its legend and the
+The y-ranges of both charts cover every visible curve and grow when you switch a curve
+on, so `ρ + ρM` and a spin-flip cross-section decades below the model curve are never
+clipped. If no model is magnetic, the chart, its legend and the
 sidebar look as before.
 
 !!! note
@@ -297,8 +329,9 @@ sidebar look as before.
 
 !!! note
 
-    For a magnetic sample the plain model curve is not an unpolarised average. The calculator
-    returns the ↑↑ cross-section, so `R↑↑` is drawn on top of it. The sidebar notes this too.
+    For a magnetic sample the solid model curve is the unpolarised reflectivity,
+    `½(R↑↑ + R↑↓ + R↓↑ + R↓↓)`. With the moment along the field there is no spin-flip, so it is
+    the mean of `R↑↑` and `R↓↓`. The sidebar notes this too.
 
 This switch does not affect the `Analysis` reflectivity chart, which already draws one
 calculated curve per measured spin channel for a polarised experiment.
@@ -337,17 +370,19 @@ magnitude, and the tooltip gives the exact value.
 
 ### On the Structure tab {#moment-arrows-on-the-structure-tab}
 
-Each magnetic layer's box gets an arrow between its name and its thickness label. There is
-no switch for this: the arrow appears as soon as a layer is magnetic. Boxes too short for a
-readable arrow leave it out and show the direction in the tooltip. A non-magnetic sample's
-box layout is unchanged.
+The boxes are a side view of the sample: depth runs down the screen. The moments lie in the
+sample plane, so they are drawn in a separate **Top view** column: each magnetic layer has
+a dial, showing the layer seen from above with its moment inside. The
+selected layer's dial is highlighted, and hovering over or clicking a dial does the same as
+for its box. There is no switch for this: the column appears as soon as a layer is
+magnetic. A non-magnetic sample's view is unchanged.
 
 ![The Structure tab of the iron example: θM = 60°, so φ = 150°](./_images/sample_magnetic_structure.png)
 
 The Structure tab draws the current model; switch models in the header to look at another
-one. When the tab collapses a repeating multilayer to its repeat unit, it shows one arrow
+one. When the tab collapses a repeating multilayer to its repeat unit, it shows one dial
 per drawn box, giving the direction of the repeat unit that every repeat shares.
 
-Gradient layers get no arrow. A gradient has no single moment, and one representative
+Gradient layers get no dial. A gradient has no single moment, and one representative
 arrow would mislead when its slices point in opposite directions. For graded structures,
 use the `ρM(z)` and `θM(z)` curves.

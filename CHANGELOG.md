@@ -49,6 +49,41 @@
   curve with the model's resolution, so a dataset with a measured resolution
   could show a sharper line than the one fitted; with several experiments
   shown, and in the residuals, the curve was already the right one.
+- **Add contrast** ties the new contrast's scale to the reference's by
+  default: the dialog's new **Scale** row offers `follow reference` and
+  `own`. The tie is a constraint in `Single constraints`, saved with the
+  project, and the tied scale cannot be ticked for fitting. Before, each
+  contrast got a copy of the reference's scale, ticked for fitting whenever
+  the reference's was, so the tutorial *Fitting several contrasts* ended with
+  three free scales (reflectometry-lib#493). An `own` scale starts fixed, and
+  so does a scale whose tie is removed, or whose reference model is removed.
+  The tutorial and the example *Film in three water contrasts* now share the
+  D2O scale with the other two contrasts.
+- In the `Analysis` parameter table, a layer parameter of one model is listed
+  without the model's name, which its tooltip gives: `Subphase roughness`,
+  with the tooltip `Film in D2O Subphase roughness`. Before, the middle of the
+  long name was cut off, the layer with it, and the row read
+  `Film in D2… roughness` (reflectometry-lib#493). Aliases, the name filter
+  and constraints still use the full name.
+- **Structure tab**: magnetic moments are drawn in a separate **Top view**
+  column beside the side-on layer stack. Drawn inside
+  the boxes, an arrow pointing up the screen looked like a moment out of the
+  sample plane. Each magnetic layer now has a dial level with its box: the
+  layer seen from above, with its moment inside, highlighted when the layer
+  is selected. The **H** reference sits above the column. A non-magnetic
+  sample's view is unchanged.
+- **Check now** in **Preferences** > **Updates** finds newer versions again
+  (reflectometry-lib#489), and the `Home` page has the same check as **Check
+  for updates**. Before, the button did nothing. It asks GitHub for the latest
+  release and, when it is newer, shows what changed since the running version
+  (the changelog of every newer version); otherwise it says that the app is up
+  to date, or that the check failed. The installed app then offers **Download
+  and Install**: it downloads the installer for the computer it runs on,
+  checks it against the release's checksum, and starts it when the app closes
+  (**Close and Install**, which asks first about unsaved changes). Run from the
+  Python package, the dialog links to the release's page instead. With **Check
+  on application start** ticked, the installed app checks by itself a few
+  seconds after it starts, and only speaks up when there is a newer version.
 - Installed in a folder that users cannot write to, such as
   `C:\Program Files (x86)`, the app no longer hangs at the first calculation
   with `refl1d`: loading the example *Magnetic iron film, polarized*, or
@@ -74,9 +109,9 @@
   step that asks for `H2O` or `Film in H2O`. Before, **Next** stayed
   disabled until the case matched (reflectometry-lib#492).
 - The tutorial *Fitting several contrasts* and the example *Film in three
-  water contrasts* fit only the scale of the D2O contrast. The H2O and CMSi
-  scales stay at 1, as normalised in data reduction: only D2O has a critical
-  edge, so only its data can fix a scale. Before, the tutorial fitted all
+  water contrasts* fit only the scale of the D2O contrast, which the H2O and
+  CMSi scales follow: only D2O has a critical edge, so only its data can fix a
+  scale. Before, the tutorial fitted all
   three scales, and `film_contrasts.ort` was simulated with an H2O scale of
   0.95 to make that necessary. All three datasets now have a scale of 1
   (reflectometry-lib#494).

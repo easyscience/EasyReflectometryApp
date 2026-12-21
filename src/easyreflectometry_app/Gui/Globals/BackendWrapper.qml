@@ -60,6 +60,10 @@ QtObject {
     readonly property string homeUrlsDocumentation: activeBackend.home.urls.documentation
     readonly property string homeUrlsDependencies: activeBackend.home.urls.dependencies
 
+    // Preferences > Updates. The object itself rather than flat properties: it also stands in
+    // for EasyApplication's updater as EaGlobals.Vars.updater (see Gui/UpdateCheck.qml).
+    readonly property var updater: activeBackend.updater
+
 
     ///////////////
     // Project page
@@ -208,7 +212,7 @@ QtObject {
     // `rebindTo`: the model the removed model's experiments move to, or -1 to remove them too
     function sampleRemoveModel(index, rebindTo) { activeBackend.sample.removeModel(index, rebindTo) }
     function sampleContrastCandidates(index) { return activeBackend.sample.contrastCandidates?.(index) ?? [] }
-    function sampleAddContrast(referenceIndex, name, choices) { return activeBackend.sample.addContrast(referenceIndex, name, choices) }
+    function sampleAddContrast(referenceIndex, name, choices, tieScale) { return activeBackend.sample.addContrast(referenceIndex, name, choices, tieScale) }
     function sampleDetachParameter(uniqueName, modelIndex) { return activeBackend.sample.detachParameter(uniqueName, modelIndex) }
     function sampleExperimentsUsingModel(index) { return activeBackend.sample.experimentsUsingModel?.(index) ?? [] }
     function sampleAddNewModel() { activeBackend.sample.addNewModel() }
@@ -1147,18 +1151,19 @@ QtObject {
     }
 
     // Model spin cross-sections on the sample page reflectivity chart
-    readonly property bool plottingShowModelChannels: {
+    // The channels drawn ('pp', 'pm', 'mp', 'mm'), in that order; [] for none.
+    readonly property var plottingShownModelChannels: {
         try {
-            return activeBackend.plotting.showModelChannels || false
+            return activeBackend.plotting.shownModelChannels || []
         } catch (e) {
-            return false
+            return []
         }
     }
-    function plottingSetShowModelChannels(visible) {
+    function plottingSetModelChannelShown(channel, shown) {
         try {
-            activeBackend.plotting.setShowModelChannels(visible)
+            activeBackend.plotting.setModelChannelShown(channel, shown)
         } catch (e) {
-            console.warn("plottingSetShowModelChannels failed:", e)
+            console.warn("plottingSetModelChannelShown failed:", e)
         }
     }
     function plottingFillSampleChannelSeriesForModel(series, index, channel) {

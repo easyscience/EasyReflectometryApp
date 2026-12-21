@@ -9,6 +9,7 @@ LogQAxis LogQAxis.qml
 LogRAxis LogRAxis.qml
 MagnetizationAngleSlider MagnetizationAngleSlider.qml
 MagnetizationArrow MagnetizationArrow.qml
+MomentDial MomentDial.qml
 ExperimentModelComboBox ExperimentModelComboBox.qml
 ExperimentShownCheckBox ExperimentShownCheckBox.qml
 ExperimentsTable ExperimentsTable.qml
@@ -23,4 +24,5 @@ SldChart SldChart.qml
 SldZRangeControl SldZRangeControl.qml
 DepthProfileControl DepthProfileControl.qml
 StatusBar StatusBar.qml
+UpdateCheck UpdateCheck.qml
 VolumeFractionChart VolumeFractionChart.qml

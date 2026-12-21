@@ -14,6 +14,7 @@ QtObject {
     property var sample: Backend.Sample
     property var status: Backend.Status
     property var tutorial: Backend.Tutorial
+    property var updater: Backend.Updater
     property var plotting: Backend.Plotting
     property var helpers: Backend.Helpers
 }

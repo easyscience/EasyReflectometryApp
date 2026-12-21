@@ -40,14 +40,20 @@ def flatten_polarized(experiment, visible_channels=None):
     (channel-value strings) when given and matching. Fully per-channel display
     goes through the dedicated channel-aware code paths instead.
     """
+    channel = flattened_channel(experiment, visible_channels)
+    return experiment if channel is None else experiment[channel]
+
+
+def flattened_channel(experiment, visible_channels=None):
+    """The spin channel `flatten_polarized` returns; None for an unpolarized experiment."""
     channels = getattr(experiment, 'available_channels', None)
     if channels is None:
-        return experiment
+        return None
     if visible_channels:
         for channel in channels:
             if channel.value in visible_channels:
-                return experiment[channel]
-    return experiment[channels[0]]
+                return channel
+    return channels[0]
 
 
 def experiment_channel_values(experiment) -> list[str]:

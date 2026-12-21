@@ -272,6 +272,8 @@ def film_contrasts() -> Project:
     project.models = ModelCollection([reference])
     project.add_contrast(0, 'Film in H2O', [ReplaceMaterial(old=d2o, new=h2o)])
     project.add_contrast(0, 'Film in CMSi', [ReplaceMaterial(old=d2o, new=cmsi)])
+    for model in project.models[1:]:
+        constrain(model.scale, 'scale', scale=reference.scale)
     project.current_model_index = 0
     project.load_all_experiments_from_file(DATASETS / 'film_contrasts.ort')
     pair_experiments(project, {'D2O': 0, 'H2O': 1, 'CMSi': 2})
@@ -284,8 +286,8 @@ def film_contrasts() -> Project:
     # Backgrounds stay fixed at their known values, as in the tutorial.
     for model, background in zip(project.models, (2e-7, 5e-6, 1e-6)):
         model.background.value = background
-    # Only D2O has a critical edge, which fixes the scale; H2O and CMSi keep theirs at 1, as
-    # normalised in data reduction (reflectometry-lib#494).
+    # Only D2O has a critical edge, so it fixes the one scale that all three contrasts share
+    # (reflectometry-lib#493, #494).
     free(reference.scale, 0.5, 1.5)
     return project
 

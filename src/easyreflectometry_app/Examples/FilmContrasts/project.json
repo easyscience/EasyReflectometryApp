@@ -985,9 +985,9 @@
                     "value": 1.0,
                     "unit": "dimensionless",
                     "variance": null,
-                    "min": 0.0,
-                    "max": 10.0,
-                    "fixed": true,
+                    "min": 0.5,
+                    "max": 1.5,
+                    "fixed": false,
                     "description": "Scaling of the reflectomety profile",
                     "url": "https://github.com/reflectivity/edu_outreach/blob/master/refl_maths/paper.tex",
                     "display_name": "scale"
@@ -1160,9 +1160,9 @@
                     "value": 1.0,
                     "unit": "dimensionless",
                     "variance": null,
-                    "min": 0.0,
-                    "max": 10.0,
-                    "fixed": true,
+                    "min": 0.5,
+                    "max": 1.5,
+                    "fixed": false,
                     "description": "Scaling of the reflectomety profile",
                     "url": "https://github.com/reflectivity/edu_outreach/blob/master/refl_maths/paper.tex",
                     "display_name": "scale"
@@ -5242,6 +5242,15 @@
             }
         },
         {
+            "target": "models/1/scale",
+            "expression": "scale",
+            "dependencies": {
+                "scale": {
+                    "path": "models/0/scale"
+                }
+            }
+        },
+        {
             "target": "models/2/sample/2/layers/0/roughness",
             "expression": "a",
             "dependencies": {
@@ -5256,6 +5265,15 @@
             "dependencies": {
                 "a": {
                     "path": "models/0/sample/2/layers/0/thickness"
+                }
+            }
+        },
+        {
+            "target": "models/2/scale",
+            "expression": "scale",
+            "dependencies": {
+                "scale": {
+                    "path": "models/0/scale"
                 }
             }
         }

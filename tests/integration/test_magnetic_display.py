@@ -364,7 +364,7 @@ class TestCr2Fixes:
             ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Analysis' / 'MainContent' / 'SldView.qml'
         ).read_text(encoding='utf-8')
         magnetic_group = (
-            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Basic' / 'Groups'
+            ROOT / 'src' / 'easyreflectometry_app' / 'Gui' / 'Pages' / 'Sample' / 'Sidebar' / 'Advanced' / 'Groups'
             / 'MagneticProfile.qml'
         ).read_text(encoding='utf-8')
 

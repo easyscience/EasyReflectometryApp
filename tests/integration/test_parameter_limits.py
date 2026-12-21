@@ -154,7 +154,8 @@ class TestSamplePage:
 
         layers.set_theta_m_at_index(0, 400.0)
 
-        assert (theta_m.value, theta_m.max) == (360.0, 360.0)
+        # The same direction as 40 deg; the bounds stay the angle's domain.
+        assert (theta_m.value, theta_m.min, theta_m.max) == (40.0, 0.0, 360.0)
 
     def test_a_bound_constraint_past_the_value_is_kept(self, project, backend):
         thickness = _film_layer(project).thickness

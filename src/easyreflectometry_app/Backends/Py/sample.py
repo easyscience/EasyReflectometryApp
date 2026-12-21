@@ -33,6 +33,7 @@ from .logic.index_selection import IndexSelection
 from .logic.layers import Layers as LayersLogic
 from .logic.material import Material as MaterialLogic
 from .logic.models import Models as ModelsLogic
+from .logic.models import fix_freed_scales
 from .logic.parameters import Parameters as ParametersLogic
 from .logic.physics_constraints import PhysicsConstraints as PhysicsConstraintsLogic
 from .logic.project import Project as ProjectLogic
@@ -419,13 +420,14 @@ class Sample(QObject):
         """What a new contrast of the model at `index` can change, one row each."""
         return self._models_logic.contrast_candidates(index)
 
-    @Slot(int, str, 'QVariantList', result='QVariant')
-    def addContrast(self, reference_index: int, name: str, choices: list) -> dict:
+    @Slot(int, str, 'QVariantList', bool, result='QVariant')
+    def addContrast(self, reference_index: int, name: str, choices: list, tie_scale: bool) -> dict:
         """Add a contrast of the model at `reference_index` (see ``Project.add_contrast``):
         its structure is shared, the chosen materials are replaced or re-formulated.
-        `choices` refer to the rows of the last :meth:`contrastCandidates` of that model."""
+        `choices` refer to the rows of the last :meth:`contrastCandidates` of that model.
+        With `tie_scale` its scale follows the reference's; otherwise it is its own, fixed."""
         try:
-            new_index = self._models_logic.add_contrast(reference_index, name, list(choices))
+            new_index = self._models_logic.add_contrast(reference_index, name, list(choices), tie_scale)
         except ValueError as error:
             return {'success': False, 'message': str(error)}
         self._project_logic._update_enablement_of_fixed_layers_for_model(new_index)
@@ -477,6 +479,7 @@ class Sample(QObject):
         positions of the experiments removed with it."""
         count_before = len(self._project_lib._models)
         removal = self._models_logic.remove_at_index(index, rebind_to)
+        fix_freed_scales(self._project_lib.models, removal.dependents)
         # The selection follows the models: the removed one leaves it, the later ones move up.
         # Before modelsTableChanged, whose handler prunes the selection by the new count.
         keys = {old: old - (old > index) for old in range(count_before) if old != index}
@@ -1952,6 +1955,7 @@ class Sample(QObject):
             self._project_lib.detach(param_obj)
         else:
             self._ensure_parameter_independent(param_obj)
+            fix_freed_scales(self._project_lib.models, [param_obj])
         self._emit_constraints_changed()
 
     @Slot(str)
