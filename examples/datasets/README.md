@@ -351,6 +351,11 @@ those of dataset 5, and so are the scale and background of each water.
 This is the set for the work on many experiments (`MANY_EXPERIMENTS_DESIGN.md`):
 more experiments than the charts draw, on three models.
 
+The example project *Film temperature series* on the `Project` page is this set
+already loaded: three contrast models, all 36 datasets paired with them, and the
+three datasets of 20 °C in the fit. The demo script below builds the same thing
+by hand; steps 3 to 5 apply to the example as it opens.
+
 **Demo script**
 1. Set up the three models as in steps 1 and 2 of dataset 5, loading the sample
    from `film_D2O_20C.ort`.

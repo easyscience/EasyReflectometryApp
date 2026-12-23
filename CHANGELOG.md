@@ -1,5 +1,14 @@
 # Unreleased
 
+- New example on the `Project` page, **Film temperature series**: a film on
+  silicon in three water contrasts, each measured at twelve temperatures, so
+  36 datasets on three models. It is the example for the many-experiment Data
+  Explorer, and for a series fitted one temperature at a time: the three
+  datasets of 20 °C arrive in the fit and the other 33 loaded and excluded.
+  Fitting gives the film thickness it was simulated with (80 Å at 20 °C);
+  filtering the table by `at 25 C`, **Select all**, **Include 3 in fit** and
+  excluding the previous three steps along the series, which swells the film
+  from 80 to 100 Å through a transition at 45 °C.
 - The Data Explorer handles many experiments (see
   `MANY_EXPERIMENTS_DESIGN.md`, stage 3). It is the same table on the
   `Experiment` and `Analysis` pages:

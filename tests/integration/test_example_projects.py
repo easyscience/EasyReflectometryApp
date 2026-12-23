@@ -29,6 +29,7 @@ EXPECTED = {
     'LinkedFilmContrasts/project.json': (3, 3, 'refnx'),
     'TwoLayerFilmConstraints/project.json': (1, 1, 'refnx'),
     'FePolarized/project.json': (1, 1, 'refl1d'),
+    'FilmTemperatureSeries/project.json': (3, 36, 'refnx'),
 }
 
 
@@ -186,6 +187,43 @@ def test_the_film_contrasts_share_the_scale_of_the_contrast_with_a_critical_edge
 
     assert reference.independent and reference.free
     assert all(not scale.independent and scale.value == reference.value for scale in others)
+
+
+def test_the_temperature_series_example_arrives_with_one_scan_point_in_the_fit(qcore_application):
+    """Twelve temperatures cannot share one film thickness, so the example fits one at a time."""
+    backend = backend_module.PyBackend()
+    backend._project.loadExample(str(EXAMPLES_DIR / 'FilmTemperatureSeries' / 'project.json'))
+    project = backend._project_lib
+    experiments = [project.experiments[key] for key in sorted(project.experiments)]
+
+    assert [experiment.name for experiment in experiments[:4]] == [
+        'Film in D2O at 20 C',
+        'Film in H2O at 20 C',
+        'Film in CMSi at 20 C',
+        'Film in D2O at 25 C',
+    ]
+    # Each contrast's twelve datasets are its model's; a scan point is three adjacent rows.
+    assert [project.models.index(experiment.model) for experiment in experiments] == [0, 1, 2] * 12
+    assert [experiment.include_in_fit for experiment in experiments] == [True] * 3 + [False] * 33
+
+
+def test_the_temperature_series_example_fits_to_the_simulated_structure(qcore_application):
+    """The example is fittable as it opens: the film is 80.04 A at 20 C, the oxide 15 A."""
+    backend = backend_module.PyBackend()
+    backend._project.loadExample(str(EXAMPLES_DIR / 'FilmTemperatureSeries' / 'project.json'))
+    project = backend._project_lib
+    oxide, film = project.models[0].sample[1].layers
+
+    prepared = project.prepare_fit()
+    run = project.record_fit(prepared, prepared.execute())
+
+    assert run.status == 'completed'
+    assert run.pooled['classical_reduced_chi2'] == pytest.approx(1.0, abs=0.3)
+    assert film.thickness.value == pytest.approx(80.04, abs=1.0)
+    assert oxide.thickness.value == pytest.approx(15.0, abs=1.0)
+    assert film.material.sld.value == pytest.approx(2.0, abs=0.1)
+    # Each contrast is normalised by its own scale, 1.0 / 0.95 / 1.0 as simulated.
+    assert [model.scale.value for model in project.models] == pytest.approx([1.0, 0.95, 1.0], abs=0.05)
 
 
 def test_creating_a_project_from_an_example_keeps_its_content(qcore_application, tmp_path):
