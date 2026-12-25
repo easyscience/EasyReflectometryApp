@@ -436,18 +436,14 @@ QtObject {
             return []
         }
     }
-    // Measured spin channels per experiment (0 when unpolarized), shown next to
-    // the polarization badge in the experiment lists.
-    readonly property var analysisExperimentsChannelCount: {
-        try {
-            return activeBackend.analysis.experimentsChannelCount || []
-        } catch (e) {
-            return []
-        }
-    }
     readonly property int analysisExperimentsCurrentIndex: activeBackend.analysis.experimentCurrentIndex
     function analysisSetExperimentsCurrentIndex(value) { activeBackend.analysis.setExperimentCurrentIndex(value) }
-    function analysisRemoveExperiment(value) { activeBackend.analysis.removeExperiment(value) }
+    // The rows of the Data Explorer, filtered by name; a row's `row` role is the experiment's index
+    readonly property var analysisExperimentsTableModel: activeBackend.analysis.experimentsTableModel
+    // Actions on several experiments at once, by their indices
+    function analysisRemoveExperiments(indices) { activeBackend.analysis.removeExperiments(indices) }
+    function analysisSetExperimentsIncludedInFit(indices, included) { activeBackend.analysis.setExperimentsIncludedInFit(indices, included) }
+    function analysisSetModelOnExperiments(indices, modelIndex) { activeBackend.analysis.setModelOnExperiments(indices, modelIndex) }
     
     // Multi-experiment selection support
     readonly property int analysisExperimentsSelectedCount: {
@@ -489,12 +485,15 @@ QtObject {
     readonly property var analysisExperimentsIncludedInFit: activeBackend.analysis.experimentsIncludedInFit ?? []
     function analysisSetExperimentIncludedInFit(index, included) { activeBackend.analysis.setExperimentIncludedInFit(index, included) }
     // Per experiment: whether the charts draw it while several experiments are selected
-    readonly property var analysisExperimentsShown: activeBackend.analysis.experimentsShown ?? []
+    // The selected experiments the charts draw: a limited number, less the hidden ones
+    readonly property var analysisDrawnExperimentIndices: activeBackend.analysis.drawnExperimentIndices ?? []
+    readonly property var analysisExperimentColors: activeBackend.analysis.experimentColors ?? []
+    // The colour of an experiment on the charts and in the Data Explorer; none while it is not drawn
+    function analysisExperimentColor(index) { return analysisExperimentColors[index] || 'transparent' }
     // The model the Analysis volume fraction tab shows (-1: no selected experiment is shown)
     readonly property int analysisVolumeFractionModelIndex: activeBackend.analysis.volumeFractionModelIndex ?? 0
     function analysisSetExperimentShown(index, shown) { activeBackend.analysis.setExperimentShown(index, shown) }
     readonly property var analysisModelForExperiment: activeBackend.analysis.modelIndexForExperiment
-    readonly property var modelNamesForExperiment: activeBackend.analysis.modelNamesForExperiment
     readonly property var modelColorsForExperiment: activeBackend.analysis.modelColorsForExperiment
     
     readonly property var analysisCalculatorsAvailable: activeBackend.analysis.calculatorsAvailable
@@ -992,6 +991,23 @@ QtObject {
         } catch (e) {
             console.warn("plottingGetAnalysisDataPoints failed:", e)
             return []
+        }
+    }
+    // One call fills a whole series; an append() loop crosses to C++ and re-signals per point.
+    function plottingFillAnalysisSeries(seriesSet) {
+        try {
+            activeBackend.plotting.fillAnalysisSeries(seriesSet.measuredSerie, seriesSet.errorUpperSerie,
+                                                      seriesSet.errorLowerSerie, seriesSet.calculatedSerie,
+                                                      seriesSet.expIndex, seriesSet.channel, seriesSet.offset)
+        } catch (e) {
+            console.warn("plottingFillAnalysisSeries failed:", e)
+        }
+    }
+    function plottingFillResidualSeries(series, index, channel) {
+        try {
+            activeBackend.plotting.fillResidualSeries(series, index, channel || "")
+        } catch (e) {
+            console.warn("plottingFillResidualSeries failed:", e)
         }
     }
     function plottingGetResidualDataPoints(index, channel) {

@@ -14,6 +14,7 @@ noise, so every constraint demo has a ground truth to compare against:
 - ``film_contrasts.ort``        three water contrasts of a film on silicon, slab model in each header
 - ``linked_film_contrasts.ort`` three water contrasts with one scale and partly exchanged D2O (links)
 - ``polarized/fe_on_si_*.dat``  four spin channels of a magnetic Fe film (one file per channel)
+- ``film_temperature_series/``  three water contrasts of a film at twelve temperatures (36 files)
 
 Re-run from the repository root to regenerate::
 
@@ -87,7 +88,9 @@ def orso_sample_model(stack: str, layer_definitions: dict, material_slds: dict) 
     )
 
 
-def ort_dataset(title: str, sample_name: str, description: str, q, r, sr, sample_model=None, data_set=0):
+def ort_dataset(
+    title: str, sample_name: str, description: str, q, r, sr, sample_model=None, data_set=0, sample_parameters=None
+):
     """One ORSO dataset with the ground truth recorded in its header."""
     header = fileio.Orso(
         data_source=fileio.DataSource(
@@ -98,7 +101,9 @@ def ort_dataset(title: str, sample_name: str, description: str, q, r, sr, sample
                 start_date=datetime.datetime(2026, 8, 24, 0, 0, 0),
                 probe='neutron',
             ),
-            sample=fileio.Sample(name=sample_name, description=description, model=sample_model),
+            sample=fileio.Sample(
+                name=sample_name, description=description, model=sample_model, sample_parameters=sample_parameters
+            ),
             measurement=fileio.Measurement(
                 instrument_settings=fileio.InstrumentSettings(
                     incident_angle=fileio.ValueRange(0.1, 3.0, 'deg'),
@@ -128,9 +133,12 @@ def save(filename: str, datasets: list) -> Path:
     return path
 
 
-def write_ort(filename: str, title: str, sample_name: str, description: str, q, r, sr, sample_model=None) -> Path:
+def write_ort(
+    filename: str, title: str, sample_name: str, description: str, q, r, sr, sample_model=None, sample_parameters=None
+) -> Path:
     """Write one ORSO file with the ground truth recorded in the header."""
-    return save(filename, [ort_dataset(title, sample_name, description, q, r, sr, sample_model)])
+    dataset = ort_dataset(title, sample_name, description, q, r, sr, sample_model, sample_parameters=sample_parameters)
+    return save(filename, [dataset])
 
 
 def main() -> None:
@@ -456,6 +464,7 @@ def main() -> None:
 
     linked_film_contrasts(q)
     fe_on_si_polarized()
+    film_temperature_series(q)
 
 
 #: Volume fraction of D2O in the silicon-matched water (the rest is H2O): 0.38 * 6.36 + 0.62 * -0.56 = 2.07.
@@ -518,6 +527,79 @@ def linked_film_contrasts(q: np.ndarray) -> None:
             )
         )
     save('linked_film_contrasts.ort', datasets)
+
+
+#: The temperatures of `film_temperature_series`, in degrees Celsius.
+SERIES_TEMPERATURES = tuple(range(20, 80, 5))
+
+
+def series_film_thickness(temperature: float) -> float:
+    """Film thickness of `film_temperature_series` in angstrom: 80 below and 100 above a transition at 45 C."""
+    return 80.0 + 20.0 / (1.0 + np.exp(-(temperature - 45.0) / 4.0))
+
+
+def film_temperature_series(q: np.ndarray) -> None:
+    """The film of `film_contrasts.ort` in its three waters at twelve temperatures, one file each.
+
+    A few contrasts measured at many temperatures: many experiments on few models, for the
+    Data Explorer, the limit on what the charts draw and the import of many files at once
+    (MANY_EXPERIMENTS_DESIGN.md). Only the film thickness changes with temperature, so the
+    three files of one temperature are fitted jointly like `film_contrasts.ort`, and the
+    fitted thickness against temperature gives the curve of `series_film_thickness`.
+    """
+    directory = OUTPUT_DIR / 'film_temperature_series'
+    directory.mkdir(exist_ok=True)
+    waters = (('D2O', 6.36, 1.0, 2e-7), ('H2O', -0.56, 0.95, 5e-6), ('CMSi', 2.07, 1.0, 1e-6))
+    seed = 100
+    for name, sld, scale, background in waters:
+        for temperature in SERIES_TEMPERATURES:
+            thickness = round(float(series_film_thickness(temperature)), 2)
+            model = Model(
+                sample=Sample(
+                    Multilayer(Layer(Material(2.07, 0.0, 'Si'), thickness=0.0, roughness=0.0, name='Si'), name='Superphase'),
+                    Multilayer(
+                        [
+                            Layer(Material(3.47, 0.0, 'SiO2'), thickness=15.0, roughness=3.0, name='SiO2'),
+                            Layer(Material(2.0, 0.0, 'Film'), thickness=thickness, roughness=5.0, name='Film'),
+                        ],
+                        name='Loaded layer',
+                    ),
+                    Multilayer(Layer(Material(sld, 0.0, name), thickness=0.0, roughness=4.0, name='Water'), name='Subphase'),
+                    populate_if_none=False,
+                ),
+                name=name,
+                scale=scale,
+                background=background,
+                resolution_function=PercentageFwhm(RESOLUTION_PERCENT),
+            )
+            r, sr = simulate(model, q, seed=seed)
+            seed += 1
+            truth = (
+                f'TRUTH: Si | SiO2 15 A (SLD 3.47, roughness 3 A) | film {thickness} A (SLD 2.0, roughness 5 A) | '
+                f'{name} (SLD {sld}, roughness 4 A); scale {scale:.2f}, background {background:.0e}. '
+                'Only the film thickness depends on the temperature: 80 + 20 / (1 + exp(-(T - 45) / 4)) A, T in C. '
+                'Scale and background belong to the water contrast.'
+            )
+            write_ort(
+                f'film_temperature_series/film_{name}_{temperature}C.ort',
+                f'Film in {name} at {temperature} C',
+                f'Si / SiO2 / film / {name}',
+                truth,
+                q,
+                r,
+                sr,
+                sample_model=orso_sample_model(
+                    stack=f'Si | SiO2 | Film | {name}',
+                    layer_definitions={
+                        'Si': ('si', 0.0, 0.0),
+                        'SiO2': ('sio2', 15.0, 3.0),
+                        'Film': ('film', thickness, 5.0),
+                        name: (name.lower(), 0.0, 4.0),
+                    },
+                    material_slds={'si': 2.07, 'sio2': 3.47, 'film': 2.0, name.lower(): sld},
+                ),
+                sample_parameters={'temperature': fileio.Value(float(temperature), 'degC')},
+            )
 
 
 def fe_on_si_polarized() -> None:

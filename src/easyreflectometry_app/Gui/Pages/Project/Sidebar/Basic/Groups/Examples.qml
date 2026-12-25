@@ -15,7 +15,7 @@ EaComponents.TableView {
 
     showHeader: false
     tallRows: true
-    maxRowCountShow: 7
+    maxRowCountShow: 9  // every shipped example, so none is below the fold
 
     defaultInfoText: qsTr('No examples available')
 

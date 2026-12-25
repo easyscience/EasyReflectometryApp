@@ -14,6 +14,15 @@ QtObject {
     // Polarization badge / channel count columns of the experiment lists
     readonly property var experimentsPolarized: [false, false, false]
     readonly property var experimentsChannelCount: [0, 0, 0]
+    // The rows of the Data Explorer, with the roles of the Python backend's ExperimentsModel
+    readonly property var experimentsTableModel: ListModel {
+        ListElement { row: 0; name: 'experiment_1'; modelIndex: 0; modelColor: '#A5A5A5'; includedInFit: true; channelCount: 0; selected: true; shown: true; color: '#7BA6C4' }
+        ListElement { row: 1; name: 'experiment_2'; modelIndex: 0; modelColor: '#A5A5A5'; includedInFit: true; channelCount: 0; selected: true; shown: true; color: '#E8B889' }
+        ListElement { row: 2; name: 'experiment_3'; modelIndex: 0; modelColor: '#A5A5A5'; includedInFit: true; channelCount: 0; selected: true; shown: true; color: '#8DBF8D' }
+    }
+    // The charts draw a limited number of the selected experiments, each in its own colour
+    readonly property var drawnExperimentIndices: [0, 1, 2]
+    readonly property var experimentColors: ['#7BA6C4', '#E8B889', '#8DBF8D']
 
     // Minimizer
     readonly property double minimizerTolerance: 1.0

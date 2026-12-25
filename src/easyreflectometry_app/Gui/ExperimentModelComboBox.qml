@@ -9,8 +9,10 @@ import Gui.Globals as Globals
 // Table cell choosing the model an experiment is fitted with. Shows the stored
 // pairing (blank when the experiment has none) and changes only that experiment.
 EaComponents.TableViewComboBox {
-    // The experiment's row in the experiment tables
-    required property int row
+    // The experiment's index
+    required property int experiment
+    // The index of the model it is fitted with; -1 without one
+    required property int modelIndex
 
     horizontalAlignment: Text.AlignLeft
     // Model names are plain text, and Text does not elide rich text (EasyApp's
@@ -18,12 +20,12 @@ EaComponents.TableViewComboBox {
     // shortened in the middle, keeping the substrate and the superphase.
     textFormat: Text.PlainText
     model: Globals.BackendWrapper.sampleModelNames
-    currentIndex: Globals.BackendWrapper.analysisExperimentsModelIndices[row] ?? -1
+    currentIndex: modelIndex
     onActivated: {
-        Globals.BackendWrapper.analysisSetModelOnExperiment(row, currentIndex)
+        Globals.BackendWrapper.analysisSetModelOnExperiment(experiment, currentIndex)
         // Choosing an entry replaces the binding; restore it so the combo keeps
         // showing the stored pairing.
-        currentIndex = Qt.binding(() => Globals.BackendWrapper.analysisExperimentsModelIndices[row] ?? -1)
+        currentIndex = Qt.binding(() => modelIndex)
     }
 
     // The whole name of a shortened one

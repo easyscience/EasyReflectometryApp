@@ -38,5 +38,10 @@
         "path": "FePolarized/project.json",
         "name": "Magnetic iron film, polarized",
         "description": "polarized neutrons, magnetic film, simulated"
+    },
+    {
+        "path": "FilmTemperatureSeries/project.json",
+        "name": "Film temperature series",
+        "description": "neutrons, 36 datasets on three models, one fit per temperature"
     }
 ]

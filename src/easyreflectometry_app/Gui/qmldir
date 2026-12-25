@@ -12,6 +12,7 @@ MagnetizationArrow MagnetizationArrow.qml
 MomentDial MomentDial.qml
 ExperimentModelComboBox ExperimentModelComboBox.qml
 ExperimentShownCheckBox ExperimentShownCheckBox.qml
+ExperimentsTable ExperimentsTable.qml
 ModelShownCheckBox ModelShownCheckBox.qml
 FitProgressBar FitProgressBar.qml
 MagneticProfileControl MagneticProfileControl.qml
