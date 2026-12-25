@@ -1,5 +1,8 @@
 # Unreleased
 
+- Fits with the refnx calculator are faster, with unchanged results: the
+  example fits ran 2 to 7.5 times faster on a 20-core Windows machine. Other
+  platforms have not been measured.
 - New example on the `Project` page, **Film temperature series**: a film on
   silicon in three water contrasts, each measured at twelve temperatures, so
   36 datasets on three models. It is the example for the many-experiment Data
