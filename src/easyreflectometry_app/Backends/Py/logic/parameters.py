@@ -2,6 +2,7 @@ import logging
 import math
 import re
 from collections.abc import MutableSequence
+from itertools import groupby
 from typing import Any
 from typing import List
 from typing import NamedTuple
@@ -13,6 +14,8 @@ from easyreflectometry.limits import SLD_LIMITS
 from easyreflectometry.model.resolution_functions import RESOLUTION_PERCENTAGE_MAX
 from easyreflectometry.sample import Layer
 from easyreflectometry.sample import LayerMagnetism
+from easyreflectometry.sample import Material
+from easyreflectometry.sample import MaterialMixture
 from easyreflectometry.sample.labels import layer_labels
 from easyreflectometry.utils import count_fixed_parameters
 from easyreflectometry.utils import count_free_parameters
@@ -34,6 +37,14 @@ RESERVED_ALIAS_NAMES = {'np', 'numpy', 'math', 'pi', 'e'}
 VARIABILITY_FILTERS = ('active', 'all', 'free', 'fixed')
 DEFAULT_VARIABILITY_FILTER = 'active'
 
+# How the table's rows are put in sections. The default is the flat list, which the
+# Sample page's constraint dialog reads too; the Analysis page switches its own to 'type'.
+GROUP_BY_CHOICES = ('type', 'model', 'none')
+DEFAULT_GROUP_BY = 'none'
+
+# {row category: (rank, title)} of the sections when grouped by type.
+_TYPE_SECTIONS = {'layer': (0, 'Layers'), 'material': (1, 'Materials'), 'experiment': (2, 'Experiment')}
+
 
 def is_active_row(parameter: dict[str, Any]) -> bool:
     """True for a row the user can edit and fit (shown greyed otherwise).
@@ -51,6 +62,8 @@ class Parameters:
         self._current_index = 0
         self._name_filter_criteria = ''
         self._variability_filter_criteria = DEFAULT_VARIABILITY_FILTER
+        self._group_by = DEFAULT_GROUP_BY
+        self._collapsed: set[str] = set()  # section keys
 
     @property
     def as_status_string(self) -> str:
@@ -58,8 +71,11 @@ class Parameters:
 
     @property
     def parameters(self) -> list[dict[str, Any]]:
-        parameters = self.all_parameters()
-        return [parameter for parameter in parameters if self._parameter_matches_filters(parameter)]
+        """The rows the filters keep, section by section (see `group_by`)."""
+        parameters = [parameter for parameter in self.all_parameters() if self._parameter_matches_filters(parameter)]
+        if self._group_by == 'none':
+            return parameters
+        return sorted(parameters, key=lambda parameter: _section_of(parameter, self._group_by)[0])
 
     def all_parameters(self) -> list[dict[str, Any]]:
         models = self._project_lib._models
@@ -99,6 +115,80 @@ class Parameters:
         self._variability_filter_criteria = normalized
         self._current_index = 0
         return True
+
+    @property
+    def group_by(self) -> str:
+        """How the rows are put in sections: 'type', 'model' or 'none'."""
+        return self._group_by
+
+    def set_group_by(self, value: str) -> bool:
+        """Group the rows by 'type', 'model' or 'none'; the current row stays on its parameter."""
+        normalized = (value or DEFAULT_GROUP_BY).strip().lower()
+        if normalized not in GROUP_BY_CHOICES:
+            normalized = DEFAULT_GROUP_BY
+        if normalized == self._group_by:
+            return False
+        current = self._get_current_parameter_entry()
+        self._group_by = normalized
+        self._current_index = 0
+        if current is not None:
+            names = [parameter.get('unique_name') for parameter in self.parameters]
+            if current.get('unique_name') in names:
+                self._current_index = names.index(current.get('unique_name'))
+        return True
+
+    def toggle_section(self, key: str) -> bool:
+        """Collapse the section with this key, or expand it when it is collapsed."""
+        self._collapsed ^= {key}
+        return True
+
+    def expand_all_sections(self) -> bool:
+        """Expand every section; False when none was collapsed."""
+        if not self._collapsed:
+            return False
+        self._collapsed.clear()
+        return True
+
+    def table_rows(self, parameters: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The table's display rows for `parameters` (the list the `parameters` property returned).
+
+        A 'parameter' row points into `parameters`; a 'section' row heads the rows of its
+        section, which are left out while it is collapsed.
+        """
+        if self._group_by == 'none':
+            return [{'rowType': 'parameter', 'parameterIndex': index} for index in range(len(parameters))]
+        table_rows = []
+        sections = groupby(enumerate(parameters), key=lambda item: _section_of(item[1], self._group_by))
+        for (_, key, title), members in sections:
+            members = list(members)
+            collapsed = key in self._collapsed
+            table_rows.append(
+                {
+                    'rowType': 'section',
+                    'key': key,
+                    'title': title,
+                    'count': len(members),
+                    'freeCount': sum(1 for _, parameter in members if parameter.get('fit')),
+                    'collapsed': collapsed,
+                }
+            )
+            if not collapsed:
+                table_rows.extend({'rowType': 'parameter', 'parameterIndex': index} for index, _ in members)
+        return table_rows
+
+    def normalise_current_index(self, parameters: list[dict[str, Any]]) -> bool:
+        """Put the current index on a visible row of `parameters`; True when it changed.
+
+        -1, no current row, when every section is collapsed.
+        """
+        index = max(0, min(self._current_index, len(parameters) - 1))
+        if parameters and self._is_collapsed(parameters[index]):
+            index = next((i for i, parameter in enumerate(parameters) if not self._is_collapsed(parameter)), -1)
+        return self.set_current_index(index)
+
+    def _is_collapsed(self, parameter: dict[str, Any]) -> bool:
+        """True for a row the table hides, its section being collapsed."""
+        return self._group_by != 'none' and _section_of(parameter, self._group_by)[1] in self._collapsed
 
     def variability_counts(self) -> dict[str, int]:
         """Rows each variability choice shows, whatever the name filter."""
@@ -307,6 +397,17 @@ def _matches_variability(parameter: dict[str, Any], criteria: str) -> bool:
     if criteria == 'fixed':
         return not parameter.get('fit', False)
     return True  # 'active'
+
+
+def _section_of(row: dict[str, Any], group_by: str) -> tuple[int, str, str]:
+    """(rank, key, title) of the section a row belongs to; group_by is 'type' or 'model'."""
+    if group_by == 'type':
+        category = row.get('category', 'layer')
+        rank, title = _TYPE_SECTIONS[category]
+        return rank, f'type:{category}', title
+    if row.get('sharedBy', []):
+        return -1, 'model:shared', 'Shared'
+    return row.get('modelIndex', 0), f'model:{row.get("modelKey", "0")}', row.get('modelName', '')
 
 
 def _from_parameters_to_list_of_dicts(
@@ -522,8 +623,25 @@ def _build_row(parameter: Parameter, path: list, model_idx: int, context: _RowCo
         # (linked contrasts tie them with dependencies, not by sharing);
         # if they are ever shared, test against every model in shared_by.
         'experiment': _is_experiment_parameter(parameter, model),
+        # What the table's sections go by (see `_section_of`)
+        'category': _row_category(parameter, path, model),
+        'modelIndex': model_idx,
+        'modelKey': getattr(model, 'unique_name', None) or str(model_idx),
+        'modelName': model.name,
         'exclusive_with': _exclusive_partner(parameter, path),
     }
+
+
+def _row_category(parameter: Parameter, path: list, model) -> str:
+    """'experiment', 'material' or 'layer': the section a row is in when grouped by type."""
+    if _is_experiment_parameter(parameter, model):
+        return 'experiment'
+    if any(isinstance(owner, (Material, MaterialMixture)) for owner in path[1:-1]):
+        return 'material'
+    # Held by something in the sample, or computed from it (the total thickness)
+    if len(path) > 2 or _is_derived_parameter(parameter, model):
+        return 'layer'
+    return 'experiment'  # the model's own guide field angle and applied field
 
 
 def _row_note(parameter: Parameter, is_derived: bool, inactive_note: str | None) -> str:

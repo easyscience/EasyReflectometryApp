@@ -1,5 +1,7 @@
 # Unreleased
 
+- The **Data Explorer** on the `Analysis` page starts folded. Click its title
+  to unfold it.
 - **Add contrast** ties the new contrast's scale to the reference's by
   default: the dialog's new **Scale** row offers `follow reference` and
   `own`. The tie is a constraint in `Single constraints`, saved with the
@@ -16,6 +18,18 @@
   long name was cut off, the layer with it, and the row read
   `Film in D2… roughness` (reflectometry-lib#493). Aliases, the name filter
   and constraints still use the full name.
+- The `Analysis` parameter table shows its rows in sections (reflectometry-lib#425):
+  `Layers`, `Materials` and `Experiment`. A section's header gives the number of
+  its parameters and how many are ticked for fitting; a click on it folds or
+  unfolds the section. The new **Group by** choice above the table groups by
+  model instead (`Shared`, then one section per model), or shows the flat table
+  as before (**No grouping**). **Compact rows** lowers the rows, so that about 11
+  fit where 8 did.
+- **Select All** ticks every parameter under the `Fixed parameters` filter.
+  Before, it skipped every other one.
+- After a change of filter in the `Analysis` parameter table, a value or limit
+  typed into the row at the previously selected position no longer goes to the
+  first row.
 - **Structure tab**: magnetic moments are drawn in a separate **Top view**
   column beside the side-on layer stack. Drawn inside
   the boxes, an arrow pointing up the screen looked like a moment out of the

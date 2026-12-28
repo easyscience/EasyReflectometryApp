@@ -129,6 +129,17 @@ QtObject {
             'to': 30.0,
         },
     ]
+    readonly property string parameterGroupBy: 'none'
+    readonly property var parameterTableRows: enabledParameters.map((row, i) => ({ 'rowType': 'parameter', 'parameterIndex': i }))
+    function setParameterGroupBy(value) {
+        console.debug(`setParameterGroupBy ${value}`)
+    }
+    function toggleParameterSection(key) {
+        console.debug(`toggleParameterSection ${key}`)
+    }
+    function setParameterFit(alias, value) {
+        console.debug(`setParameterFit ${alias} ${value}`)
+    }
     function setCurrentParameterMin(value) {
         console.debug(`setCurrentParameterMin ${value}`)
     }
