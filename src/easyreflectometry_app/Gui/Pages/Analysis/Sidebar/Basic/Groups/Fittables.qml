@@ -24,15 +24,17 @@ EaElements.GroupBox {
     // Stands in for a section's header row, and while the table's two lists refresh one after the other.
     readonly property var emptyParam: ({ 'name': '', 'value': 0, 'min': 0, 'max': 0, 'fit': false, 'independent': false, 'kind': 'none' })
 
+    // Not on an index change: a filter can put another parameter at the same index, and
+    // the slider would write its old value to it.
+    onCurrentParameterChanged: {
+        updateSliderLimits()
+        updateSliderValue()
+    }
+
     Column {
         id: fittables
-        property int selectedParamIndex: Globals.BackendWrapper.analysisCurrentParameterIndex
         property real fitColumnWidth: EaStyle.Sizes.fontPixelSize * 3.0
         property alias parameterSlider: slider
-        onSelectedParamIndexChanged: {
-            updateSliderLimits()
-            updateSliderValue()
-        }
 
         property string selectedColor: EaStyle.Colors.themeForegroundHovered
 
@@ -229,9 +231,6 @@ EaElements.GroupBox {
 
                     function onAnalysisParameterGroupByChanged() {
                         groupBySelector.currentIndex = groupBySelector.values.indexOf(Globals.BackendWrapper.analysisParameterGroupBy)
-                        // The current row may be another parameter at the same index
-                        updateSliderLimits()
-                        updateSliderValue()
                     }
                 }
             }
@@ -277,11 +276,7 @@ EaElements.GroupBox {
                 })
             }
 
-            Component.onCompleted: {
-                Globals.BackendWrapper.analysisSetCurrentParameterIndex(0)// fittables.selectedParamIndex = 0
-                updateSliderLimits()
-                updateSliderValue()
-            }
+            Component.onCompleted: Globals.BackendWrapper.analysisSetCurrentParameterIndex(0)
 
             // Header row
             header: EaComponents.TableViewHeader {
@@ -359,12 +354,14 @@ EaElements.GroupBox {
                 enabled: !Globals.BackendWrapper.analysisFittingRunning
 
                 mouseArea.onPressed: {
+                    // Taking the focus finishes an edit in another row, while that row is still
+                    // the current one, which the edit is written to.
                     if (isSection) {
+                        parameterRow.forceActiveFocus()
                         tableView.toggleSection(entry.key)
                     } else if (Globals.BackendWrapper.analysisCurrentParameterIndex !== paramIndex) {
+                        parameterRow.forceActiveFocus()
                         Globals.BackendWrapper.analysisSetCurrentParameterIndex(paramIndex)
-                        updateSliderLimits()
-                        updateSliderValue()
                     }
                 }
 
@@ -378,7 +375,10 @@ EaElements.GroupBox {
                     EaElements.Label {
                         objectName: 'analysis.parameterSection'
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
                         leftPadding: EaStyle.Sizes.fontPixelSize * 0.5
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText  // a model's name is the user's
                         font.bold: true
                         text: !parameterRow.isSection ? ''
                               : (parameterRow.entry.collapsed ? '▸ ' : '▾ ') + parameterRow.entry.title
@@ -449,8 +449,6 @@ EaElements.GroupBox {
                         focus = false
                         console.debug("*** Editing (manual) 'value' field of fittable on Analysis page ***")
                         Globals.BackendWrapper.analysisSetCurrentParameterValue(text)
-                        updateSliderValue()
-                        updateSliderLimits()
                     }
                 }
 
@@ -570,9 +568,7 @@ EaElements.GroupBox {
                 enabled: Globals.BackendWrapper.analysisExperimentsAvailable.length &&
                          Globals.BackendWrapper.analysisEnabledParameters.length
                 checked: allFittablesSelected()
-                onToggled: {
-                    setAllFittablesFit(checked)
-                }
+                onToggled: Globals.BackendWrapper.analysisSetAllParametersFit(checked)
             }
         }
 
@@ -590,6 +586,7 @@ EaElements.GroupBox {
 
             EaElements.Slider {
                 id: slider
+                objectName: 'analysis.parameterSlider'
 
                 enabled: !Globals.BackendWrapper.analysisFittingRunning && isEditable(currentParameter)
                 width: tableView.width - EaStyle.Sizes.fontPixelSize * 14
@@ -608,7 +605,6 @@ EaElements.GroupBox {
                     if (!pressed) {
                         console.debug("*** Editing (slider) 'value' field of fittable on Analysis page ***")
                         Globals.BackendWrapper.analysisSetCurrentParameterValue(value)
-                        updateSliderLimits()
                     }
                 }
             }
@@ -751,19 +747,5 @@ EaElements.GroupBox {
             }
         }
         return true
-    }
-
-    // By alias, not by making each row current: rows in collapsed sections cannot be current,
-    // and under the 'fixed' filter a ticked row leaves the list, shifting the indices.
-    function setAllFittablesFit(enable) {
-        const targetFit = !!enable
-        const rows = backend.analysisEnabledParameters.filter(row => isEditable(row) && !!row.fit !== targetFit)
-        for (const row of rows) {
-            backend.analysisSetParameterFit(row.alias, targetFit)
-        }
-        if (rows.length) {
-            updateSliderLimits()
-            updateSliderValue()
-        }
     }
 }

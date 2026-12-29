@@ -799,16 +799,39 @@ def test_table_rows_counts_and_skips_filtered_out_sections(monkeypatch):
     assert _table(logic) == []
 
 
+def test_section_free_count_leaves_out_constrained_rows(monkeypatch):
+    # The core leaves a constrained parameter `free`, though it is not fitted
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.set_variability_filter_criteria('all')
+    rows = logic.parameters
+    tied = next(row for row in rows if row['fit'] and row['category'] == 'layer')
+    tied['independent'] = False
+    assert logic.table_rows(rows)[0]['freeCount'] == 0
+
+
+def test_set_all_fit_does_not_tick_back_an_exclusive_partner():
+    first = make_parameter(display_name='first', unique_name='first', free=True)
+    second = make_parameter(display_name='second', unique_name='second', free=False)
+    rows = [
+        {'object': second, 'fit': False, 'exclusive_with': first},
+        {'object': first, 'fit': True, 'exclusive_with': second},
+    ]
+    logic = parameters_module.Parameters(make_project())
+    assert logic.set_all_fit(rows, True) is True
+    assert (first.free, second.free) == (False, True)
+
+
 def test_toggle_section_hides_and_restores_rows(monkeypatch):
     logic = _grouped_logic(monkeypatch)
     logic.set_group_by('type')
     expanded = _table(logic)
 
-    assert logic.toggle_section('type:layer') is True
+    logic.toggle_section('type:layer')
     assert _table(logic) == [('Layers', 3, 1, True)] + expanded[4:]
     assert _names(logic) == BY_TYPE
 
-    assert logic.toggle_section('type:layer') is True
+    logic.toggle_section('type:layer')
     assert _table(logic) == expanded
 
 
@@ -828,8 +851,7 @@ def test_collapsed_sections_survive_filter_and_grouping_changes(monkeypatch):
     logic.set_group_by('type')
     assert _table(logic)[:2] == [('Layers', 3, 1, True), ('Materials', 2, 1, False)]
 
-    assert logic.expand_all_sections() is True
-    assert logic.expand_all_sections() is False
+    logic.expand_all_sections()
 
 
 def test_set_group_by_normalises_and_reports_change(monkeypatch):

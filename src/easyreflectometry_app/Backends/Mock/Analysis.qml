@@ -137,8 +137,8 @@ QtObject {
     function toggleParameterSection(key) {
         console.debug(`toggleParameterSection ${key}`)
     }
-    function setParameterFit(alias, value) {
-        console.debug(`setParameterFit ${alias} ${value}`)
+    function setAllParametersFit(value) {
+        console.debug(`setAllParametersFit ${value}`)
     }
     function setCurrentParameterMin(value) {
         console.debug(`setCurrentParameterMin ${value}`)

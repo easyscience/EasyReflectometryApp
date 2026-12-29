@@ -1619,6 +1619,12 @@ class Analysis(QObject):
         if self._parameters_logic.set_parameter_fit(alias, new_value):
             self._clearCacheAndEmitParametersChanged()
 
+    @Slot(bool)
+    def setAllParametersFit(self, new_value: bool) -> None:
+        """Tick or untick Fit for every row the filters keep, also in collapsed sections."""
+        if self._parameters_logic.set_all_fit(self.enabledParameters, new_value):
+            self._clearCacheAndEmitParametersChanged()
+
     @Slot(float)
     def setCurrentParameterMin(self, new_value: float) -> None:
         if self._parameters_logic.set_current_parameter_min(new_value):
@@ -1635,14 +1641,10 @@ class Analysis(QObject):
             self._clearCacheAndEmitParametersChanged()
 
     def _clearCacheAndEmitParametersChanged(self):
-        self._cached_enabled_parameters = None
-        self._cached_table_rows = None
-        if self._parameters_logic.normalise_current_index(self.enabledParameters):
-            self.parametersIndexChanged.emit()
-        self.parametersChanged.emit()
+        self._refreshTable(self._parameters_logic.current_index())
 
     def _refreshTable(self, index_before: int) -> None:
-        """Refresh after a filter or grouping change, which moves the current index itself.
+        """Refresh the table; `index_before` is the index QML has (a filter change moves it first).
 
         QML gets the new list before the new index, which counts its rows.
         """

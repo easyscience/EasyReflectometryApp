@@ -27,6 +27,12 @@
   fit where 8 did.
 - **Select All** ticks every parameter under the `Fixed parameters` filter.
   Before, it skipped every other one.
+- The slider below the `Analysis` parameter table follows the selected parameter
+  after a change of filter. Before, it could keep the previous parameter's range
+  and write its value to the new one.
+- A value or limit typed into the `Analysis` parameter table without Enter is
+  written to its own row when another row is pressed. Before, it could go to the
+  row pressed.
 - After a change of filter in the `Analysis` parameter table, a value or limit
   typed into the row at the previously selected position no longer goes to the
   first row.

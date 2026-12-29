@@ -639,7 +639,7 @@ QtObject {
     function analysisSetVariabilityFilterCriteria(value) { activeBackend.analysis.setVariabilityFilterCriteria(value) }
     function analysisSetParameterGroupBy(value) { activeBackend.analysis.setParameterGroupBy(value) }
     function analysisToggleParameterSection(key) { activeBackend.analysis.toggleParameterSection(key) }
-    function analysisSetParameterFit(alias, value) { activeBackend.analysis.setParameterFit(alias, value) }
+    function analysisSetAllParametersFit(value) { activeBackend.analysis.setAllParametersFit(value) }
 
     ///////////////
     // Interactive tutorials (Gui/Tutorial)

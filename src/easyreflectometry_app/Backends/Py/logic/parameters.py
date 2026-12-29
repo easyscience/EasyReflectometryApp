@@ -137,17 +137,13 @@ class Parameters:
                 self._current_index = names.index(current.get('unique_name'))
         return True
 
-    def toggle_section(self, key: str) -> bool:
+    def toggle_section(self, key: str) -> None:
         """Collapse the section with this key, or expand it when it is collapsed."""
         self._collapsed ^= {key}
-        return True
 
-    def expand_all_sections(self) -> bool:
-        """Expand every section; False when none was collapsed."""
-        if not self._collapsed:
-            return False
+    def expand_all_sections(self) -> None:
+        """Expand every section."""
         self._collapsed.clear()
-        return True
 
     def table_rows(self, parameters: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The table's display rows for `parameters` (the list the `parameters` property returned).
@@ -168,7 +164,7 @@ class Parameters:
                     'key': key,
                     'title': title,
                     'count': len(members),
-                    'freeCount': sum(1 for _, parameter in members if parameter.get('fit')),
+                    'freeCount': sum(1 for _, parameter in members if _matches_variability(parameter, 'free')),
                     'collapsed': collapsed,
                 }
             )
@@ -351,6 +347,12 @@ class Parameters:
     def set_parameter_fit(self, alias: str, new_value: bool) -> bool:
         """Tick or untick Fit for the row with this alias, whatever the table filters show."""
         return self._set_fit(next((row for row in self.all_parameters() if row['alias'] == alias), None), new_value)
+
+    def set_all_fit(self, rows: list[dict[str, Any]], new_value: bool) -> bool:
+        """Tick or untick Fit for each of `rows` that can be fitted; True when any changed."""
+        # Only the rows that differ now: ticking one can untick its partner (see `_set_fit`),
+        # which is not to be ticked back.
+        return any([self._set_fit(row, new_value) for row in rows if row['fit'] != new_value])
 
     def _set_fit(self, entry: dict[str, Any] | None, new_value: bool) -> bool:
         if entry is None:

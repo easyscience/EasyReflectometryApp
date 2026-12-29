@@ -777,6 +777,27 @@ def _current_name(analysis):
     return analysis.enabledParameters[analysis.currentParameterIndex]['name']
 
 
+def test_select_all_refreshes_once_and_a_repeat_not_at_all(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    analysis.toggleParameterSection('type:layer')
+    objects = [row['object'] for row in analysis.enabledParameters]
+    emitted.clear()
+
+    for value in (False, True):
+        # The stub rows keep the 'fit' they were made with; real ones are rebuilt
+        for row in analysis.enabledParameters:
+            row['fit'] = row['object'].free
+        analysis.setAllParametersFit(value)
+        assert [parameter.free for parameter in objects] == [value] * 4
+        assert emitted == ['parameters']
+        emitted.clear()
+
+    for row in analysis.enabledParameters:
+        row['fit'] = row['object'].free
+    analysis.setAllParametersFit(True)
+    assert emitted == []
+
+
 def test_toggle_section_and_group_by_emit_signals(monkeypatch, qcore_application):
     analysis, emitted = _make_analysis_with_table(monkeypatch)
     assert analysis.parameterGroupBy == 'type'
@@ -784,7 +805,7 @@ def test_toggle_section_and_group_by_emit_signals(monkeypatch, qcore_application
 
     # The section of the current row: it moves to the first visible one
     analysis.toggleParameterSection('type:layer')
-    assert sorted(emitted) == ['index', 'parameters']
+    assert emitted == ['parameters', 'index']  # QML gets the list before an index into it
     assert _current_name(analysis) == 'sld'
     assert [row['rowType'] for row in analysis.parameterTableRows] == [
         'section',

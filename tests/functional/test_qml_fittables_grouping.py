@@ -56,7 +56,6 @@ HARNESS = textwrap.dedent(
         readonly property string currentName: group && group.currentParameter ? group.currentParameter.unique_name : ''
 
         function foldInTable(table, key) { table.toggleSection(key) }
-        function selectAll(enable) { group.setAllFittablesFit(enable) }
 
         Loader { id: loader; anchors.fill: parent; source: "%s" }
 
@@ -98,6 +97,7 @@ HARNESS = textwrap.dedent(
     table = named('analysis.parameterTable')
     selector = named('analysis.parameterGroupBy')
     compact_box = named('analysis.compactRows')
+    slider = named('analysis.parameterSlider')
 
     def rows():
         """The table's row delegates, top to bottom."""
@@ -151,6 +151,15 @@ HARNESS = textwrap.dedent(
     def call(target, method, *arguments):
         QMetaObject.invokeMethod(target, method, Qt.DirectConnection, *[Q_ARG('QVariant', value) for value in arguments])
 
+    def slider_state():
+        return [slider.property(name) for name in ('from', 'value', 'to')]
+
+    def values():
+        return {row['unique_name']: row['value'] for row in analysis._parameters_logic.all_parameters()}
+
+    def changed_values(before):
+        return {name: value for name, value in values().items() if value != before[name]}
+
     def active_fits():
         return [row['fit'] for row in analysis._parameters_logic.all_parameters()
                 if row['enabled'] and row['kind'] == 'parameter' and row['independent']]
@@ -201,18 +210,56 @@ HARNESS = textwrap.dedent(
         analysis.fittingChanged.emit()
         yield
 
+        # A filter puts another parameter in the current row, at the same index
+        analysis.setVariabilityFilterCriteria('active')
+        analysis.setCurrentParameterIndex(0)
+        before = yield
+        result['sliderBefore'] = [before['current'], *slider_state()]
+        analysis.setNameFilterCriteria('background')
+        after = yield
+        result['sliderAfter'] = [after['current'], *slider_state()]
+        result['sliderExpected'] = analysis.enabledParameters[0]['value']
+        result['sliderIndices'] = [before['index'], after['index']]
+        yield from press(slider)
+        result['sliderReleased'] = analysis.enabledParameters[0]['value']
+        analysis.setNameFilterCriteria('')
+        yield
+
+        # A value typed without Enter goes to its own row when another row's field or a header is pressed
+        def type_value(*keys):
+            yield from press(cells(first_row_under('Layers'))[1])
+            field = cells(first_row_under('Layers'))[2]
+            field.forceActiveFocus()
+            field.selectAll()
+            for key in keys:
+                QTest.keyClick(window, key)
+            return field.property('text'), values()
+
+        typed, before = yield from type_value(Qt.Key_2, Qt.Key_Period, Qt.Key_5)
+        for _ in range(2):  # the first press makes the row current, the second reaches the field
+            yield from press(cells(first_row_under('Materials'))[2])
+        result['typedThenRow'] = [typed, changed_values(before)]
+        typed, before = yield from type_value(Qt.Key_3, Qt.Key_Period, Qt.Key_5)
+        yield from press(header('Layers'))
+        yield from press(header('Layers'))
+        result['typedThenHeader'] = [typed, changed_values(before)]
+        result['typedRow'] = analysis.enabledParameters[0]['unique_name']
+
         # Select All
         analysis.setVariabilityFilterCriteria('active')
         call(wrapper, 'analysisToggleParameterSection', 'type:layer')
         yield
         analysis.setCurrentParameterIndex(len(analysis.enabledParameters) - 1)
         before = yield
-        call(window, 'selectAll', False)
+        changes = []
+        analysis.parametersChanged.connect(lambda: changes.append(1))
+        call(wrapper, 'analysisSetAllParametersFit', False)
         after = yield
+        result['selectNoneSignals'] = len(changes)
         result['selectNone'] = {'fits': active_fits(), 'indices': [before['index'], after['index']]}
         analysis.setVariabilityFilterCriteria('fixed')
         yield
-        call(window, 'selectAll', True)
+        call(wrapper, 'analysisSetAllParametersFit', True)
         yield
         result['selectAllFixed'] = active_fits()
         call(wrapper, 'analysisToggleParameterSection', 'type:layer')
@@ -326,11 +373,28 @@ def test_presses_act_on_the_row_under_the_pointer(observed):
     assert before == after
 
 
+def test_slider_follows_a_filter_that_keeps_the_index(observed):
+    assert observed['sliderIndices'] == [0, 0]
+    assert observed['sliderBefore'][0] != observed['sliderAfter'][0]
+    _, start, value, end = observed['sliderAfter']
+    assert start <= value <= end
+    assert value == pytest.approx(observed['sliderExpected'])
+    # A press and release on the middle of the slider
+    assert observed['sliderReleased'] == pytest.approx(observed['sliderExpected'], rel=0.11)
+
+
+def test_unfinished_edit_goes_to_its_own_row(observed):
+    row = observed['typedRow']
+    assert observed['typedThenRow'] == ['2.5', {row: 2.5}]
+    assert observed['typedThenHeader'] == ['3.5', {row: 3.5}]
+
+
 def test_select_all_reaches_collapsed_and_fixed_rows(observed):
     none = observed['selectNone']
     assert none['fits'] and not any(none['fits'])
     assert none['indices'][0] == none['indices'][1] > 0
     assert all(observed['selectAllFixed'])
+    assert observed['selectNoneSignals'] == 1
 
 
 def test_folding_keeps_the_scroll_position(observed):
