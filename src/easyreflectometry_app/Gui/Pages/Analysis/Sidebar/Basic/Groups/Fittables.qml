@@ -266,7 +266,7 @@ EaElements.GroupBox {
             model: Globals.BackendWrapper.analysisParameterTableRows.length
             // Table model
 
-            // Collapse or expand a section. Deferred, as it rebuilds the row being pressed;
+            // Collapse or expand a section. Deferred, as it rebuilds the row being clicked;
             // the new row count resets the view, so the scroll position is put back.
             function toggleSection(key) {
                 Qt.callLater(() => {
@@ -354,12 +354,9 @@ EaElements.GroupBox {
                 enabled: !Globals.BackendWrapper.analysisFittingRunning
 
                 mouseArea.onPressed: {
-                    // Taking the focus finishes an edit in another row, while that row is still
-                    // the current one, which the edit is written to.
-                    if (isSection) {
-                        parameterRow.forceActiveFocus()
-                        tableView.toggleSection(entry.key)
-                    } else if (Globals.BackendWrapper.analysisCurrentParameterIndex !== paramIndex) {
+                    if (!isSection && Globals.BackendWrapper.analysisCurrentParameterIndex !== paramIndex) {
+                        // Taking the focus finishes an edit in another row, while that row is still
+                        // the current one, which the edit is written to.
                         parameterRow.forceActiveFocus()
                         Globals.BackendWrapper.analysisSetCurrentParameterIndex(paramIndex)
                     }
@@ -371,6 +368,16 @@ EaElements.GroupBox {
                     anchors.fill: parent
                     visible: parameterRow.isSection
                     color: EaStyle.Colors.contentBackground
+
+                    // Not the row's mouseArea.onPressed: with the table's pressDelay, Qt 6.12
+                    // delivers a press twice, which would fold and unfold the section.
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            parameterRow.forceActiveFocus()  // finishes an edit, as above
+                            tableView.toggleSection(parameterRow.entry.key)
+                        }
+                    }
 
                     EaElements.Label {
                         objectName: 'analysis.parameterSection'
