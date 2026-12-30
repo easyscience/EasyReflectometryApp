@@ -231,9 +231,9 @@ The curve follows at once: the fringes move apart again.
 :more: simple_fitting.md#minimization-method
 
 Open **Extra controls**, pick `LMFit_leastsq` as the **Minimizer**, and press
-**Start fitting**. It finds the film thickness again, about 259 Å. Not every minimiser does:
-`Bumps_newton` stays at 230 Å. Start much further away, at 200 Å, and even `LMFit_leastsq`
-can end in another minimum of χ², with fringes that do not match the data.
+**Start fitting**. It finds the film thickness again, about 259 Å. Start
+much further away, at 200 Å, and even `LMFit_leastsq` can end in another minimum of χ²,
+with fringes that do not match the data.
 ```
 
 ```{tutorial-step} Continue to the Summary
@@ -347,9 +347,11 @@ settings:
 
 Some minimisers have settings of their own, which appear below these as extra fields:
 `epsfcn` for `LMFit_leastsq`, `diff_step` for `LMFit_scipy_least_squares`, `rhobeg` for
-`DFO_leastsq`, and `strategy`, `popsize`, `mutation`, `recombination` and `seed` for
-`LMFit_differential_evolution`. Hover a field for its meaning, and leave it empty for the
-minimiser's default. The app refuses a value the minimiser cannot use and says why.
+`LMFit_cobyla` and `DFO_leastsq`, `strategy`, `popsize`, `mutation`, `recombination` and
+`seed` for `LMFit_differential_evolution`, `starts` and `jump` for the three BUMPS methods,
+and `radius` for `Bumps_simplex`. `LMFit_powell` has none. Hover a field for its meaning,
+and leave it empty for the minimiser's default. The app refuses a value the minimiser
+cannot use and says why.
 
 `LMFit_differential_evolution` needs finite limits for every fitted parameter. When some
 are missing, a warning above the minimiser says how many.

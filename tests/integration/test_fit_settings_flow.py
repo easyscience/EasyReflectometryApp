@@ -53,6 +53,20 @@ def test_settings_edited_before_any_fit_reach_the_run(tmp_path):
     assert prepared.core_fitter.max_evaluations == 321
 
 
+def test_cobyla_initial_step_is_offered_and_stored():
+    project = RealProject()
+    project.default_model()
+    minimizers = Minimizers(project)
+    minimizers.set_minimizer_current_index(_index(minimizers, 'LMFit_cobyla'))
+    assert [option['name'] for option in minimizers.options()] == ['rhobeg']
+
+    minimizers.set_option('rhobeg', 0.1)
+    with pytest.raises(ValueError):
+        minimizers.set_option('rhobeg', 0)
+
+    assert project.fit_settings.engine_options == {'LMFit_cobyla': {'rhobeg': 0.1}}
+
+
 def test_nothing_set_means_the_engine_default(tmp_path):
     # The app used to send 1e-6 / 5000 whenever no fitter was cached.
     project = _project_with_experiment(tmp_path)
