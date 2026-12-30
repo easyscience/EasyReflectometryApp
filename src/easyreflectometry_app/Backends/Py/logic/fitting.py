@@ -11,6 +11,7 @@ import numpy as np
 from easyreflectometry import Project as ProjectLib
 from easyscience.fitting import FitResults
 
+from .experiments import ordered_experiment_items
 from .experiments import ordered_experiments
 
 if TYPE_CHECKING:
@@ -552,14 +553,19 @@ class Fitting:
 
     @property
     def fit_dataset_rows(self) -> list[dict]:
-        """Per fitted dataset of the last run: name, points, chi2, chi2 per point, share of the total."""
+        """Per fitted dataset of the last run: name, points, chi2, chi2 per point, share of the total.
+
+        `experiment` is the index of the dataset's experiment now, -1 when it is no longer loaded.
+        """
         run = self._run
         if run is None:
             return []
+        positions = {key: position for position, (key, _) in enumerate(ordered_experiment_items(self._project_lib))}
         rows = []
-        for (_, name, channel), entry in zip(run.inputs, run.per_dataset):
+        for (key, name, channel), entry in zip(run.inputs, run.per_dataset):
             rows.append(
                 {
+                    'experiment': positions.get(key, -1),
                     'name': name if channel is None else f'{name} ({channel})',
                     'points': entry['objective_n_points'],
                     'measuredPoints': entry['classical_n_points'],

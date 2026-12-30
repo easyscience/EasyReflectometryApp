@@ -333,6 +333,50 @@ and backgrounds 2.0e-7 / 5.0e-6 / 1.0e-6. To build it by hand:
 
 ---
 
+## 8. `film_temperature_series/` — a few contrasts at many temperatures
+
+**36 files**, one dataset each: the film of dataset 5 in its three waters, each
+measured at twelve temperatures (`film_D2O_20C.ort` … `film_CMSi_75C.ort`). The
+experiments are named "Film in D2O at 20 C" and so on, and each header carries the
+temperature (`sample.sample_parameters.temperature`) and that file's exact stack.
+
+Only the **film thickness** changes with temperature, through a transition at
+45 °C: 80 + 20 / (1 + exp(−(T − 45) / 4)) Å. Oxide, film SLD and roughnesses are
+those of dataset 5, and so are the scale and background of each water.
+
+| T / °C | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55 | 60 | 65 | 70 | 75 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| film / Å | 80.0 | 80.1 | 80.5 | 81.5 | 84.5 | 90.0 | 95.5 | 98.5 | 99.5 | 99.9 | 100.0 | 100.0 |
+
+This is the set for the work on many experiments (`MANY_EXPERIMENTS_DESIGN.md`):
+more experiments than the charts draw, on three models.
+
+The example project *Film temperature series* on the `Project` page is this set
+already loaded: three contrast models, all 36 datasets paired with them, and the
+three datasets of 20 °C in the fit. The demo script below builds the same thing
+by hand; steps 3 to 5 apply to the example as it opens.
+
+**Demo script**
+1. Set up the three models as in steps 1 and 2 of dataset 5, loading the sample
+   from `film_D2O_20C.ort`.
+2. *Experiment*: select the D2O model, **Import experiment data**, and pick the
+   twelve `film_D2O_*.ort` files in one go. The dialog's title names the model
+   they go to. All twelve become experiments of the D2O model in one step, and
+   the last one is shown alone, since twelve are more than the charts draw.
+   Repeat with the H2O model and the CMSi model for 36 experiments.
+3. **Select all**: the Data Explorer reads *10 plotted · 36 selected · 36 in
+   fit*. The first ten rows have a coloured name, each the colour of its curve.
+   Hide one of them: nine are plotted and the others keep their colours.
+4. Ctrl+click the twelve D2O rows, or any ten of them, and switch on the
+   staggered view: the fringes move to lower q as the film thickens.
+5. One temperature: untick **Fit** on every row but the three of, say, 60 °C
+   (the charts are not redrawn by the ticks), free the film thickness and fit.
+   The value it was simulated with is 99.5 Å. The curve of an experiment at another temperature
+   stays visibly off, which is the reason the design fits each temperature on
+   its own.
+
+---
+
 ## Other things to show with any of the datasets
 
 - **Persistence**: save the project after setting up constraints, reload — the

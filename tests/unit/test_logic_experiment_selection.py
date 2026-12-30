@@ -1,4 +1,5 @@
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ALL_CHANNELS
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import MAX_DRAWN
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 
 
@@ -131,3 +132,42 @@ def test_hidden_experiments_follow_removals_and_are_cleared_on_reset():
     selection.set_shown(0, False)
     selection.reset(available_count=2)
     assert selection.is_shown(0) is True
+
+
+def test_only_max_drawn_selected_experiments_have_a_place_on_the_charts():
+    selection = ExperimentSelection()
+    selection.select_all(available_count=MAX_DRAWN + 5)
+
+    assert len(selection.indices) == MAX_DRAWN + 5  # all selected, as asked
+    assert selection.drawn_indices == list(range(MAX_DRAWN))
+    # One colour per place, none beyond
+    assert len({selection.color(index) for index in selection.drawn_indices}) == MAX_DRAWN
+    assert selection.color(MAX_DRAWN) == ''
+
+
+def test_the_current_experiment_always_has_a_place():
+    current = MAX_DRAWN + 2
+    selection = ExperimentSelection(current=lambda: current)
+    selection.select_all(available_count=MAX_DRAWN + 5)
+
+    assert selection.drawn_indices == [*range(MAX_DRAWN - 1), current]
+
+
+def test_hiding_an_experiment_leaves_the_other_colours_as_they_were():
+    selection = ExperimentSelection([3, 5, 7])
+    colors = [selection.color(index) for index in (3, 7)]
+
+    selection.set_shown(5, False)
+
+    assert selection.drawn_indices == [3, 7]
+    assert [selection.color(index) for index in (3, 7)] == colors
+
+
+def test_default_selection_is_everything_while_it_fits_and_the_current_experiment_otherwise():
+    selection = ExperimentSelection(current=lambda: 4)
+
+    selection.reset(available_count=MAX_DRAWN)
+    assert selection.indices == list(range(MAX_DRAWN))
+
+    selection.reset(available_count=MAX_DRAWN + 1)
+    assert selection.indices == [4]

@@ -223,20 +223,22 @@ def test_analysis_curve_and_reference_lines_follow_the_experiments_model(qcore_a
     """Re-pairing the experiment in the Data Explorer leaves the Sample page's current model
     alone; the Analysis curve and the background/scale lines must still be the new model's."""
     plotting, project = _make_plotting()
-    project.model_data_for_model_at_index = lambda index, *args, **kwargs: FakeData(x=[0.1], y=[float(index + 1)])
+    project.model_data_for_model_at_index = lambda index, q, **kwargs: FakeData(x=q, y=np.full(len(q), index + 1.0))
     project.current_model_index = 0
     project._exp[0].model = project.models[1]  # experiment 0 re-paired with model 1
     plotting.flipBkgShown()
+    calculated = plotting._chartRefs['QtCharts']['analysisPage']['calculatedSerie']
 
-    assert list(plotting.model_data.y) == [2.0]
+    plotting.drawCalculatedAndMeasuredOnAnalysisChart()
+    assert [y for _x, y in calculated.points] == [pytest.approx(np.log10(2.0))] * 2
     # Model 1's background (1e-6), not model 0's (0, drawn at the log floor)
     assert plotting.getBackgroundDataForAnalysis()[0]['y'] == pytest.approx(-6.0)
     assert plotting.getBackgroundData()[0]['y'] == pytest.approx(-6.0)
 
     # Unpaired: no curve and no line, rather than another model's
     project._exp[0].model = None
-    plotting._model_data = {}
-    assert plotting.model_data.y.size == 0
+    plotting.refreshAnalysisPage()  # what a re-pairing ends in: the kept curves are dropped
+    assert calculated.points == []
     assert plotting.getBackgroundDataForAnalysis() == []
 
 
@@ -394,8 +396,8 @@ def _make_plotting_stub(project, rq4=False):
     p._scale_shown = False
     p._bkg_shown = False
     p._sample_data = {}
-    p._model_data = {}
     p._sld_data = {}
+    p._analysis_curves = {}
     p._residual_range_cache = None
     p._chartRefs = {'QtCharts': {'samplePage': {}, 'experimentPage': {}, 'analysisPage': {}}}
     return p

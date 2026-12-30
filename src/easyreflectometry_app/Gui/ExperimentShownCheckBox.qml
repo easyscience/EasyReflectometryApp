@@ -12,21 +12,23 @@ import Gui.Globals as Globals
 EaComponents.TableViewCheckBox {
     id: box
 
-    // The experiment's row in the experiment tables
-    required property int row
+    // The experiment's index
+    required property int experiment
+    // Whether the charts draw it when several experiments are selected
+    required property bool shown
     // Whether the row is selected
     required property bool rowSelected
 
     width: EaStyle.Sizes.tableRowHeight
     enabled: rowSelected
-    checked: Globals.BackendWrapper.analysisExperimentsShown[row] ?? true
+    checked: shown
     ToolTip.text: rowSelected
                   ? qsTr("Draw this experiment on the charts; it stays selected and in the fit when hidden")
                   : qsTr("Select this experiment (Ctrl+Click) to show or hide it")
     onToggled: {
-        Globals.BackendWrapper.analysisSetExperimentShown(row, checked)
+        Globals.BackendWrapper.analysisSetExperimentShown(experiment, checked)
         // Toggling replaces the binding; restore it so the box follows the backend.
-        checked = Qt.binding(() => Globals.BackendWrapper.analysisExperimentsShown[row] ?? true)
+        checked = Qt.binding(() => shown)
     }
 
     // Whether a press on the row's MouseArea, which covers every cell, lands on

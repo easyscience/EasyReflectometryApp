@@ -10,20 +10,6 @@ from .experiments import flatten_polarized
 
 logger = logging.getLogger(__name__)
 
-# Muted/pastel palette for experiments drawn together, picked by experiment index.
-EXPERIMENT_COLORS = [
-    '#7BA6C4',  # Soft Blue
-    '#E8B889',  # Soft Orange
-    '#8DBF8D',  # Soft Green
-    '#D48787',  # Soft Red
-    '#B296B8',  # Soft Purple
-    '#A68F7F',  # Soft Brown
-    '#D4A8BC',  # Soft Pink
-    '#A5A5A5',  # Soft Gray
-    '#B8B87D',  # Soft Olive
-    '#7BB8B8',  # Soft Cyan
-]
-
 
 def _empty(name: str) -> DataSet1D:
     return DataSet1D(name=name, x=np.empty(0), y=np.empty(0), ye=np.empty(0), xe=np.empty(0))
@@ -67,11 +53,10 @@ def concatenated_experiment_data(project_lib, names: list[str], indices: list[in
 def individual_experiment_data_list(
     project_lib,
     names: list[str],
-    indices: list[int],
-    visible_channels,
+    selection,
     expand_channels: bool = False,
 ) -> list[dict]:
-    """One entry (data, name, color, index, channel) per selected experiment.
+    """One entry (data, name, color, index, channel) per experiment `selection` draws.
 
     With `expand_channels`, a polarized experiment contributes one entry per
     visible measured channel (each carrying its `channel` and a channel
@@ -80,12 +65,13 @@ def individual_experiment_data_list(
     Consumers that are not channel aware yet (analysis, residuals) keep the
     flat one-entry-per-experiment list.
     """
+    visible_channels = selection.visible_channels
     experiment_data_list = []
-    for exp_idx in indices:
+    for exp_idx in selection.drawn_indices:
         try:
             experiment = project_lib.experimental_data_for_model_at_index(exp_idx)
             exp_name = names[exp_idx] if exp_idx < len(names) else f'Experiment {exp_idx + 1}'
-            color = EXPERIMENT_COLORS[exp_idx % len(EXPERIMENT_COLORS)]
+            color = selection.color(exp_idx)
 
             # A polarized experiment contributes one entry per visible
             # measured channel, so nothing the user selected is dropped.

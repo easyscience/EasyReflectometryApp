@@ -42,7 +42,7 @@ Rectangle {
                 property alias calculated: analysisChartView.calcSerie
                 property alias measured: analysisChartView.measSerie
                 bkgSerie.color: measSerie.color
-                measSerie.color: Globals.Variables.experimentColor(
+                measSerie.color: Globals.BackendWrapper.analysisExperimentColor(
                     Globals.BackendWrapper.analysisExperimentsCurrentIndex
                 )
                 measSerie.width: 2
@@ -55,7 +55,7 @@ Rectangle {
                 property var measuredScatterSerie: null
 
                 // Track current experiment color for scatter series
-                property color currentExperimentColor: Globals.Variables.experimentColor(
+                property color currentExperimentColor: Globals.BackendWrapper.analysisExperimentColor(
                     Globals.BackendWrapper.analysisExperimentsCurrentIndex
                 )
                 onCurrentExperimentColorChanged: MeasuredScatter.setColor(measuredScatterSerie, currentExperimentColor)
@@ -426,28 +426,9 @@ Rectangle {
                 }
 
                 function populateExperimentSeries(seriesSet) {
-                    // Get data points from backend (includes both measured and calculated);
-                    // for a polarized experiment both belong to seriesSet.channel.
-                    var dataPoints = Globals.BackendWrapper.plottingGetAnalysisDataPoints(seriesSet.expIndex, seriesSet.channel)
-
-                    // Clear existing points
-                    seriesSet.measuredSerie.clear()
-                    seriesSet.errorUpperSerie.clear()
-                    seriesSet.errorLowerSerie.clear()
-                    seriesSet.calculatedSerie.clear()
-
-                    // Add data points
-                    for (var i = 0; i < dataPoints.length; i++) {
-                        var point = dataPoints[i]
-                        seriesSet.measuredSerie.append(point.x, point.measured - seriesSet.offset)
-                        seriesSet.errorUpperSerie.append(point.x, point.errorUpper - seriesSet.offset)
-                        seriesSet.errorLowerSerie.append(point.x, point.errorLower - seriesSet.offset)
-                        // A channel the model cannot calculate (spin-flip on a
-                        // non-magnetic model) has no curve; measured points still show.
-                        if (point.hasCalculated !== false) {
-                            seriesSet.calculatedSerie.append(point.x, point.calculated - seriesSet.offset)
-                        }
-                    }
+                    // Measured and calculated points; for a polarized experiment both
+                    // belong to seriesSet.channel.
+                    Globals.BackendWrapper.plottingFillAnalysisSeries(seriesSet)
                 }
                 
                 property double xRange: isNaN(Globals.BackendWrapper.plottingAnalysisMaxX) || isNaN(Globals.BackendWrapper.plottingAnalysisMinX) ? 1.0 : Globals.BackendWrapper.plottingAnalysisMaxX - Globals.BackendWrapper.plottingAnalysisMinX

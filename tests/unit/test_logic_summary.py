@@ -53,6 +53,9 @@ class FakeAxis:
     def set_yscale(self, value):
         self.labels['yscale'] = value
 
+    def set_title(self, value, **kwargs):
+        self.labels['title'] = value
+
     def errorbar(self, *args, **kwargs):
         self.errorbar_calls.append((args, kwargs))
 

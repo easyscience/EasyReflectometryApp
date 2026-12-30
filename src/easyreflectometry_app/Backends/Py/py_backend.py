@@ -81,7 +81,7 @@ class PyBackend(QObject):
 
         self._project_lib = ProjectLib()
         # Selected experiments and visible spin channels: one owner, read by Analysis and Plotting1d.
-        self._experiment_selection = ExperimentSelection()
+        self._experiment_selection = ExperimentSelection(current=lambda: self._project_lib.current_experiment_index)
 
         # Page and Status bar backend parts
         self._home = Home()

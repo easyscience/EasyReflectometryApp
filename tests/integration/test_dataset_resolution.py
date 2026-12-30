@@ -14,8 +14,11 @@ import pytest
 from easyreflectometry import Project
 from easyreflectometry.model import Pointwise
 from easyscience import global_object
+from PySide6.QtCharts import QLineSeries
 
 from easyreflectometry_app.Backends.Py.logic import summary as summary_module
+from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
+from easyreflectometry_app.Backends.Py.plotting_1d import MEASURED_SERIES
 from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
 from tests.unit.test_logic_summary import FakeGridSpecModule
 from tests.unit.test_logic_summary import FakePyplot
@@ -89,6 +92,27 @@ class TestAnalysisCurve:
         drawn = np.array([point['calculated'] for point in points])
 
         assert not np.allclose(drawn, project.model_data_for_model_at_index(0, q_range=q).y, rtol=1e-3)
+
+    def test_the_single_curve_series_is_the_selected_datasets_own_curve(self, qcore_application, tmp_path):
+        # One selected dataset draws the fixed calculated series, not the per-experiment
+        # ones: it must hold the same curve, read back here from the Qt series itself.
+        project = two_datasets_on_one_model(tmp_path)
+        project.current_experiment_index = 1
+        plotting = Plotting1d(project_lib=project, parent=None, selection=ExperimentSelection([1]))
+        plotting.toggleYAxisLog()  # linear axis: the series holds R itself
+        series = {name: QLineSeries() for name in (*MEASURED_SERIES, 'calculatedSerie')}
+        plotting._chartRefs['QtCharts']['analysisPage'].update(series)
+
+        plotting.drawCalculatedAndMeasuredOnAnalysisChart()
+
+        q = np.asarray(project.experiments[1].x)
+        drawn = series['calculatedSerie'].points()
+        np.testing.assert_allclose([point.x() for point in drawn], q)
+        expected = project.model_data_for_experiment_at_index(1).y
+        np.testing.assert_allclose([point.y() for point in drawn], expected, rtol=1e-12)
+        # ...and so the curve of the overlay, which QML fills from this slot
+        overlay = [point['calculated'] for point in plotting.getAnalysisDataPoints(1)]
+        np.testing.assert_allclose(overlay, expected, rtol=1e-12)
 
 
 class TestReportCurve:

@@ -112,10 +112,9 @@ Item {
                 shownModels: {
                     const selected = Globals.BackendWrapper.analysisSelectedExperimentIndices
                     const modelIndices = Globals.BackendWrapper.analysisExperimentsModelIndices
-                    // With several selected, an experiment hidden from the charts takes its model's
-                    // profile with it (unless a shown experiment uses the same model).
-                    const shown = Globals.BackendWrapper.analysisExperimentsShown
-                    const drawn = selected.length > 1 ? selected.filter(index => shown[index] ?? true) : selected
+                    // An experiment the charts do not draw (hidden, or beyond their limit) takes its
+                    // model's profile with it (unless a drawn experiment uses the same model).
+                    const drawn = Globals.BackendWrapper.analysisDrawnExperimentIndices
                     return selected.length ? drawn.map(index => modelIndices[index]) : null
                 }
                 showLegend: Globals.Variables.showLegendOnAnalysisPage

@@ -28,7 +28,7 @@ Rectangle {
         property alias errorUpper: chartView.measSerie
         property alias errorLower: chartView.bkgSerie
 
-        property color currentExperimentColor: Globals.Variables.experimentColor(
+        property color currentExperimentColor: Globals.BackendWrapper.analysisExperimentColor(
             Globals.BackendWrapper.analysisExperimentsCurrentIndex
         )
 

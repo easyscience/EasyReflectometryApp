@@ -3,7 +3,8 @@
 The repository has a folder of datasets for trying out the app:
 [`examples/datasets`](https://github.com/easyScience/EasyReflectometryApp/tree/master/examples/datasets).
 It holds seven simulated ORSO files for the constraint and multiple-contrast features of
-[material and model setup](./model_def.md), measured data in `measured/` and simulated
+[material and model setup](./model_def.md), a temperature series in
+`film_temperature_series/`, measured data in `measured/` and simulated
 polarised data in `polarized/`. Most of the example projects on the `Project` page are built
 from these files. The folder's
 [README](https://github.com/easyScience/EasyReflectometryApp/blob/master/examples/datasets/README.md)
@@ -26,6 +27,17 @@ are in the header, in the sample description that starts with `TRUTH:`.
 | `film_contrasts.ort` | A film on silicon measured under three waters (D2O, H2O and CMSi, water contrast-matched to silicon), as three datasets in one file. Use it to try **Add contrast**, pairing experiments with models, one scale shared by the contrasts and a joint fit. The tutorial [fitting several contrasts together](./multi_contrast.md) works through it. | *Film in three water contrasts* |
 | `dppc_contrasts.ort` | Three contrasts of one DPPC monolayer (d-DPPC on D2O, d-DPPC on air-contrast-matched water, h-DPPC on D2O) in one file. A joint fit separates the hydration of the head groups from their thickness, which no single contrast can do. | none |
 | `linked_film_contrasts.ort` | A polymer film on silicon under three waters, one model per contrast. **Link contrasts** ties their structure, and constraints across the contrasts give them one scale and make the CMSi SLD follow the fitted D2O SLD. | *Polymer film, linked contrasts* |
+
+### A temperature series
+
+`film_temperature_series/` holds 36 files, one dataset each: the film of
+`film_contrasts.ort` in its three waters, each measured at twelve temperatures from 20 °C to
+75 °C. Only the film thickness changes with temperature, swelling from 80 Å to 100 Å through a
+transition at 45 °C, so the series is fitted one temperature at a time rather than all at once.
+Open the example *Film temperature series* to get all 36 loaded, paired with three contrast
+models and with the three datasets of 20 °C in the fit; the
+[README](https://github.com/easyScience/EasyReflectometryApp/blob/master/examples/datasets/README.md)
+lists the true thickness at each temperature.
 
 The example projects start from a rough guess, with sensible parameters free and bounded,
 so you can fit them as soon as they are loaded. To set a demo up yourself, load the file in

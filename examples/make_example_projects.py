@@ -429,6 +429,69 @@ def fe_on_si_polarized() -> Project:
     return project
 
 
+#: The temperature series datasets: the water, its SLD and the background it was simulated with.
+SERIES_WATERS = (('D2O', 6.36, 2e-7), ('H2O', -0.56, 5e-6), ('CMSi', 2.07, 1e-6))
+#: The temperatures those datasets were measured at, in degrees Celsius.
+SERIES_TEMPERATURES = tuple(range(20, 80, 5))
+#: The scan point the example arrives in the fit with, in degrees Celsius.
+SERIES_FIRST_POINT = SERIES_TEMPERATURES[0]
+
+
+def film_temperature_series() -> Project:
+    project = new_project(
+        'Film temperature series',
+        'Simulated: a film on silicon in three water contrasts, each measured at twelve '
+        'temperatures, 36 datasets on three models. The film swells from 80 to 100 A through a '
+        'transition at 45 C, so the series is fitted one temperature at a time: the three '
+        f'datasets of {SERIES_FIRST_POINT} C are in the fit, the rest are loaded and excluded. '
+        'Filter the Data Explorer by "at 25 C", Select all, Include 3 in fit, exclude the '
+        'previous three, and fit again to step along the series.',
+    )
+    si = Material(sld=2.07, isld=0, name='Si')
+    sio2 = Material(sld=3.47, isld=0, name='SiO2')
+    film = Material(sld=1.6, isld=0, name='Film')
+    waters = [Material(sld=sld, isld=0, name=name) for name, sld, _ in SERIES_WATERS]
+    # A rough guess, away from what the series was simulated with: a 15 A oxide, a film of
+    # SLD 2.0 that is 80 A thick at the first temperature, roughnesses 3, 5 and 4 A.
+    oxide = slab(sio2, 20, 3, 'SiO2')
+    film_layer = slab(film, 90, 3, 'Film')
+    subphase = slab(waters[0], 0, 3, 'Water')
+    sample = Sample(
+        Multilayer(slab(si, 0, 0, 'Si'), name='Superphase'),
+        Multilayer([oxide, film_layer], name='Oxide and film'),
+        Multilayer(subphase, name='Subphase'),
+    )
+    reference = Model(sample=sample, scale=1, background=2e-7, resolution_function=PercentageFwhm(5), name='Film in D2O')
+    project.models = ModelCollection([reference])
+    for water in waters[1:]:
+        project.add_contrast(0, f'Film in {water.name}', [ReplaceMaterial(old=waters[0], new=water)])
+    project.current_model_index = 0
+
+    # One scan point after another, so the three datasets of a temperature are adjacent rows
+    # of the Data Explorer and a Shift+Click selects a point. Each file names the contrast
+    # model it belongs to, as the app's import does with the current model.
+    directory = DATASETS / 'film_temperature_series'
+    for temperature in SERIES_TEMPERATURES:
+        for index, (name, _, _) in enumerate(SERIES_WATERS):
+            project.load_new_experiment(directory / f'film_{name}_{temperature}C.ort', model_index=index)
+    # Only one scan point is fitted: one film thickness cannot describe twelve temperatures.
+    for experiment in project.experiments.values():
+        experiment.include_in_fit = f'at {SERIES_FIRST_POINT} C' in experiment.name
+
+    fix_all(project)
+    # The contrasts follow the reference's structure, so these are freed once for all three.
+    free(oxide.thickness, 5, 40)
+    free(film_layer.thickness, 60, 120)
+    free(film_layer.roughness, 1, 12)
+    free(subphase.roughness, 1, 10)
+    free(film.sld, 1, 3)
+    # The backgrounds are known per contrast; the scales are what each contrast is normalised by.
+    for model, (_, _, background) in zip(project.models, SERIES_WATERS):
+        model.background.value = background
+        free(model.scale, 0.8, 1.2)
+    return project
+
+
 #: (directory name, builder, the short line listed under the name), in the order the app lists
 #: them. The line fits the sidebar; the project's own description says more.
 EXAMPLES: list[tuple[str, Callable[[], Project], str]] = [
@@ -440,6 +503,7 @@ EXAMPLES: list[tuple[str, Callable[[], Project], str]] = [
     ('LinkedFilmContrasts', linked_film_contrasts, 'neutrons, linked contrasts, constraints across contrasts, simulated'),
     ('TwoLayerFilmConstraints', two_layer_film_constraints, 'neutrons, inequality constraints, simulated'),
     ('FePolarized', fe_on_si_polarized, 'polarized neutrons, magnetic film, simulated'),
+    ('FilmTemperatureSeries', film_temperature_series, 'neutrons, 36 datasets on three models, one fit per temperature'),
 ]
 
 
@@ -454,6 +518,9 @@ def main() -> None:
             project = build()
         # Projects are written as <parent>/<name>/project.json; the directory is the name here.
         project_dict = project.as_dict()
+        # The paths the data came from are this machine's, and mean nothing where the app is
+        # installed; the data itself is in the file.
+        project_dict.pop('experiments_source_files', None)
         target = OUTPUT / directory / 'project.json'
         target.parent.mkdir()
         target.write_text(json.dumps(project_dict, indent=4), encoding='utf-8')

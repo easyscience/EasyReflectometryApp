@@ -24,6 +24,7 @@ COMPONENTS = {
     'LinkedFilmContrasts': [['Si', 'SiO2', 'Polymer', water] for water in ('D2O', 'H2O', 'CMSi')],
     'TwoLayerFilmConstraints': [['Air', 'MatA', 'MatB', 'Si']],
     'FePolarized': [['Vacuum', 'Fe', 'Si']],
+    'FilmTemperatureSeries': [['Si', 'SiO2', 'Film', water] for water in ('D2O', 'H2O', 'CMSi')],
 }
 
 

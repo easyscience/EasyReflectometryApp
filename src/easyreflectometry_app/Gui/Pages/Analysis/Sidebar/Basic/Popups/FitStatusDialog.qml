@@ -91,29 +91,66 @@ EaElements.Dialog {
 
         // Per fitted dataset, when there are several: how much of the total chi2 each contributes.
         // Its chi2 per point is not a reduced chi2: the degrees of freedom belong to the joint fit.
-        Grid {
+        // A list of its own height, whatever the number of datasets: only the rows in view exist.
+        Column {
             id: datasetTable
             readonly property var datasets: Globals.BackendWrapper.analysisFitResults.datasets ?? []
+            // By chi2 per point, not by share: a dataset with more points has a larger share.
+            readonly property var rows: worstFirst.checked
+                                        ? datasets.slice().sort((a, b) => (b.chi2PerPoint ?? -1) - (a.chi2PerPoint ?? -1))
+                                        : datasets
+            readonly property var columnWidths: [16, 9, 6, 5].map(characters => characters * EaStyle.Sizes.fontPixelSize)
+            readonly property int rowHeight: EaStyle.Sizes.fontPixelSize * 1.6
             visible: !Globals.BackendWrapper.bayesianResultAvailable && Globals.BackendWrapper.analysisFitSuccess && datasets.length > 1
-            columns: 4
-            columnSpacing: EaStyle.Sizes.fontPixelSize
-            rowSpacing: EaStyle.Sizes.fontPixelSize * 0.25
+            spacing: EaStyle.Sizes.fontPixelSize * 0.25
 
-            Repeater {
-                model: [qsTr("Dataset"), qsTr("Points fitted"), qsTr("Chi2/point"), qsTr("Share")]
-                EaElements.Label { text: modelData; font.bold: true }
+            EaElements.CheckBox {
+                id: worstFirst
+                checked: true
+                text: qsTr("Worst fitted first (click a dataset to show it on the charts)")
             }
-            Repeater {
-                model: datasetTable.datasets.length * 4
-                EaElements.Label {
-                    readonly property var dataset: datasetTable.datasets[Math.floor(index / 4)]
-                    text: {
-                        const value = [dataset.name, dataset.points, dataset.chi2PerPoint, dataset.share][index % 4]
-                        if (index % 4 === 2) return value === null ? '–' : Number(value).toFixed(3)
-                        if (index % 4 === 3) return value === null ? '–' : (100 * value).toFixed(1) + ' %'
-                        // The zero-variance handling can fit fewer points than were measured
-                        if (index % 4 === 1 && dataset.measuredPoints !== value) return value + ' (' + dataset.measuredPoints + ' measured)'
-                        return String(value)
+
+            Row {
+                Repeater {
+                    model: [qsTr("Dataset"), qsTr("Points fitted"), qsTr("Chi2/point"), qsTr("Share")]
+                    EaElements.Label { text: modelData; font.bold: true; width: datasetTable.columnWidths[index] }
+                }
+            }
+
+            ListView {
+                objectName: 'analysis.fitResultDatasets'
+                width: datasetTable.columnWidths.reduce((total, width) => total + width, 0)
+                height: Math.min(count, 8) * datasetTable.rowHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: datasetTable.rows
+                ScrollBar.vertical: EaElements.ScrollBar { policy: ScrollBar.AsNeeded }
+
+                delegate: Row {
+                    id: datasetRow
+                    required property var modelData
+                    height: datasetTable.rowHeight
+
+                    // A dataset whose experiment is still loaded can be shown: its curve and residuals
+                    TapHandler {
+                        enabled: datasetRow.modelData.experiment >= 0
+                        onTapped: Globals.BackendWrapper.analysisSelectExperiments([datasetRow.modelData.experiment])
+                    }
+
+                    Repeater {
+                        model: [
+                            datasetRow.modelData.name,
+                            // The zero-variance handling can fit fewer points than were measured
+                            datasetRow.modelData.points + (datasetRow.modelData.measuredPoints !== datasetRow.modelData.points
+                                                           ? ' (' + datasetRow.modelData.measuredPoints + ' measured)' : ''),
+                            datasetRow.modelData.chi2PerPoint === null ? '–' : Number(datasetRow.modelData.chi2PerPoint).toFixed(3),
+                            datasetRow.modelData.share === null ? '–' : (100 * datasetRow.modelData.share).toFixed(1) + ' %',
+                        ]
+                        EaElements.Label {
+                            text: modelData
+                            width: datasetTable.columnWidths[index]
+                            elide: Text.ElideMiddle
+                        }
                     }
                 }
             }
