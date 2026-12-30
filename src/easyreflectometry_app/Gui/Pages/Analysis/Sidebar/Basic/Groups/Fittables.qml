@@ -21,20 +21,20 @@ EaElements.GroupBox {
     readonly property var backend: Globals.BackendWrapper
     // The row the slider and the Detach controls act on (undefined when there is none).
     readonly property var currentParameter: backend.analysisEnabledParameters[backend.analysisCurrentParameterIndex]
+    // Stands in for a section's header row, and while the table's two lists refresh one after the other.
+    readonly property var emptyParam: ({ 'name': '', 'value': 0, 'min': 0, 'max': 0, 'fit': false, 'independent': false, 'kind': 'none' })
+
+    // Not on an index change: a filter can put another parameter at the same index, and
+    // the slider would write its old value to it.
+    onCurrentParameterChanged: {
+        updateSliderLimits()
+        updateSliderValue()
+    }
 
     Column {
         id: fittables
-        property int selectedParamIndex: Globals.BackendWrapper.analysisCurrentParameterIndex
-        property bool bulkUpdatingSelection: false
         property real fitColumnWidth: EaStyle.Sizes.fontPixelSize * 3.0
         property alias parameterSlider: slider
-        onSelectedParamIndexChanged: {
-            if (bulkUpdatingSelection) {
-                return
-            }
-            updateSliderLimits()
-            updateSliderValue()
-        }
 
         property string selectedColor: EaStyle.Colors.themeForegroundHovered
 
@@ -203,27 +203,80 @@ EaElements.GroupBox {
         }
         // Filter parameters widget
 
+        // Table view settings
+        Row {
+            spacing: EaStyle.Sizes.fontPixelSize * 0.5
+
+            // Group by
+            EaElements.ComboBox {
+                id: groupBySelector
+                objectName: 'analysis.parameterGroupBy'
+
+                topInset: 0
+                bottomInset: 0
+
+                width: (EaStyle.Sizes.sideBarContentWidth - EaStyle.Sizes.fontPixelSize) / 3
+
+                readonly property var values: ['type', 'model', 'none']
+
+                // Plain texts: EaElements.ComboBox does not read a textRole from a list of objects
+                model: [qsTr('Group by type'), qsTr('Group by model'), qsTr('No grouping')]
+
+                onActivated: (index) => Globals.BackendWrapper.analysisSetParameterGroupBy(values[index])
+
+                Component.onCompleted: currentIndex = values.indexOf(Globals.BackendWrapper.analysisParameterGroupBy)
+
+                Connections {
+                    target: Globals.BackendWrapper
+
+                    function onAnalysisParameterGroupByChanged() {
+                        groupBySelector.currentIndex = groupBySelector.values.indexOf(Globals.BackendWrapper.analysisParameterGroupBy)
+                    }
+                }
+            }
+            // Group by
+
+            EaElements.CheckBox {
+                objectName: 'analysis.compactRows'
+                anchors.verticalCenter: groupBySelector.verticalCenter
+                text: qsTr('Compact rows')
+                checked: Globals.Variables.compactParameterTable
+                onToggled: Globals.Variables.compactParameterTable = checked
+            }
+        }
+        // Table view settings
+
         // Table
         EaComponents.TableView {
             id: tableView
             objectName: 'analysis.parameterTable'  // a tutorial target
             defaultInfoText: qsTr("No parameters found")
 
-            maxRowCountShow: 8 +
-                            Math.trunc((applicationWindow.height - EaStyle.Sizes.appWindowMinimumHeight) /
-                             EaStyle.Sizes.tableRowHeight)
+            tableRowHeight: Globals.Variables.compactParameterTable
+                            ? Math.round(EaStyle.Sizes.fontPixelSize * 2.0)
+                            : EaStyle.Sizes.tableRowHeight
+            // As many rows as fit in the height of 8 normal ones, plus what a taller window adds
+            maxRowCountShow: Math.trunc((8 * EaStyle.Sizes.tableRowHeight
+                                         + applicationWindow.height - EaStyle.Sizes.appWindowMinimumHeight)
+                                        / tableRowHeight)
 
             // Table model
             // We only use the length of the model object defined in backend logic and
             // directly access that model in every row using the TableView index property.
-            model: Globals.BackendWrapper.analysisEnabledParameters.length
+            model: Globals.BackendWrapper.analysisParameterTableRows.length
             // Table model
 
-            Component.onCompleted: {
-                Globals.BackendWrapper.analysisSetCurrentParameterIndex(0)// fittables.selectedParamIndex = 0
-                updateSliderLimits()
-                updateSliderValue()
+            // Collapse or expand a section. Deferred, as it rebuilds the row being clicked;
+            // the new row count resets the view, so the scroll position is put back.
+            function toggleSection(key) {
+                Qt.callLater(() => {
+                    const position = contentY
+                    Globals.BackendWrapper.analysisToggleParameterSection(key)
+                    contentY = Math.max(originY, Math.min(position, originY + contentHeight - height))
+                })
             }
+
+            Component.onCompleted: Globals.BackendWrapper.analysisSetCurrentParameterIndex(0)
 
             // Header row
             header: EaComponents.TableViewHeader {
@@ -287,7 +340,11 @@ EaElements.GroupBox {
                 id: parameterRow
                 // Read through the id: TableViewParameter has its own `parameter`,
                 // `value`, `fit`, ... properties that would shadow bare names.
-                readonly property var param: Globals.BackendWrapper.analysisEnabledParameters[index]
+                readonly property var entry: Globals.BackendWrapper.analysisParameterTableRows[index] ?? ({ 'rowType': 'parameter', 'parameterIndex': -1 })
+                readonly property bool isSection: entry.rowType === 'section'
+                // The row's place in analysisEnabledParameters, which `index` is not: it counts headers too.
+                readonly property int paramIndex: isSection ? -1 : entry.parameterIndex
+                readonly property var param: Globals.BackendWrapper.analysisEnabledParameters[paramIndex] ?? emptyParam
                 // Derived (computed, read-only) parameters carry an ƒ badge. Inactive
                 // rows are a decoupled density material's unused knobs.
                 readonly property bool derived: param.kind === 'derived'
@@ -297,19 +354,56 @@ EaElements.GroupBox {
                 enabled: !Globals.BackendWrapper.analysisFittingRunning
 
                 mouseArea.onPressed: {
-                    if (Globals.BackendWrapper.analysisCurrentParameterIndex !== index) {
-                        Globals.BackendWrapper.analysisSetCurrentParameterIndex(index)
-                        updateSliderLimits()
-                        updateSliderValue()
+                    if (!isSection && Globals.BackendWrapper.analysisCurrentParameterIndex !== paramIndex) {
+                        // Taking the focus finishes an edit in another row, while that row is still
+                        // the current one, which the edit is written to.
+                        parameterRow.forceActiveFocus()
+                        Globals.BackendWrapper.analysisSetCurrentParameterIndex(paramIndex)
                     }
                 }
 
+                // Section header
+                Rectangle {
+                    parent: parameterRow  // out of the cells' Row: the table's column sizing skips it
+                    anchors.fill: parent
+                    visible: parameterRow.isSection
+                    color: EaStyle.Colors.contentBackground
+
+                    // Not the row's mouseArea.onPressed: with the table's pressDelay, Qt 6.12
+                    // delivers a press twice, which would fold and unfold the section.
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            parameterRow.forceActiveFocus()  // finishes an edit, as above
+                            tableView.toggleSection(parameterRow.entry.key)
+                        }
+                    }
+
+                    EaElements.Label {
+                        objectName: 'analysis.parameterSection'
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        leftPadding: EaStyle.Sizes.fontPixelSize * 0.5
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText  // a model's name is the user's
+                        font.bold: true
+                        text: !parameterRow.isSection ? ''
+                              : (parameterRow.entry.collapsed ? '▸ ' : '▾ ') + parameterRow.entry.title
+                                + (parameterRow.entry.freeCount > 0
+                                   ? qsTr(' (%1, %2 free)').arg(parameterRow.entry.count).arg(parameterRow.entry.freeCount)
+                                   : qsTr(' (%1)').arg(parameterRow.entry.count))
+                    }
+                }
+                // Section header
+
                 EaComponents.TableViewLabel {
-                    text: index + 1
+                    visible: !parameterRow.isSection
+                    text: parameterRow.paramIndex + 1
                     color: EaStyle.Colors.themeForegroundMinor
                 }
 
                 EaComponents.TableViewLabel {
+                    visible: !parameterRow.isSection
                     width: EaStyle.Sizes.fontPixelSize * 5
                     // ⇄: one parameter of several models (contrasts sharing a layer or material)
                     readonly property var sharedBy: parameterRow.param.sharedBy ?? []
@@ -354,19 +448,19 @@ EaElements.GroupBox {
 
                 EaComponents.TableViewParameter {
                     id: valueColumn
+                    visible: !parameterRow.isSection
                     enabled: parameterRow.editable
-                    selected: index === Globals.BackendWrapper.analysisCurrentParameterIndex
+                    selected: parameterRow.paramIndex === Globals.BackendWrapper.analysisCurrentParameterIndex
                     text: EaLogic.Utils.toMaxPrecision(parameterRow.param.value, 3)
                     onEditingFinished: {
                         focus = false
                         console.debug("*** Editing (manual) 'value' field of fittable on Analysis page ***")
                         Globals.BackendWrapper.analysisSetCurrentParameterValue(text)
-                        updateSliderValue()
-                        updateSliderLimits()
                     }
                 }
 
                 EaComponents.TableViewLabel {
+                    visible: !parameterRow.isSection
                     text: {
                         const unit = parameterRow.param.units
                         if (unit !== undefined && unit !== 'dimensionless') {
@@ -383,6 +477,7 @@ EaElements.GroupBox {
                 }
 
                 EaComponents.TableViewLabel {
+                    visible: !parameterRow.isSection
                     // A constrained (dependent) parameter derives its value from another
                     // parameter, so it has no error of its own to report; an inactive
                     // knob's error is stale (the parameter no longer enters the fit).
@@ -398,6 +493,7 @@ EaElements.GroupBox {
                 // Locked rows: derived (computed bounds) and inactive (a decoupled
                 // density material's unused knobs — bounds are real but unused).
                 EaComponents.TableViewParameter {
+                    visible: !parameterRow.isSection
                     enabled: !parameterRow.derived && parameterRow.editable
                     text: parameterRow.derived ? '' :
                           EaLogic.Utils.toDefaultPrecision(parameterRow.param.min).replace('Infinity', 'inf')
@@ -415,6 +511,7 @@ EaElements.GroupBox {
                 }
 
                 EaComponents.TableViewParameter {
+                    visible: !parameterRow.isSection
                     enabled: !parameterRow.derived && parameterRow.editable
                     text: parameterRow.derived ? '' :
                           EaLogic.Utils.toDefaultPrecision(parameterRow.param.max).replace('Infinity', 'inf')
@@ -433,6 +530,7 @@ EaElements.GroupBox {
 
                 EaComponents.TableViewCheckBox {
                     id: fitColumn
+                    visible: !parameterRow.isSection
                     // The kind check matters here: an inactive density knob IS
                     // independent, but fitting it would silently do nothing (it no
                     // longer affects the reflectivity while SLD is fitted directly).
@@ -442,8 +540,8 @@ EaElements.GroupBox {
                     onToggled: {
                         console.debug("*** Editing 'fit' field of fittable on Analysis page ***")
                         // Ensure this row is selected before toggling the fit value
-                        if (Globals.BackendWrapper.analysisCurrentParameterIndex !== index) {
-                            Globals.BackendWrapper.analysisSetCurrentParameterIndex(index)
+                        if (Globals.BackendWrapper.analysisCurrentParameterIndex !== parameterRow.paramIndex) {
+                            Globals.BackendWrapper.analysisSetCurrentParameterIndex(parameterRow.paramIndex)
                         }
                         Globals.BackendWrapper.analysisSetCurrentParameterFit(checked)
                     }
@@ -457,7 +555,7 @@ EaElements.GroupBox {
             id: fitAllContainer
             visible: Globals.BackendWrapper.analysisEnabledParameters.length
             width: tableView.width
-            height: EaStyle.Sizes.tableRowHeight
+            height: tableView.tableRowHeight
 
             EaComponents.TableViewLabel {
                 anchors.verticalCenter: parent.verticalCenter
@@ -477,9 +575,7 @@ EaElements.GroupBox {
                 enabled: Globals.BackendWrapper.analysisExperimentsAvailable.length &&
                          Globals.BackendWrapper.analysisEnabledParameters.length
                 checked: allFittablesSelected()
-                onToggled: {
-                    setAllFittablesFit(checked)
-                }
+                onToggled: Globals.BackendWrapper.analysisSetAllParametersFit(checked)
             }
         }
 
@@ -497,6 +593,7 @@ EaElements.GroupBox {
 
             EaElements.Slider {
                 id: slider
+                objectName: 'analysis.parameterSlider'
 
                 enabled: !Globals.BackendWrapper.analysisFittingRunning && isEditable(currentParameter)
                 width: tableView.width - EaStyle.Sizes.fontPixelSize * 14
@@ -515,7 +612,6 @@ EaElements.GroupBox {
                     if (!pressed) {
                         console.debug("*** Editing (slider) 'value' field of fittable on Analysis page ***")
                         Globals.BackendWrapper.analysisSetCurrentParameterValue(value)
-                        updateSliderLimits()
                     }
                 }
             }
@@ -659,41 +755,4 @@ EaElements.GroupBox {
         }
         return true
     }
-
-    function setAllFittablesFit(enable) {
-        const params = backend.analysisEnabledParameters
-        if (!params || !params.length) {
-            return
-        }
-        const originalIndex = backend.analysisCurrentParameterIndex
-        var hasChanges = false
-        const targetFit = !!enable
-        fittables.bulkUpdatingSelection = true
-        try {
-            for (let i = 0; i < params.length; i++) {
-                const parameter = params[i]
-                if (!isEditable(parameter)) {
-                    continue
-                }
-                if (!!parameter.fit === targetFit) {
-                    continue
-                }
-                backend.analysisSetCurrentParameterIndex(i)
-                backend.analysisSetCurrentParameterFit(targetFit)
-                hasChanges = true
-            }
-        } finally {
-            const paramsLength = params.length
-            if (paramsLength) {
-                const targetIndex = originalIndex >= 0 && originalIndex < paramsLength ? originalIndex : Math.min(Math.max(originalIndex, 0), paramsLength - 1)
-                backend.analysisSetCurrentParameterIndex(targetIndex)
-            }
-            fittables.bulkUpdatingSelection = false
-        }
-        if (hasChanges) {
-            updateSliderLimits()
-            updateSliderValue()
-        }
-    }
 }
-

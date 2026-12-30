@@ -9,12 +9,16 @@ from easyreflectometry_app.Backends.Py.logic.experiment_selection import MAX_DRA
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 from easyreflectometry_app.Backends.Py.logic.fitting import Fitting
 from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
+from tests.unit.factories import make_parameter
 from tests.unit.factories import make_project
 
 
 class StubParametersLogic:
     def __init__(self, _project_lib):
         pass
+
+    def set_group_by(self, _value):
+        return False
 
     @property
     def parameters(self):
@@ -824,3 +828,158 @@ def test_actions_on_several_experiments_announce_once(monkeypatch, qcore_applica
     assert analysis.experimentsAvailable == ['E1', 'E3']
     assert analysis.selectedExperimentIndices == [1]  # E3, which was selected, is row 1 now
     assert emitted.count('experimentsChanged') == 1
+def _table_row(name, category, fit=False):
+    return {
+        'name': name,
+        'display_name': name,
+        'unique_name': name,
+        'alias': name,
+        'category': category,
+        'fit': fit,
+        'experiment': category == 'experiment',
+        'object': make_parameter(display_name=name, unique_name=name, free=fit),
+    }
+
+
+def _make_analysis_with_table(monkeypatch):
+    """An `Analysis` with the real table logic over four rows, and the log of its two signals."""
+    monkeypatch.setattr(analysis_module, 'CalculatorsLogic', StubCalculatorsLogic)
+    monkeypatch.setattr(analysis_module, 'ExperimentLogic', StubExperimentLogic)
+    monkeypatch.setattr(analysis_module, 'MinimizersLogic', StubMinimizersLogic)
+    analysis = analysis_module.Analysis(make_project())
+    rows = [
+        _table_row('scale', 'experiment', fit=True),
+        _table_row('sld', 'material'),
+        _table_row('thickness', 'layer', fit=True),
+        _table_row('roughness', 'layer'),
+    ]
+    analysis._parameters_logic.all_parameters = lambda: rows
+    emitted = []
+    analysis.parametersChanged.connect(lambda: emitted.append('parameters'))
+    analysis.parametersIndexChanged.connect(lambda: emitted.append('index'))
+    return analysis, emitted
+
+
+def _current_name(analysis):
+    return analysis.enabledParameters[analysis.currentParameterIndex]['name']
+
+
+def test_select_all_refreshes_once_and_a_repeat_not_at_all(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    analysis.toggleParameterSection('type:layer')
+    objects = [row['object'] for row in analysis.enabledParameters]
+    emitted.clear()
+
+    for value in (False, True):
+        # The stub rows keep the 'fit' they were made with; real ones are rebuilt
+        for row in analysis.enabledParameters:
+            row['fit'] = row['object'].free
+        analysis.setAllParametersFit(value)
+        assert [parameter.free for parameter in objects] == [value] * 4
+        assert emitted == ['parameters']
+        emitted.clear()
+
+    for row in analysis.enabledParameters:
+        row['fit'] = row['object'].free
+    analysis.setAllParametersFit(True)
+    assert emitted == []
+
+
+def test_toggle_section_and_group_by_emit_signals(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    assert analysis.parameterGroupBy == 'type'
+    assert [row['name'] for row in analysis.enabledParameters] == ['thickness', 'roughness', 'sld', 'scale']
+
+    # The section of the current row: it moves to the first visible one
+    analysis.toggleParameterSection('type:layer')
+    assert emitted == ['parameters', 'index']  # QML gets the list before an index into it
+    assert _current_name(analysis) == 'sld'
+    assert [row['rowType'] for row in analysis.parameterTableRows] == [
+        'section',
+        'section',
+        'parameter',
+        'section',
+        'parameter',
+    ]
+    emitted.clear()
+    analysis.toggleParameterSection('type:layer')
+    assert emitted == ['parameters']
+    assert len(analysis.parameterTableRows) == 7
+
+    # The same parameter, at its new position: the list goes out before the index
+    for group_by in ('none', 'type'):
+        analysis.setCurrentParameterIndex([row['name'] for row in analysis.enabledParameters].index('scale'))
+        emitted.clear()
+        analysis.setParameterGroupBy(group_by)
+        assert emitted == ['parameters', 'index']
+        assert _current_name(analysis) == 'scale'
+        assert analysis.parameterGroupBy == group_by
+
+    emitted.clear()
+    analysis.setParameterGroupBy('type')
+    assert emitted == []
+
+
+def test_group_by_leaves_a_collapsed_section(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    analysis.toggleParameterSection('type:experiment')
+    analysis.setParameterGroupBy('none')
+    analysis.setCurrentParameterIndex(0)
+    assert _current_name(analysis) == 'scale'
+    emitted.clear()
+
+    analysis.setParameterGroupBy('type')
+
+    assert _current_name(analysis) == 'thickness'
+    assert emitted == ['parameters']  # still index 0
+
+
+def test_filter_changes_report_the_reset_index_after_the_list(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    changes = (
+        lambda: analysis.setVariabilityFilterCriteria('all'),
+        lambda: analysis.setNameFilterCriteria('s'),
+        lambda: analysis.showFreeParameters(),
+    )
+    for change in changes:
+        analysis.setCurrentParameterIndex(2)
+        emitted.clear()
+        change()
+        assert analysis.currentParameterIndex == 0
+        assert emitted == ['parameters', 'index']
+
+
+def test_show_free_parameters_expands_sections(monkeypatch, qcore_application):
+    analysis, _ = _make_analysis_with_table(monkeypatch)
+    analysis.toggleParameterSection('type:layer')
+    analysis.toggleParameterSection('type:experiment')
+
+    analysis.showFreeParameters()
+
+    assert [row.get('title', row.get('parameterIndex')) for row in analysis.parameterTableRows] == [
+        'Layers',
+        0,
+        'Experiment',
+        1,
+    ]
+
+
+def test_set_current_parameter_index_skips_hidden_rows(monkeypatch, qcore_application):
+    analysis, emitted = _make_analysis_with_table(monkeypatch)
+    analysis.setCurrentParameterIndex(3)
+    analysis.toggleParameterSection('type:layer')
+    emitted.clear()
+
+    analysis.setCurrentParameterIndex(0)
+    assert analysis.currentParameterIndex == 2
+    assert emitted == ['index']
+    emitted.clear()
+    analysis.setCurrentParameterIndex(1)
+    assert analysis.currentParameterIndex == 2
+    assert emitted == []
+
+    analysis.toggleParameterSection('type:material')
+    analysis.toggleParameterSection('type:experiment')
+    assert analysis.currentParameterIndex == -1
+    analysis.setCurrentParameterIndex(0)
+    assert analysis.currentParameterIndex == -1

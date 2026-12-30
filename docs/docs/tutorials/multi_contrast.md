@@ -111,7 +111,8 @@ multi-contrast fit looks wrong.
 On the `Analysis` page, a shared parameter is one row, however many models use it, marked
 **⇄**. Background and the subphase are listed once per model. The Name column has no room
 for the model name, so these rows read alike, for example `Subphase roughness` for each
-model. The row's tooltip gives the full name, such as `Film in H2O Subphase roughness`.
+model. The row's tooltip gives the full name, such as `Film in H2O Subphase roughness`, and
+**Group by model**, above the table, lists each model's rows in a section of their own.
 The H2O and CMSi scales follow the D2O scale, so their rows only appear when the filter
 above the table is set to **All parameters**.
 

@@ -25,6 +25,8 @@ QtObject {
     // Analysis chart: each further shown experiment is drawn this many decades lower
     property bool staggerAnalysis: false
     property double analysisStaggerDecades: 1.0
+    // Analysis parameter table: lower rows, so that more of them fit
+    property bool compactParameterTable: false
 
     // Sample page plot control settings
     property bool reverseSldZAxis: false

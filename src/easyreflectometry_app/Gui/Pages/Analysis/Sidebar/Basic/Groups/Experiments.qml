@@ -10,7 +10,7 @@ import Gui.Globals as Globals
 EaElements.GroupBox {
     title: selectedCount <= 1 ? qsTr("Data Explorer") : qsTr("Data Explorer (%1 selected)").arg(selectedCount)
     visible: true
-    collapsed: false
+    collapsed: true
 
     readonly property int selectedCount: Globals.BackendWrapper.analysisSelectedExperimentIndices.length
 

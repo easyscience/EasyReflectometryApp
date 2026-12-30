@@ -627,6 +627,8 @@ QtObject {
     readonly property int analysisExperimentParametersCount: activeBackend.analysis.experimentParametersCount
     readonly property string analysisNameFilterCriteria: activeBackend.analysis.nameFilterCriteria
     readonly property string analysisVariabilityFilterCriteria: activeBackend.analysis.variabilityFilterCriteria
+    readonly property var analysisParameterTableRows: activeBackend.analysis.parameterTableRows
+    readonly property string analysisParameterGroupBy: activeBackend.analysis.parameterGroupBy
 
     function analysisSetCurrentParameterValue(value) { activeBackend.analysis.setCurrentParameterValue(value) }
     function analysisSetCurrentParameterMin(value) { activeBackend.analysis.setCurrentParameterMin(value) }
@@ -634,6 +636,9 @@ QtObject {
     function analysisSetCurrentParameterFit(value) { activeBackend.analysis.setCurrentParameterFit(value) }
     function analysisSetNameFilterCriteria(value) { activeBackend.analysis.setNameFilterCriteria(value) }
     function analysisSetVariabilityFilterCriteria(value) { activeBackend.analysis.setVariabilityFilterCriteria(value) }
+    function analysisSetParameterGroupBy(value) { activeBackend.analysis.setParameterGroupBy(value) }
+    function analysisToggleParameterSection(key) { activeBackend.analysis.toggleParameterSection(key) }
+    function analysisSetAllParametersFit(value) { activeBackend.analysis.setAllParametersFit(value) }
 
     ///////////////
     // Interactive tutorials (Gui/Tutorial)

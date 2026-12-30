@@ -1,3 +1,17 @@
+import pytest
+from easyreflectometry import Project
+from easyreflectometry.model import Model
+from easyreflectometry.model import ModelCollection
+from easyreflectometry.sample import Layer
+from easyreflectometry.sample import LayerAreaPerMolecule
+from easyreflectometry.sample import LayerMagnetism
+from easyreflectometry.sample import Material
+from easyreflectometry.sample import MaterialSolvated
+from easyreflectometry.sample import Multilayer
+from easyreflectometry.sample import RepeatingMultilayer
+from easyreflectometry.sample import Sample
+from easyscience import global_object
+
 from easyreflectometry_app.Backends.Py.logic import helpers as helpers_module
 from easyreflectometry_app.Backends.Py.logic import parameters as parameters_module
 from tests.unit.factories import FakeParameter
@@ -610,3 +624,298 @@ def test_parameter_current_selection_edge_cases(monkeypatch):
 
     logic.set_current_index(0)
     assert logic.set_current_parameter_fit(True) is False
+
+
+@pytest.fixture
+def clear_global_map():
+    global_object.registry.clear()
+    yield
+    global_object.registry.clear()
+
+
+def test_row_category_by_owner(clear_global_map):
+    iron = Material(sld=8.0, isld=0.0, name='Fe')
+    solvated = MaterialSolvated(
+        material=Material(sld=1.0, isld=0.0, name='Polymer'),
+        solvent=Material(sld=6.0, isld=0.0, name='D2O'),
+        solvent_fraction=0.2,
+        name='Wet polymer',
+    )
+    magnetic_layer = Layer(material=iron, thickness=80, roughness=2, magnetism=LayerMagnetism(rho_m=4.0), name='Fe layer')
+    sample = Sample(
+        Multilayer([magnetic_layer], name='Magnetic'),
+        RepeatingMultilayer([Layer(material=solvated, thickness=20, roughness=3, name='Wet')], repetitions=3, name='Stack'),
+        Multilayer([LayerAreaPerMolecule(name='Heads')], name='Lipid'),
+    )
+    project = Project()
+    project.calculator = 'refl1d'  # the default engine has no magnetism
+    project.models = ModelCollection(Model(sample=sample, name='M'))
+
+    rows = parameters_module._from_parameters_to_list_of_dicts(project.parameters, project.models)
+
+    model = project.models[0]
+    by_parameter = {id(row['object']): row['category'] for row in rows}
+    assert by_parameter[id(model.scale)] == by_parameter[id(model.background)] == 'experiment'
+    assert by_parameter[id(model.guide_field_angle)] == by_parameter[id(model.applied_field)] == 'experiment'
+    assert by_parameter[id(model.total_thickness)] == 'layer'
+    categories = {}
+    for row in rows:
+        categories.setdefault(row['object'].display_name, set()).add(row['category'])
+    expected = {
+        'scale': 'experiment',
+        'background': 'experiment',
+        'resolution': 'experiment',
+        'guide_field_angle': 'experiment',
+        'applied_field': 'experiment',
+        'sld': 'material',
+        'isld': 'material',
+        'solvent_fraction': 'material',
+        'thickness': 'layer',
+        'roughness': 'layer',
+        'rho_m': 'layer',
+        'theta_m': 'layer',
+        'area_per_molecule': 'layer',
+        'repetitions': 'layer',
+        'total_thickness': 'layer',
+    }
+    assert categories == {name: {category} for name, category in expected.items()}
+    assert {(row['modelIndex'], row['modelKey'], row['modelName']) for row in rows} == {(0, model.unique_name, 'M')}
+
+
+def _grouped_row(name, category, model_index=0, shared=False, fit=False, independent=True):
+    row = _filter_row(name, name, '', name, name, fit, experiment=category == 'experiment', independent=independent)
+    row['object'] = make_parameter(display_name=name, unique_name=name, value=1.0, free=fit)
+    row.update(
+        category=category,
+        modelIndex=model_index,
+        modelKey=f'model_{model_index}',
+        modelName=f'M{model_index + 1}',
+        sharedBy=['M1', 'M2'] if shared else [],
+    )
+    return row
+
+
+def _grouped_logic(monkeypatch):
+    """`Parameters` over the interleaved rows of two models."""
+    logic = parameters_module.Parameters(make_project())
+    rows = [
+        _grouped_row('scale1', 'experiment', fit=True),
+        _grouped_row('sld', 'material', shared=True, fit=True),
+        _grouped_row('film', 'layer', shared=True),
+        _grouped_row('sub1', 'layer', fit=True),
+        _grouped_row('scale2', 'experiment', model_index=1),
+        _grouped_row('water2', 'material', model_index=1),
+        _grouped_row('sub2', 'layer', model_index=1),
+    ]
+    monkeypatch.setattr(logic, 'all_parameters', lambda: rows)
+    return logic
+
+
+FLAT = ['scale1', 'sld', 'film', 'sub1', 'scale2', 'water2', 'sub2']
+BY_TYPE = ['film', 'sub1', 'sub2', 'sld', 'water2', 'scale1', 'scale2']
+
+
+def _names(logic):
+    return [row['name'] for row in logic.parameters]
+
+
+def _table(logic):
+    """The display rows, a header as (title, count, freeCount, collapsed), a parameter by name."""
+    parameters = logic.parameters
+    return [
+        (row['title'], row['count'], row['freeCount'], row['collapsed'])
+        if row['rowType'] == 'section'
+        else parameters[row['parameterIndex']]['name']
+        for row in logic.table_rows(parameters)
+    ]
+
+
+def test_group_by_type_orders_layers_materials_experiment(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    assert logic.group_by == 'none'
+    assert _names(logic) == FLAT
+
+    assert logic.set_group_by('type') is True
+    assert _names(logic) == BY_TYPE
+
+
+def test_group_by_model_puts_shared_rows_first_and_omits_shared_for_one_model(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('model')
+    assert _table(logic) == [
+        ('Shared', 2, 1, False),
+        'sld',
+        'film',
+        ('M1', 2, 2, False),
+        'scale1',
+        'sub1',
+        ('M2', 3, 0, False),
+        'scale2',
+        'water2',
+        'sub2',
+    ]
+
+    monkeypatch.setattr(logic, 'all_parameters', lambda: [_grouped_row('scale', 'experiment'), _grouped_row('film', 'layer')])
+    assert _table(logic) == [('M1', 2, 0, False), 'scale', 'film']
+
+
+def test_group_by_none_keeps_flat_order_and_has_no_sections(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.toggle_section('type:layer')
+    logic.set_group_by('none')
+    assert _names(logic) == _table(logic) == FLAT
+
+
+def test_grouping_does_not_change_all_parameters_or_aliases(clear_global_map):
+    project = Project()
+    project.default_model()
+    logic = parameters_module.Parameters(project)
+    before = [(row['unique_name'], row['alias']) for row in logic.all_parameters()]
+    assert before
+    for group_by in ('type', 'model', 'none'):
+        logic.set_group_by(group_by)
+        assert [(row['unique_name'], row['alias']) for row in logic.all_parameters()] == before
+
+
+def test_table_rows_counts_and_skips_filtered_out_sections(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    assert _table(logic) == [
+        ('Layers', 3, 1, False),
+        'film',
+        'sub1',
+        'sub2',
+        ('Materials', 2, 1, False),
+        'sld',
+        'water2',
+        ('Experiment', 2, 1, False),
+        'scale1',
+        'scale2',
+    ]
+    logic.set_name_filter_criteria('sub')
+    assert _table(logic) == [('Layers', 2, 1, False), 'sub1', 'sub2']
+    logic.set_name_filter_criteria('nothing')
+    assert _table(logic) == []
+
+
+def test_section_free_count_leaves_out_constrained_rows(monkeypatch):
+    # The core leaves a constrained parameter `free`, though it is not fitted
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.set_variability_filter_criteria('all')
+    rows = logic.parameters
+    tied = next(row for row in rows if row['fit'] and row['category'] == 'layer')
+    tied['independent'] = False
+    assert logic.table_rows(rows)[0]['freeCount'] == 0
+
+
+def test_set_all_fit_does_not_tick_back_an_exclusive_partner():
+    first = make_parameter(display_name='first', unique_name='first', free=True)
+    second = make_parameter(display_name='second', unique_name='second', free=False)
+    rows = [
+        {'object': second, 'fit': False, 'exclusive_with': first},
+        {'object': first, 'fit': True, 'exclusive_with': second},
+    ]
+    logic = parameters_module.Parameters(make_project())
+    assert logic.set_all_fit(rows, True) is True
+    assert (first.free, second.free) == (False, True)
+
+
+def test_toggle_section_hides_and_restores_rows(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    expanded = _table(logic)
+
+    logic.toggle_section('type:layer')
+    assert _table(logic) == [('Layers', 3, 1, True)] + expanded[4:]
+    assert _names(logic) == BY_TYPE
+
+    logic.toggle_section('type:layer')
+    assert _table(logic) == expanded
+
+
+def test_collapsed_sections_survive_filter_and_grouping_changes(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.toggle_section('type:layer')
+    logic.set_name_filter_criteria('sub')
+    assert _table(logic) == [('Layers', 2, 1, True)]
+    logic.set_name_filter_criteria('')
+
+    logic.set_group_by('model')
+    assert not any(row[3] for row in _table(logic) if isinstance(row, tuple))
+    logic.toggle_section('model:model_1')
+    assert _table(logic)[-1] == ('M2', 3, 0, True)
+
+    logic.set_group_by('type')
+    assert _table(logic)[:2] == [('Layers', 3, 1, True), ('Materials', 2, 1, False)]
+
+    logic.expand_all_sections()
+
+
+def test_set_group_by_normalises_and_reports_change(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    assert logic.set_group_by(' Model ') is True
+    assert logic.group_by == 'model'
+    assert logic.set_group_by('model') is False
+    assert logic.set_group_by('colour') is True
+    assert logic.group_by == 'none'
+    assert logic.set_group_by(None) is False
+
+    logic.set_current_index(FLAT.index('sub2'))
+    logic.set_group_by('type')
+    assert logic.current_index() == BY_TYPE.index('sub2')
+    logic.set_group_by('none')
+    assert logic.current_index() == FLAT.index('sub2')
+    logic.set_current_index(-1)
+    logic.set_group_by('type')
+    assert logic.current_index() == 0
+
+
+def test_current_index_leaves_a_collapsed_section(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.set_current_index(BY_TYPE.index('sub1'))
+    assert logic.normalise_current_index(logic.parameters) is False
+
+    logic.toggle_section('type:layer')
+    assert logic.normalise_current_index(logic.parameters) is True
+    assert logic.current_index() == BY_TYPE.index('sld')
+
+    logic.toggle_section('type:material')
+    logic.toggle_section('type:experiment')
+    assert logic.normalise_current_index(logic.parameters) is True
+    assert logic.current_index() == -1
+    assert logic.set_current_parameter_value('2') is False
+    assert logic.set_current_parameter_min('0.5') is False
+    assert logic.set_current_parameter_max('3') is False
+    assert logic.set_current_parameter_fit(True) is False
+    assert logic.set_current_parameter_fit(False) is False
+
+    logic.toggle_section('type:experiment')
+    assert logic.normalise_current_index(logic.parameters) is True
+    assert logic.current_index() == BY_TYPE.index('scale1')
+
+    # Past the end, with that row visible; an empty list
+    logic.set_current_index(50)
+    assert logic.normalise_current_index(logic.parameters) is True
+    assert logic.current_index() == len(BY_TYPE) - 1
+    assert logic.normalise_current_index([]) is True
+    assert logic.current_index() == 0
+
+    # Without grouping nothing is collapsed
+    logic.set_group_by('none')
+    logic.set_current_index(FLAT.index('film'))
+    assert logic.normalise_current_index(logic.parameters) is False
+
+
+def test_alias_setters_reach_rows_in_collapsed_sections(monkeypatch):
+    logic = _grouped_logic(monkeypatch)
+    logic.set_group_by('type')
+    logic.toggle_section('type:layer')
+    film = next(row['object'] for row in logic.all_parameters() if row['name'] == 'film')
+
+    assert logic.set_parameter_value('film', '2.5') is True
+    assert logic.set_parameter_fit('film', True) is True
+    assert (film.value, film.free) == (2.5, True)
