@@ -147,12 +147,14 @@ class Analysis(QObject):
         super().__init__(parent)
         self._project_lib = project_lib
         self._parameters_logic = ParametersLogic(project_lib)
+        self._parameters_logic.set_group_by('type')
         self._fitting_logic = FittingLogic(project_lib)
         self._calculators_logic = CalculatorsLogic(project_lib)
         self._experiments_logic = ExperimentLogic(project_lib)
         self._minimizers_logic = MinimizersLogic(project_lib)
         self._bayesian_logic = BayesianLogic()
         self._cached_enabled_parameters = None
+        self._cached_table_rows = None
         # Thread management for background fitting
         self._fitter_thread = None
         self._fit_preview_interval_s = DEFAULT_PREVIEW_INTERVAL_S
@@ -1486,9 +1488,11 @@ class Analysis(QObject):
     @Slot()
     def showFreeParameters(self) -> None:
         """Show only the free parameters, e.g. to correct the bounds a fit was refused for."""
+        index_before = self._parameters_logic.current_index()
         self._parameters_logic.set_name_filter_criteria('')
         self._parameters_logic.set_variability_filter_criteria('free')
-        self._clearCacheAndEmitParametersChanged()
+        self._parameters_logic.expand_all_sections()
+        self._refreshTable(index_before)
 
     @Slot()
     def onProjectLoaded(self) -> None:
@@ -1506,6 +1510,31 @@ class Analysis(QObject):
         self._cached_enabled_parameters = self._parameters_logic.parameters
         return self._cached_enabled_parameters
 
+    @Property('QVariantList', notify=parametersChanged)
+    def parameterTableRows(self) -> list[dict]:
+        """The table's rows: section headers, and parameters as indices into `enabledParameters`."""
+        if self._cached_table_rows is None:
+            self._cached_table_rows = self._parameters_logic.table_rows(self.enabledParameters)
+        return self._cached_table_rows
+
+    @Property(str, notify=parametersChanged)
+    def parameterGroupBy(self) -> str:
+        """How the table's rows are put in sections: 'type', 'model' or 'none'."""
+        return self._parameters_logic.group_by
+
+    @Slot(str)
+    def setParameterGroupBy(self, new_value: str) -> None:
+        """Put the table's rows in sections by 'type' or 'model', or in none ('none')."""
+        index_before = self._parameters_logic.current_index()
+        if self._parameters_logic.set_group_by(new_value):
+            self._refreshTable(index_before)
+
+    @Slot(str)
+    def toggleParameterSection(self, key: str) -> None:
+        """Collapse or expand the table section with this key."""
+        self._parameters_logic.toggle_section(key)
+        self._clearCacheAndEmitParametersChanged()
+
     @Property(str, notify=parametersChanged)
     def nameFilterCriteria(self) -> str:
         return self._parameters_logic.name_filter_criteria
@@ -1516,13 +1545,15 @@ class Analysis(QObject):
 
     @Slot(str)
     def setNameFilterCriteria(self, new_value: str) -> None:
+        index_before = self._parameters_logic.current_index()
         if self._parameters_logic.set_name_filter_criteria(new_value):
-            self._clearCacheAndEmitParametersChanged()
+            self._refreshTable(index_before)
 
     @Slot(str)
     def setVariabilityFilterCriteria(self, new_value: str) -> None:
+        index_before = self._parameters_logic.current_index()
         if self._parameters_logic.set_variability_filter_criteria(new_value):
-            self._clearCacheAndEmitParametersChanged()
+            self._refreshTable(index_before)
 
     @Property(int, notify=parametersIndexChanged)
     def currentParameterIndex(self) -> int:
@@ -1530,7 +1561,11 @@ class Analysis(QObject):
 
     @Slot(int)
     def setCurrentParameterIndex(self, new_value: int) -> None:
-        if self._parameters_logic.set_current_index(new_value):
+        index_before = self._parameters_logic.current_index()
+        self._parameters_logic.set_current_index(new_value)
+        # A row in a collapsed section cannot be made current
+        self._parameters_logic.normalise_current_index(self.enabledParameters)
+        if self._parameters_logic.current_index() != index_before:
             self.parametersIndexChanged.emit()
 
     @Property(int, notify=parametersChanged)
@@ -1584,6 +1619,12 @@ class Analysis(QObject):
         if self._parameters_logic.set_parameter_fit(alias, new_value):
             self._clearCacheAndEmitParametersChanged()
 
+    @Slot(bool)
+    def setAllParametersFit(self, new_value: bool) -> None:
+        """Tick or untick Fit for every row the filters keep, also in collapsed sections."""
+        if self._parameters_logic.set_all_fit(self.enabledParameters, new_value):
+            self._clearCacheAndEmitParametersChanged()
+
     @Slot(float)
     def setCurrentParameterMin(self, new_value: float) -> None:
         if self._parameters_logic.set_current_parameter_min(new_value):
@@ -1600,16 +1641,19 @@ class Analysis(QObject):
             self._clearCacheAndEmitParametersChanged()
 
     def _clearCacheAndEmitParametersChanged(self):
+        self._refreshTable(self._parameters_logic.current_index())
+
+    def _refreshTable(self, index_before: int) -> None:
+        """Refresh the table; `index_before` is the index QML has (a filter change moves it first).
+
+        QML gets the new list before the new index, which counts its rows.
+        """
         self._cached_enabled_parameters = None
-        parameters_length = len(self.enabledParameters)
-        current_index = self._parameters_logic.current_index()
-        if parameters_length == 0 and current_index != 0:
-            self._parameters_logic.set_current_index(0)
-            self.parametersIndexChanged.emit()
-        elif parameters_length > 0 and current_index >= parameters_length:
-            self._parameters_logic.set_current_index(parameters_length - 1)
-            self.parametersIndexChanged.emit()
+        self._cached_table_rows = None
+        self._parameters_logic.normalise_current_index(self.enabledParameters)
         self.parametersChanged.emit()
+        if self._parameters_logic.current_index() != index_before:
+            self.parametersIndexChanged.emit()
 
     # ------------------------------------------------------------------
     # Bayesian plot saving

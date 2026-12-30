@@ -26,6 +26,9 @@ class StubParametersLogic:
     def __init__(self, _project_lib):
         self._all_params = []
 
+    def set_group_by(self, _value):
+        return False
+
     def all_parameters(self):
         return self._all_params
 

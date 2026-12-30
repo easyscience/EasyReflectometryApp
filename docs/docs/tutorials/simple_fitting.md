@@ -37,7 +37,7 @@ The sidebar has two tabs, `Basic controls` and `Extra controls`. Below both tabs
 ![The Basic controls of the Analysis page with the polymer film example](./_images/anal_bsc.png)
 
 ### Data Explorer
-The **Data Explorer** lists the experiments. Each row shows the experiment's name (click
+The **Data Explorer** starts folded; click its title to unfold it. It lists the experiments. Each row shows the experiment's name (click
 it to rename the experiment), the model it is fitted with, that model's colour, and a
 **Fit** box that includes the experiment in the next fit. Click a row to select an
 experiment. With several experiments, Ctrl+Click selects more than one; see
@@ -49,6 +49,11 @@ The table below lists the parameters of the models and experiments. For each it 
 **Max** limits, and a **Fit** box that makes the parameter free in the next fit.
 **Select All**, under the last row, ticks or unticks **Fit** for every parameter in the
 table. **Error** reads `n/a` until a fit has given the parameter an uncertainty.
+
+The rows are in three sections, `Layers`, `Materials` and `Experiment`. A section's header
+gives the number of parameters in it that the filters keep and, when some of them are ticked
+for fitting, how many: `Layers (10, 3 free)`. Click the header to fold the section, and
+again to unfold it. **Select All** also covers the parameters in folded sections.
 
 - Click a row to select its parameter. The slider below the table then covers ±10 % of the
   current value, inside the limits, and sets the value when you release it. The two fields
@@ -79,6 +84,16 @@ The field and the two drop-downs above the table choose which parameters it list
 
 A parameter that a constraint takes over disappears from the default view; switch to
 **All parameters** to see its value.
+
+The drop-down below the filters chooses the table's sections:
+
+- **Group by type** (the default): `Layers`, `Materials` and `Experiment`. In a magnetic
+  model, `Experiment` also has the guide field angle and the applied field.
+- **Group by model**: `Shared`, for the parameters that several models use, then one section
+  per model.
+- **No grouping**: one list without sections.
+
+**Compact rows**, next to it, makes the rows lower, so that about 11 fit instead of 8.
 
 ### Limits
 The app gives a new parameter default limits: -1 to 10 for an SLD (in

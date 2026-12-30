@@ -13,7 +13,7 @@ EaElements.GroupBox {
            qsTr("Data Explorer") :
            qsTr("Data Explorer (%1 selected)").arg(selectedExperimentIndices.length)
     visible: true
-    collapsed: false
+    collapsed: true
 
     // The backend's selection, shared with the Experiment page; all experiments by default
     readonly property var selectedExperimentIndices: Globals.BackendWrapper.analysisSelectedExperimentIndices
