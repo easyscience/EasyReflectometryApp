@@ -1,5 +1,8 @@
 # Unreleased
 
+- `Bumps_newton` now converges from starts near the best fit. Before, it
+  stopped after a step or two (reflectometry-lib#425).
+- `LMFit_cobyla` has a `rhobeg` field, its initial step, under the minimizer.
 - The **Data Explorer** on the `Analysis` page starts folded. Click its title
   to unfold it.
 - **Add contrast** ties the new contrast's scale to the reference's by

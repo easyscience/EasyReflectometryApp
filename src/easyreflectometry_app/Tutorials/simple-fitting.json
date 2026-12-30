@@ -169,7 +169,7 @@
     {
       "id": "minimizer",
       "title": "Fit with another minimiser",
-      "body": "Open **Extra controls**, pick `LMFit_leastsq` as the **Minimizer**, and press\n**Start fitting**. It finds the film thickness again, about 259 Å. Not every minimiser does:\n`Bumps_newton` stays at 230 Å. Start much further away, at 200 Å, and even `LMFit_leastsq`\ncan end in another minimum of χ², with fringes that do not match the data.",
+      "body": "Open **Extra controls**, pick `LMFit_leastsq` as the **Minimizer**, and press\n**Start fitting**. It finds the film thickness again, about 259 Å. Start\nmuch further away, at 200 Å, and even `LMFit_leastsq` can end in another minimum of χ²,\nwith fringes that do not match the data.",
       "page": "analysis",
       "sidebarTab": "advanced",
       "target": "analysis.minimizer",
