@@ -94,7 +94,7 @@ def test_run_injects_progress_callback_for_fit_method(qcore_application):
     assert kwargs['weights'] == [1.0]
 
 
-@pytest.mark.parametrize('method_name', ['fit', 'mcmc_sample'], ids=['bumps-fit', 'dream-sampling'])
+@pytest.mark.parametrize('method_name', ['fit', 'mcmc_sample', 'mcmc_extend'])
 def test_run_passes_abort_test_to_bumps_and_dream(qcore_application, method_name):
     fitter = make_worker_fitter(method_result='ok')
     fitter.minimizer = SimpleNamespace(package='bumps')
@@ -109,6 +109,24 @@ def test_run_passes_abort_test_to_bumps_and_dream(qcore_application, method_name
     assert abort_test() is True
     # BUMPS stops through abort_test only; the callback keeps relaying progress.
     worker._progress_callback({'iteration': 1})
+
+
+@pytest.mark.parametrize('method_name, kept', [('mcmc_extend', True), ('mcmc_sample', False)])
+def test_a_stopped_extension_returns_its_result(qcore_application, method_name, kept):
+    """The draws made until the stop continue a good chain; a fresh run that is stopped has none worth keeping."""
+    def run(progress_callback, abort_test):
+        worker.stop()
+        assert abort_test()
+        return 'draws'
+
+    worker = FitterWorker(SimpleNamespace(**{method_name: run}), method_name)
+    finished, failed = [], []
+    worker.finished.connect(finished.append)
+    worker.failed.connect(failed.append)
+
+    worker.run()
+
+    assert (finished, failed) == (([['draws']], []) if kept else ([], [FitterWorker.CANCELLED_MESSAGE]))
 
 
 @pytest.mark.parametrize('package', ['lmfit', 'dfo'])

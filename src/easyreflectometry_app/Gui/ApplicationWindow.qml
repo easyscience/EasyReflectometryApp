@@ -70,7 +70,8 @@ EaComponents.ApplicationWindow {
         },
 
         EaElements.ToolButton {
-            enabled: Globals.References.resetActive
+            // A reset deletes the models a running fit writes to.
+            enabled: Globals.References.resetActive && !Globals.BackendWrapper.analysisFittingRunning
             fontIcon: "undo"
             ToolTip.text: qsTr("Reset to initial state without project, models and data")
             onClicked: resetStateDialog.open()

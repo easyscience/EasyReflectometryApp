@@ -7,7 +7,6 @@ These tests pin that the application shows and samples the same curve the
 fit compares a dataset to, not the model's curve.
 """
 
-from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -121,34 +120,6 @@ class TestReportCurve:
         logic.make_plot(10.0, 8.0)
 
         assert seen == [project.experiments[0].resolution_function, project.experiments[1].resolution_function]
-
-
-class TestPosteriorBand:
-    def test_band_is_smeared_with_each_datasets_resolution(self, tmp_path):
-        from easyreflectometry_app.Backends.Py import analysis as analysis_module
-
-        project = two_datasets_on_one_model(tmp_path)
-        analysis = analysis_module.Analysis.__new__(analysis_module.Analysis)
-        analysis._project_lib = project
-        experiments = [project.experiments[0], project.experiments[1]]
-        analysis._bayesian_logic = type('Bayes', (), {'posterior': {'draws': np.zeros((4, 1)), 'param_names': ['p']}})()
-        seen = []
-
-        def band(draws, names, model, q_values, n_samples=200, resolution_function=None):
-            seen.append(resolution_function)
-            q = np.asarray(q_values)
-            return q, q, q
-
-        with (
-            patch('easyreflectometry.analysis.bayesian.posterior_predictive_reflectivity', band),
-            patch('easyreflectometry.analysis.bayesian.posterior_predictive_sld_profile', side_effect=RuntimeError),
-        ):
-            try:
-                analysis._compute_and_publish_posterior_predictive()
-            except (AttributeError, RuntimeError):
-                pass  # signals are not wired on a bare instance; only the band calls matter
-
-        assert seen == [experiment.resolution_function for experiment in experiments]
 
 
 class TestSampling:

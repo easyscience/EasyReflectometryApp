@@ -14,6 +14,7 @@ import Gui.Globals as Globals
 // happens) and on the Sample page (where magnetism is edited, which only some
 // engines can model). One backend property, so the two cannot disagree.
 Column {
+    enabled: !Globals.BackendWrapper.analysisFittingRunning
     spacing: EaStyle.Sizes.fontPixelSize * 0.5
 
     EaElements.ComboBox {

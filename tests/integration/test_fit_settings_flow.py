@@ -163,3 +163,30 @@ def test_switching_to_a_minimizer_the_settings_do_not_suit_warns_at_once(tmp_pat
     analysis.setMinimizerTolerance(0.01)
     analysis.setMinimizerCurrentIndex(_index(analysis._minimizers_logic, 'Bumps_simplex'))
     assert len(refused) == 1
+
+
+def test_bayesian_settings_reach_the_run_and_survive_a_reload(tmp_path, qcore_application):
+    project = _project_with_experiment(tmp_path)
+    project.minimizer = MinimizerEnum.Bumps_simplex
+    analysis = Analysis(project)
+    modified, shown = [], []
+    analysis.externalFitSettingsChanged.connect(lambda: modified.append(True))
+
+    analysis.setBayesianSamples(1234)
+    analysis.setBayesianSeed('77')
+    analysis.setBayesianCredibleLevel(68)
+    assert len(modified) == 3
+
+    fitter = Fitting(project).prepare_threaded_sample(Minimizers(project))
+    assert (fitter.settings.sampling.samples, fitter.settings.sampling.seed) == (1234, 77)
+
+    content = project.as_dict()
+    global_object.registry.clear()
+    restored = RealProject()
+    reloaded = Analysis(restored)
+    reloaded.minimizerChanged.connect(lambda: shown.append(True))
+    global_object.registry.clear()
+    restored.from_dict(content)
+    reloaded.onProjectLoaded()
+    assert (reloaded.bayesianSamples, reloaded.bayesianSeed, reloaded.bayesianCredibleLevel) == (1234, 77, 68)
+    assert shown  # the controls read them again

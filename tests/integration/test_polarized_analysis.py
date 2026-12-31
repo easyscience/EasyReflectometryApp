@@ -7,15 +7,20 @@ own cross-section, which a stub cannot demonstrate.
 
 import numpy as np
 import pytest
+from easyreflectometry import Minimizers
 from easyreflectometry import Project as RealProject
+from easyreflectometry.fit_settings import SamplingSettings
 from easyreflectometry.sample import LayerMagnetism
+from easyscience import global_object
 
+from easyreflectometry_app.Backends.Py.analysis import Analysis
 from easyreflectometry_app.Backends.Py.logic.experiment_selection import ExperimentSelection
 from easyreflectometry_app.Backends.Py.logic.fitting import Fitting as FittingLogic
 from easyreflectometry_app.Backends.Py.logic.layers import Layers as LayersLogic
 from easyreflectometry_app.Backends.Py.logic.models import Models as ModelsLogic
 from easyreflectometry_app.Backends.Py.logic.parameters import Parameters as ParametersLogic
 from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.workers import FitterWorker
 
 
 def _project(calculator='refl1d'):
@@ -322,13 +327,45 @@ class TestPolarizedFitting:
         assert all(result.success for result in results)
         assert magnetism.rho_m.value == pytest.approx(5.0, abs=0.05)
 
-    def test_bayesian_sampling_still_refuses_polarized_data(self, tmp_path):
-        """Out of scope for now — but the message must say so, not fail obscurely."""
+    def test_sampling_a_polarized_experiment(self, qcore_application, tmp_path, monkeypatch, request):
+        """One band per measured spin channel, each made of that channel's cross-section, and a band on ρM."""
         project = self._polarized_project(tmp_path)
+        for parameter in project.parameters:
+            if parameter.independent:
+                parameter.fixed = True
+        # The signal connections below keep the project alive, and with it its registered names.
+        request.addfinalizer(global_object.registry.clear)
+        rho_m = project.models[0].sample[1].layers[0].magnetism.rho_m
+        rho_m.value = 5.0
+        rho_m.fixed = False
+        rho_m.min, rho_m.max = 1.0, 9.0
+        project.minimizer = Minimizers.Bumps_simplex
+        project.fit_settings.mode = 'sample'
+        project.fit_settings.sampling = SamplingSettings(samples=200, burn=5, seed=1)
+        monkeypatch.setattr(FitterWorker, 'start', FitterWorker.run)
+        analysis = Analysis(project)
+        monkeypatch.setattr(analysis, '_plot_file_path', lambda stem, ext='png': tmp_path / f'{stem}.{ext}')
+        plotting = Plotting1d(project_lib=project, parent=None)
+        analysis.posteriorBandsReady.connect(plotting.set_posterior_bands)
+
+        analysis.fittingStartStop()
+
+        assert analysis.bayesianResultAvailable, analysis.fitErrorMessage
+        assert project.last_sample.inputs == ((0, project.experiments[0].name, 'pp'), (0, project.experiments[0].name, 'mm'))
+        up, down = (plotting.getPosteriorBand(0, channel) for channel in ('pp', 'mm'))
+        assert up['x'] and up['median'] != down['median']
+        assert plotting.getPosteriorBand(0, 'pm') == {}
+        assert plotting.getPosteriorBand(0, '') == up  # the first channel shown, like the data points
+        assert plotting.getPosteriorProfileBand(0, 'sld') and plotting.getPosteriorProfileBand(0, 'rho_m')
+
+    def test_a_channel_without_uncertainties_is_named(self, tmp_path):
+        project = self._polarized_project(tmp_path)
+        experiment = project.experiments[0]
+        experiment['mm'].ye = np.zeros_like(experiment['mm'].ye)
         logic = FittingLogic(project)
 
         assert logic.prepare_threaded_sample(_StubMinimizers()) is None
-        assert 'Bayesian sampling of polarized experiments' in logic.fit_error_message
+        assert f"'{experiment.name} (mm)': every point has zero uncertainty" in logic.fit_error_message
 
 
 class TestAnalysisChartChannels:

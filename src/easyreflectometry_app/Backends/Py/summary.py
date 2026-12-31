@@ -36,6 +36,10 @@ class Summary(QObject):
         super().__init__(parent)
         self._logic = SummaryLogic(project_lib)
 
+    def set_bands_provider(self, provider) -> None:
+        """`provider()` gives the credible bands for the report's reflectivity figure."""
+        self._logic.bands_provider = provider
+
     @Property(bool, notify=createdChanged)
     def created(self):
         return self._logic.created

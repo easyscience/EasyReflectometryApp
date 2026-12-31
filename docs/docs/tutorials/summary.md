@@ -13,7 +13,8 @@ default settings, as in [simple fitting](./simple_fitting.md):
 
 ## The report
 
-The report has four sections.
+The report has four sections, and a fifth, *Bayesian analysis*, after a
+[sampling run](./bayesian.md).
 
 **Project information** gives the title and description of the project and the number of
 loaded experiments.

@@ -27,11 +27,15 @@ replaced by the sampler's settings:
 
 | Setting | Meaning |
 |---|---|
-| **Samples** | Number of draws to record, over all chains together. |
+| **Samples** | Number of draws to run over all chains together, before thinning. |
 | **Burn-in steps** | Generations run and thrown away before recording starts, while the chains settle into the posterior. |
 | **Population** | Chains per sampled parameter. The sampler runs population × parameters chains. |
 | **Thinning** | Record every n-th generation, to reduce autocorrelation. |
 | **Initializer** | Where the chains start: `eps` and `cov` close to the current values, `lhs` and `random` spread over the parameter ranges. |
+| **Seed** | The same seed gives the same draws, as long as the settings and the starting values are the same. Left empty, every run gets a new seed, which **Diagnostics** shows. |
+
+A note under **Population** says how many chains and generations the settings give. The sampler
+needs at least 7 chains. The settings are saved with the project.
 
 The parameters sampled are the ones selected for fitting in the parameter table of the
 `Basic controls`. Each remains between its **Min** and **Max**. **Zero-variance points**
@@ -73,8 +77,14 @@ end: its bar only shows that it is running (see [simple fitting](./simple_fittin
 During the run the button reads **Cancel fitting**, and the parameter table cannot be
 edited. After you cancel, the progress bar dims and the table stays locked until the
 sampler has stopped, so an old run cannot write into the parameters of the next one.
-Nothing from a cancelled run is kept: a dialog titled *Cancelled* says so, and the
-parameters keep their previous values.
+Nothing from a cancelled run is kept: a dialog titled *Cancelled* says so.
+
+Sampling does not change the parameters. They have the same values after a run, finished or
+cancelled, as before it.
+
+While a fit or a run is in progress, everything that would change the models is locked: the
+`Project`, `Sample` and `Experiment` sidebars, the reset button, the calculation engine and
+the model of an experiment. The exports on the `Summary` page are locked too.
 
 ## 4. Read the results {#read-the-results}
 
@@ -83,13 +93,19 @@ parameters. Close it to see the results.
 
 ### On the charts
 
-Two curves are added to the reflectivity chart of the `Analysis` page, each with its own
-legend entry:
+Each experiment that was sampled gets two curves on the reflectivity chart of the
+`Analysis` page, with their own legend entries:
 
 - **Posterior median**: the median calculated curve over the retained draws.
 - **95% credible interval**: the band containing 95 % of the posterior predictive curves.
 
-The SLD chart gets the same pair for the SLD profile.
+With several experiments selected, each band has the colour of its model and moves with its
+data in the staggered view. A [polarised](./polarized_data.md) experiment has one band per
+measured spin channel.
+
+The SLD chart below shows the same pair for the model of each experiment, and for the
+magnetic SLD of a magnetic model while its `ρM` curve is shown. The **Volume fraction** tab
+shades a band around each component. These bands appear on the `Analysis` page only.
 
 ![Posterior median and 95 % credible interval](./_images/anal_bayesian_reflectivity.png)
 
@@ -100,11 +116,11 @@ run has finished, and has five views:
 
 | View | Shows |
 |---|---|
-| **Marginals** | Marginal posterior distribution of each sampled parameter, with its median and 95 % credible interval. |
+| **Marginals** | Marginal posterior distribution of each sampled parameter, with its median and credible interval. |
 | **Corner Plot** | Pairwise parameter correlations together with the marginals. |
-| **Traces** | The chain traces, for checking mixing and burn-in by eye. |
+| **Traces** | One line per chain against the generation number, for checking mixing and burn-in by eye. The discarded start is shaded, and chains left out as outliers have another colour. |
 | **2D Heatmap** | Joint posterior density of any two parameters, chosen with the **X-axis** and **Y-axis** selectors. |
-| **Diagnostics** | Convergence diagnostics, see below. |
+| **Diagnostics** | Convergence diagnostics, and the controls to view the draws differently or to add more, see below. |
 
 ![Marginal posterior distributions](./_images/anal_bayesian_posterior.png)
 
@@ -128,23 +144,56 @@ Each view except **Diagnostics** has a **Save** button that saves the plot to di
 
 ### Diagnostics
 
-The **Diagnostics** view helps you judge whether the run can be trusted:
+The **Diagnostics** view helps you judge whether the run can be trusted.
 
-- **Sampling Configuration**: the settings the run actually used, the number of chains
-  they gave, the retained draws and the number of parameters.
-- **Acceptance Rate** of the sampler.
-- **Gelman-Rubin R̂** for each parameter. It compares the spread within each chain to the
-  spread between chains. Values close to 1 mean the chains have converged on the same
-  distribution. The view shows values below 1.1 in green and the others, where the
-  chains have not converged yet, in orange.
+**Sampling Configuration** lists the settings and the seed the run used, the number of
+chains, what was discarded, the retained draws and the acceptance rate. Remarks on the run
+are listed below them, for example that the chain is too short to judge.
+
+**Convergence** has one row per parameter:
+
+| Column | Meaning |
+|---|---|
+| **R̂** | Compares the spread within each chain to the spread between chains. Values close to 1 mean the chains agree on the same distribution. |
+| **ESS bulk**, **ESS tail** | Effective sample size: how many independent draws the correlated chains are worth, for the median and for the limits of the interval. |
+| **MCSE** | How far the mean may be off because the number of draws is finite. |
+| **τ** | Autocorrelation time: about how many generations lie between two independent draws. |
+| **Geweke z** | Difference between the start and the end of the chains, in standard errors. A large value means the chains were still drifting. |
+| **Status** | Whether these numbers are good enough, by the limits below. |
+
+| Status | When |
+|---|---|
+| `ok` | R̂ is at most 1.01, both ESS are at least 400, and Geweke z is between −2 and 2. |
+| `warn` | Between `ok` and `fail`. The medians are usable; the limits of the intervals may still move. |
+| `fail` | R̂ is above 1.1, or an ESS is below 100. Do not use the result. |
+| `unknown` | Fewer than 50 draws per chain were kept, which is too few to tell. |
 
 ![Diagnostics of the run](./_images/anal_bayesian_diagnostics.png)
 
-With the settings above, every R̂ in this example is below 1.1. If some are above 1.1
-for your data, sample again with more burn-in steps or more samples. For this example,
-shorter runs give much the same medians and intervals (5000 samples and 200 burn-in steps
-are already enough), but only the diagnostics can tell you whether the same is true for
-your data.
+If a parameter is not `ok`, continue the chain (see below), or sample again with more
+burn-in steps. For this example, shorter runs give much the same medians and intervals (5000
+samples and 200 burn-in steps are already enough), but only the diagnostics can tell you
+whether the same is true for your data.
+
+### Use other draws {#use-other-draws}
+
+The sampler leaves out the start of the chains by itself, and chains that got stuck. Under
+**Posterior view** you can choose differently, without sampling again:
+
+- **Discard first stored generations**: how much of the start to leave out. Empty leaves it
+  to the sampler. This counts stored generations, not the generation numbers of the trace
+  plot, which include the burn-in and the thinning.
+- **Extra thinning**: keep every n-th of the remaining generations.
+- **Outlier test**: how stuck chains are recognised; `none` keeps every chain.
+
+**Apply** brings all views, the charts and the report up to date. **Credible level (%)**
+takes effect as soon as you leave the field.
+
+### Continue the chain {#continue-the-chain}
+
+**Continue** adds the given number of samples to the chain, with no new burn-in. Each
+continuation gets a new seed, which is listed with the settings. If you cancel it, the draws
+made until then are kept.
 
 ## When results are discarded
 
@@ -155,15 +204,22 @@ overlays, the posterior tab and the results dialog) when:
 - a classical fit is started,
 - a new sampling run is started.
 
-They are kept when you edit a parameter or switch the minimiser, so the overlays may then
-no longer match the calculated curve. Sample again to update them. The posterior
-is not saved with the project.
+The draws belong to the model that was sampled. When you change it (a layer, a constraint, a
+parameter that was not sampled, the limits or the **Fit** box of a parameter, or the
+calculation engine), the bands disappear from the charts and the report, and **Apply** and
+**Continue** are disabled with the reason shown. Undo the change to get them back, or sample
+again. A new value for a sampled parameter does not matter.
+
+The posterior is not saved with the project.
+
+## In the report
+
+After a run, the [report](./summary.md) has a *Bayesian analysis* section with the settings,
+the seed, and the median, interval and status of each parameter. Its reflectivity figure
+shows the bands.
 
 ## Limitations
 
-- Polarised experiments cannot be sampled yet. You can fit them with a classical
-  minimiser (see [polarised data](./polarized_data.md)), but not run a Bayesian analysis
-  on them.
 - The sampler needs the uncertainty of each point. A plain-text data file must have an
   uncertainty column to be loaded at all. An ORSO file can be loaded without one, but
   sampling it is refused with a message: every point has zero uncertainty, so there is no

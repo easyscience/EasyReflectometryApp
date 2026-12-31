@@ -592,11 +592,19 @@ QtObject {
     function bayesianSavePlot(sourceUrl, destinationUrl) { return activeBackend.analysis.saveBayesianPlot(sourceUrl, destinationUrl) }
     function bayesianPlotSuggestedFileUrl(sourceUrl) { return activeBackend.analysis.bayesianPlotSuggestedFileUrl(sourceUrl) }
 
-    // Phase 2: SLD posterior predictive
-    readonly property var posteriorPredictiveSldZ: activeBackend.plotting.posteriorPredictiveSldZ
-    readonly property var posteriorPredictiveSldMedian: activeBackend.plotting.posteriorPredictiveSldMedian
-    readonly property var posteriorPredictiveSldLower: activeBackend.plotting.posteriorPredictiveSldLower
-    readonly property var posteriorPredictiveSldUpper: activeBackend.plotting.posteriorPredictiveSldUpper
+    readonly property var bayesianSeed: activeBackend.analysis.bayesianSeed
+    function setBayesianSeed(text) { activeBackend.analysis.setBayesianSeed(text) }
+    readonly property string bayesianChainsNote: activeBackend.analysis.bayesianChainsNote
+    readonly property real bayesianCredibleLevel: activeBackend.analysis.bayesianCredibleLevel
+    function setBayesianCredibleLevel(percent) { activeBackend.analysis.setBayesianCredibleLevel(percent) }
+
+    // Other draws of the finished chain, and more of them
+    readonly property var bayesianPosteriorView: activeBackend.analysis.bayesianPosteriorView
+    readonly property var bayesianOutlierTests: activeBackend.analysis.bayesianOutlierTests
+    readonly property string bayesianExtendBlocker: activeBackend.analysis.bayesianExtendBlocker
+    readonly property bool bayesianLastRunStopped: activeBackend.analysis.bayesianLastRunStopped
+    function applyPosteriorView(discard, thin, outliers) { activeBackend.analysis.applyPosteriorView(discard, thin, outliers) }
+    function continueSampling(additional) { activeBackend.analysis.continueSampling(additional) }
 
     // Fit failure signal - forwarded from backend
     signal analysisFitFailed(string message)
@@ -758,11 +766,10 @@ QtObject {
     readonly property bool plottingScaleShown: activeBackend.plotting.scaleShown
     readonly property bool plottingBkgShown: activeBackend.plotting.bkgShown
 
-    // Posterior predictive (Bayesian) overlay data
-    readonly property var posteriorPredictiveQ: activeBackend.plotting.posteriorPredictiveQ
-    readonly property var posteriorPredictiveMedian: activeBackend.plotting.posteriorPredictiveMedian
-    readonly property var posteriorPredictiveLower: activeBackend.plotting.posteriorPredictiveLower
-    readonly property var posteriorPredictiveUpper: activeBackend.plotting.posteriorPredictiveUpper
+    // Credible bands of a Bayesian analysis: {x, median, lower, upper}, or {} without one
+    function plottingGetPosteriorBand(index, channel) { return activeBackend.plotting.getPosteriorBand(index, channel) }
+    function plottingGetPosteriorProfileBand(modelIndex, kind) { return activeBackend.plotting.getPosteriorProfileBand(modelIndex, kind) }
+    function plottingGetPosteriorVolumeFractionBand(modelIndex, key) { return activeBackend.plotting.getPosteriorVolumeFractionBand(modelIndex, key) }
 
     // Plot mode toggle functions
     function plottingTogglePlotRQ4() { activeBackend.plotting.togglePlotRQ4() }
@@ -911,10 +918,8 @@ QtObject {
     signal plotModeChanged()
     // Signal to request QML to reset chart axes (e.g., after model load)
     signal chartAxesResetRequested()
-    // Signal for posterior predictive (Bayesian) overlay data updates
-    signal posteriorPredictiveDataChanged()
-    // Signal for posterior predictive SLD (Bayesian) overlay data updates
-    signal posteriorPredictiveSldDataChanged()
+    // The credible bands (Bayesian) changed, or their place on the chart
+    signal posteriorBandsChanged()
     // Magnetic display state changed: which magnetic curves are drawn (SLD
     // chart), whether the sample chart splits a model into its spin
     // cross-sections, or whether any model is magnetic at all
@@ -936,11 +941,8 @@ QtObject {
         if (activeBackend && activeBackend.plotting && activeBackend.plotting.chartAxesResetRequested) {
             activeBackend.plotting.chartAxesResetRequested.connect(chartAxesResetRequested)
         }
-        if (activeBackend && activeBackend.plotting && activeBackend.plotting.posteriorPredictiveDataChanged) {
-            activeBackend.plotting.posteriorPredictiveDataChanged.connect(posteriorPredictiveDataChanged)
-        }
-        if (activeBackend && activeBackend.plotting && activeBackend.plotting.posteriorPredictiveSldDataChanged) {
-            activeBackend.plotting.posteriorPredictiveSldDataChanged.connect(posteriorPredictiveSldDataChanged)
+        if (activeBackend && activeBackend.plotting && activeBackend.plotting.posteriorBandsChanged) {
+            activeBackend.plotting.posteriorBandsChanged.connect(posteriorBandsChanged)
         }
         if (activeBackend && activeBackend.plotting && activeBackend.plotting.magneticProfileChanged) {
             activeBackend.plotting.magneticProfileChanged.connect(magneticProfileChanged)

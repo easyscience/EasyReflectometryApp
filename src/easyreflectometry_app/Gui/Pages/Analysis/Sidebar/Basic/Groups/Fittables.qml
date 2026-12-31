@@ -572,7 +572,8 @@ EaElements.GroupBox {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: Math.max(tableView.width - fittables.fitColumnWidth, 0)
-                enabled: Globals.BackendWrapper.analysisExperimentsAvailable.length &&
+                enabled: !Globals.BackendWrapper.analysisFittingRunning &&
+                         Globals.BackendWrapper.analysisExperimentsAvailable.length &&
                          Globals.BackendWrapper.analysisEnabledParameters.length
                 checked: allFittablesSelected()
                 onToggled: Globals.BackendWrapper.analysisSetAllParametersFit(checked)
@@ -650,6 +651,7 @@ EaElements.GroupBox {
             // A boxed button like the sidebar's others: EaElements.Button is flat text.
             EaElements.SideBarButton {
                 id: detachButton
+                enabled: !Globals.BackendWrapper.analysisFittingRunning
                 anchors.verticalCenter: parent.verticalCenter
                 width: EaStyle.Sizes.fontPixelSize * 7
                 height: detachModel.height
