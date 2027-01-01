@@ -20,6 +20,7 @@ class FakeSummaryLib:
     def __init__(self, project_lib, software=None):
         self.project_lib = project_lib
         self.software = software
+        self.bands = {}
 
     def compile_html_summary(self, figures=False, interactive=True):
         suffix = ' with figures' if figures else ''
@@ -143,6 +144,49 @@ def test_summary_html_and_save_operations(tmp_path, monkeypatch):
 
     logic.save_as_pdf()
     assert (project.path / 'summary.pdf').read_bytes().startswith(b'%PDF')
+
+
+def test_report_bayesian_section(tmp_path, qcore_application):
+    """The real report, before a run, after it, and once the run is forgotten."""
+    from easyreflectometry import Minimizers
+    from easyreflectometry import Project
+    from easyreflectometry.data import DataSet1D
+    from easyscience import global_object
+
+    global_object.registry.clear()
+    project = Project()
+    project.default_model()
+    project.set_path_project_parent(tmp_path)
+    for parameter in project.parameters:
+        if parameter.independent:
+            parameter.fixed = parameter is not project.models[0].scale
+    q = np.linspace(0.01, 0.2, 20)
+    y = project.model_data_for_model_at_index(0, q_range=q).y
+    project.experiments = {
+        0: DataSet1D(name='data', x=q, y=y, ye=(0.05 * y) ** 2, model=project.models[0], auto_background=False)
+    }
+    project.minimizer = Minimizers.Bumps_simplex
+    logic = summary_module.Summary(project)
+
+    def saved():
+        logic.save_as_html(str(tmp_path / 'report.html'))
+        return (tmp_path / 'report.html').read_text(encoding='utf-8')
+
+    assert 'Bayesian analysis' not in logic.as_html
+    assert 'credible band' not in saved()
+
+    fitter = project.prepare_sample()
+    fitter.mcmc_sample(samples=300, burn=5, seed=1)
+    project.record_sample(fitter)
+    logic.bands_provider = lambda: {(0, None): (q, 0.9 * y, 1.1 * y)}
+    assert 'Bayesian analysis' in logic.as_html
+    assert 'credible band' in saved()
+    logic.save_as_pdf(str(tmp_path / 'report.pdf'))
+    assert (tmp_path / 'report.pdf').read_bytes().startswith(b'%PDF')
+
+    project.clear_last_sample()
+    logic.bands_provider = dict
+    assert 'Bayesian analysis' not in logic.as_html and 'credible band' not in saved()
 
 
 def test_the_report_names_the_app_and_its_version(tmp_path, monkeypatch):

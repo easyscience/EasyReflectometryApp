@@ -126,7 +126,8 @@ class FitterWorker(QThread):
         This method is called automatically when start() is invoked.
         Results are emitted via the finished or failed signals.
         """
-        # TODO: Thread-safety: fitting uses shared model state; consider snapshotting or blocking edits during execution.
+        # This writes the live model. While it runs, the GUI locks every control that would
+        # change or evaluate it (`enabled: !analysisFittingRunning` and `analysisIsFitFinished`).
         # Check if stop was requested before starting
         if self._stop_requested:
             self.failed.emit('Fitting cancelled before start')
@@ -139,9 +140,9 @@ class FitterWorker(QThread):
 
         method = getattr(self._fitter, self._method_name)
         kwargs = dict(self._kwargs)
-        if self._method_name in ('fit', 'mcmc_sample'):
+        if self._method_name in ('fit', 'mcmc_sample', 'mcmc_extend'):
             kwargs.setdefault('progress_callback', self._progress_callback)
-            if self._method_name == 'mcmc_sample' or self._uses_bumps_minimizer():
+            if self._method_name != 'fit' or self._uses_bumps_minimizer():
                 # BUMPS fits and DREAM sampling poll it on every step.
                 kwargs.setdefault('abort_test', lambda: self._stop_requested)
             else:
@@ -156,10 +157,11 @@ class FitterWorker(QThread):
                 return
             result = None
 
-        # A stopped run either returns early (BUMPS fit) or raises (lmfit, DFO, DREAM);
+        # A stopped run either returns early (BUMPS fit, DREAM) or raises (lmfit, DFO);
         # both are a cancellation, not a result or an error. Decided by the stop flag,
-        # not by the message: core wraps the raised exception's text.
-        if self._stop_requested:
+        # not by the message: core wraps the raised exception's text. Only an extension
+        # keeps what it has: its draws continue a chain that is already good.
+        if self._stop_requested and not (self._method_name == 'mcmc_extend' and result is not None):
             self.failed.emit(self.CANCELLED_MESSAGE)
             return
 

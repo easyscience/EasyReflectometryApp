@@ -12,6 +12,7 @@ import EasyApplication.Gui.Elements as EaElements
 
 import Gui.Globals as Globals
 
+import "Logic/PosteriorBand.js" as PosteriorBand
 import "Logic/ShownModels.js" as ShownModels
 
 
@@ -26,7 +27,7 @@ Rectangle {
     // Indices of the models to draw (caller binds to its page's selection); null draws all
     property var shownModels: null
     onShownModelsChanged: {
-        ShownModels.apply(shownModels, sldSeries, magneticSeries)
+        applyShownModels()
         // Fit the axes to the models now shown
         Qt.callLater(chartView.resetAxes)
     }
@@ -48,6 +49,9 @@ Rectangle {
         // not through scheduleChartRefresh (Qt.callLater).
         function onFitPreviewChanged() { root.dispatchChartRefresh() }
     }
+
+    // Whether to draw the credible bands of a Bayesian analysis
+    property bool showPosteriorBand: false
 
     // Whether to show the z-axis reversed
     property bool reverseZAxis: false
@@ -93,6 +97,9 @@ Rectangle {
     // magnetic curve. Empty unless a model carries magnetism, so a non-magnetic
     // project draws exactly the nuclear curves it always did.
     property var magneticSeries: []
+
+    // One {area, median, modelIndex, kind} per credible band
+    property var bandSeries: []
     property var visibleMagneticCurves: Globals.BackendWrapper.plottingVisibleSldCurves
     property bool anyModelMagnetic: Globals.BackendWrapper.plottingAnyModelHasMagnetism
 
@@ -312,39 +319,6 @@ Rectangle {
             arrowLength: 0
             textFormat: Text.RichText
         }
-
-        // Phase 2: Posterior predictive SLD overlay (Bayesian)
-        LineSeries {
-            id: ppSldMedianSerie
-            name: qsTr("Posterior median SLD")
-            axisX: root.chartAxisX
-            axisY: root.chartAxisY
-            color: "#E67E22"
-            width: 2
-            visible: Globals.BackendWrapper.bayesianResultAvailable
-        }
-
-        AreaSeries {
-            id: ppSldBandSerie
-            name: qsTr("95% credible interval")
-            axisX: root.chartAxisX
-            axisY: root.chartAxisY
-            color: Qt.rgba(0.902, 0.494, 0.133, 0.25)
-            borderWidth: 0
-            upperSeries: LineSeries {
-                id: ppSldUpperSerie
-                axisX: root.chartAxisX
-                axisY: root.chartAxisY
-                visible: Globals.BackendWrapper.bayesianResultAvailable
-            }
-            lowerSeries: LineSeries {
-                id: ppSldLowerSerie
-                axisX: root.chartAxisX
-                axisY: root.chartAxisY
-                visible: Globals.BackendWrapper.bayesianResultAvailable
-            }
-            visible: Globals.BackendWrapper.bayesianResultAvailable
-        }
     }
 
     // Create series dynamically when model count changes
@@ -423,7 +397,6 @@ Rectangle {
 
     Component.onCompleted: {
         Qt.callLater(recreateAllSeries)
-        Qt.callLater(refreshPosteriorPredictiveSldOverlay)
     }
 
     function recreateAllSeries() {
@@ -435,15 +408,18 @@ Rectangle {
         }
         sldSeries = []
         clearMagneticSeries()
+        clearBandSeries()
 
         // Build into local arrays and assign once: mutating an array held by a
         // `property var` does not notify its bindings, so a push()ed legend row
         // would never appear.
         let newSldSeries = []
         let newMagneticSeries = []
+        let newBandSeries = []
 
         const models = Globals.BackendWrapper.sampleModels
         for (let k = 0; k < models.length; k++) {
+            newBandSeries = newBandSeries.concat(bandSeriesForModel(k, models[k]))
             const line = chartView.createSeries(ChartView.SeriesTypeLine, models[k].label, axisX, axisY)
             line.color = models[k].color
             line.width = 2
@@ -456,9 +432,54 @@ Rectangle {
 
         sldSeries = newSldSeries
         magneticSeries = newMagneticSeries
-        ShownModels.apply(shownModels, sldSeries, magneticSeries)
+        bandSeries = newBandSeries
+        applyShownModels()
         drawnMagneticSignature = magneticSeriesSignature()
         refreshAllCharts()
+        refreshPosteriorBands()
+    }
+
+    function applyShownModels() {
+        ShownModels.apply(shownModels, sldSeries, magneticSeries)
+        for (const band of bandSeries) {
+            band.area.visible = ShownModels.includes(shownModels, band.modelIndex)
+            band.median.visible = band.area.visible
+        }
+    }
+
+    function clearBandSeries() {
+        for (const band of bandSeries) {
+            chartView.removeSeries(band.area)
+            chartView.removeSeries(band.median)
+        }
+        bandSeries = []
+    }
+
+    // The bands of one model: on its SLD, and on ρM while that curve is drawn.
+    function bandSeriesForModel(modelIndex, model) {
+        if (!showPosteriorBand) {
+            return []
+        }
+        let kinds = [{kind: 'sld', color: model.color}]
+        if (Globals.BackendWrapper.plottingModelHasMagnetism(modelIndex)
+                && Globals.BackendWrapper.plottingVisibleSldCurves.indexOf('rho_m') !== -1) {
+            kinds.push({kind: 'rho_m', color: magneticCurveColor('rho_m', model.color)})
+        }
+        return kinds.map(entry => ({
+            area: PosteriorBand.createArea(chartView, ChartView, model.label + ' ' + entry.kind + ' band',
+                                           axisX, axisY, entry.color, 0.25),
+            median: PosteriorBand.createMedian(chartView, ChartView, model.label + ' ' + entry.kind + ' median',
+                                               axisX, axisY, entry.color),
+            modelIndex: modelIndex,
+            kind: entry.kind
+        }))
+    }
+
+    function refreshPosteriorBands() {
+        for (const band of bandSeries) {
+            PosteriorBand.fill(band.area, band.median,
+                               Globals.BackendWrapper.plottingGetPosteriorProfileBand(band.modelIndex, band.kind), 0)
+        }
     }
 
     function clearMagneticSeries() {
@@ -588,26 +609,10 @@ Rectangle {
         dataToolTip.visible = state
     }
 
-    function refreshPosteriorPredictiveSldOverlay() {
-        ppSldMedianSerie.clear()
-        ppSldUpperSerie.clear()
-        ppSldLowerSerie.clear()
-        const z  = Globals.BackendWrapper.posteriorPredictiveSldZ
-        const m  = Globals.BackendWrapper.posteriorPredictiveSldMedian
-        const lo = Globals.BackendWrapper.posteriorPredictiveSldLower
-        const hi = Globals.BackendWrapper.posteriorPredictiveSldUpper
-        if (!z || !m || !lo || !hi) return
-        for (let i = 0; i < z.length; ++i) {
-            ppSldMedianSerie.append(z[i], m[i])
-            ppSldLowerSerie.append(z[i], lo[i])
-            ppSldUpperSerie.append(z[i], hi[i])
-        }
-    }
-
     Connections {
         target: Globals.BackendWrapper
-        function onPosteriorPredictiveSldDataChanged() {
-            refreshPosteriorPredictiveSldOverlay()
+        function onPosteriorBandsChanged() {
+            root.refreshPosteriorBands()
         }
     }
 }

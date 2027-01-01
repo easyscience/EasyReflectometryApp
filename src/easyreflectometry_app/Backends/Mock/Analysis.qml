@@ -53,6 +53,16 @@ QtObject {
     readonly property int bayesianBurnIn: 2000
     readonly property int bayesianPopulation: 10
     readonly property int bayesianThinning: 1
+    readonly property string bayesianInitializer: 'eps'
+    readonly property var bayesianInitializerOptions: ['eps', 'cov', 'lhs', 'random']
+    readonly property var bayesianSeed: null
+    readonly property string bayesianChainsNote: ''
+    readonly property real bayesianCredibleLevel: 95
+    readonly property var bayesianPosteriorView: ({})
+    readonly property var bayesianOutlierTests: ['iqr', 'grubbs', 'mahal', 'none']
+    readonly property string bayesianExtendBlocker: 'No chain to extend.'
+    readonly property bool bayesianLastRunStopped: false
+    signal posteriorViewRejected(string message)
     readonly property var bayesianPosterior: null
     readonly property bool bayesianResultAvailable: false
     readonly property var bayesianMarginals: []
@@ -65,8 +75,8 @@ QtObject {
     readonly property var bayesianParamNames: []
     readonly property var bayesianHeatmapData: null
     readonly property string bayesianHeatmapPlotUrl: ''
-    function bayesianComputeHeatmap(x, y) {
-        console.debug(`bayesianComputeHeatmap ${x}, ${y}`)
+    function computeBayesianHeatmap(x, y) {
+        console.debug(`computeBayesianHeatmap ${x}, ${y}`)
     }
     function saveBayesianPlot(sourceUrl, destinationUrl) {
         console.debug(`saveBayesianPlot ${sourceUrl} -> ${destinationUrl}`)
@@ -208,5 +218,20 @@ QtObject {
     }
     function setBayesianThinning(value) {
         console.debug(`setBayesianThinning ${value}`)
+    }
+    function setBayesianInitializer(value) {
+        console.debug(`setBayesianInitializer ${value}`)
+    }
+    function setBayesianSeed(text) {
+        console.debug(`setBayesianSeed ${text}`)
+    }
+    function setBayesianCredibleLevel(percent) {
+        console.debug(`setBayesianCredibleLevel ${percent}`)
+    }
+    function applyPosteriorView(discard, thin, outliers) {
+        console.debug(`applyPosteriorView ${discard}, ${thin}, ${outliers}`)
+    }
+    function continueSampling(additional) {
+        console.debug(`continueSampling ${additional}`)
     }
 }

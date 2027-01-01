@@ -428,10 +428,12 @@ class PyBackend(QObject):
 
     def _connect_analysis_page(self) -> None:
         # Bayesian results drawn on the charts.
-        self._analysis.posteriorPredictiveReady.connect(self._plotting_1d.set_posterior_predictive)
-        self._analysis.posteriorPredictiveSldReady.connect(self._plotting_1d.set_posterior_predictive_sld)
-        self._analysis.posteriorPredictiveCleared.connect(self._plotting_1d.clear_posterior_predictive)
-        self._analysis.posteriorPredictiveCleared.connect(self._plotting_1d.clear_posterior_predictive_sld)
+        self._analysis.posteriorBandsReady.connect(self._plotting_1d.set_posterior_bands)
+        self._analysis.posteriorBandsCleared.connect(self._plotting_1d.clear_posterior_bands)
+        self._summary.set_bands_provider(self._analysis.report_bands)
+        self._analysis.posteriorRefreshed.connect(self._summary.summaryChanged)
+        # What was drawn while the sampler moved the parameters is drawn again.
+        self._analysis.samplingEnded.connect(self._refresh_plots)
         self._analysis.externalMinimizerChanged.connect(self._relay_analysis_page)
         self._analysis.externalCalculatorChanged.connect(self._relay_analysis_page)
         self._analysis.externalParametersChanged.connect(self._relay_analysis_page)

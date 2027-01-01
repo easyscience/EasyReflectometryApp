@@ -2,12 +2,15 @@ import logging
 import math
 import time
 from pathlib import Path
-from typing import Any
 from typing import List
 from typing import Optional
 
 import numpy as np
 from easyreflectometry import Project as ProjectLib
+from easyreflectometry.analysis import ChainSelection
+from easyreflectometry.analysis.chain import OUTLIER_TESTS
+from easyreflectometry.data import datasets_of
+from easyreflectometry.fitting import MIN_CHAINS
 from PySide6.QtCore import Property
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtCore import QObject
@@ -47,50 +50,12 @@ def _lacks_finite_bounds(param: dict) -> bool:
     return not (math.isfinite(param['min']) and math.isfinite(param['max']))
 
 
-_FLATTENED_DRAWS_STATUS = 'Unavailable: the sampler returned flattened draws without chain identities.'
-_SINGLE_CHAIN_STATUS = 'Unavailable: only one chain was sampled (increase Population).'
-
-
-def _acceptance_rate(state) -> float | None:
-    """The sampler's acceptance rate as a fraction, None when the state does not tell."""
-    acceptance_rate = getattr(state, 'acceptance_rate', None)
-    if acceptance_rate is None:
-        return None
+def _parsed_int(text: str) -> int | str:
+    """The integer a field holds, or the text itself for the setting's own check to refuse."""
     try:
-        if callable(acceptance_rate):
-            # BUMPS MCMCDraw.acceptance_rate() returns (generation ids, rate in percent)
-            # for the kept portion of the run.
-            _generations, rates = acceptance_rate()
-            acceptance_rate = float(np.mean(rates)) / 100.0
-        return float(acceptance_rate)
-    except (TypeError, ValueError):
-        return None
-
-
-def _chain_draws(draws, state) -> tuple[Any, str | None]:
-    """The draws per chain that arviz R-hat needs, (n_chains, n_draws, n_params).
-
-    Returns ``(draws_3d, None)``, or ``(None, why there are none)``.
-    """
-    if getattr(draws, 'ndim', 0) == 3 and draws.shape[0] >= 2:
-        return draws, None
-    if state is None or not (hasattr(state, 'traces') or hasattr(state, 'chains')):
-        return None, _FLATTENED_DRAWS_STATUS
-    try:
-        # (n_generations, n_chains, n_params). traces() keeps what state.draw()
-        # keeps -- the last `portion` of every chain (the automatic trim) without
-        # the outlier chains -- so R-hat describes the same draws as the plots,
-        # bands and statistics. chains() is the whole stored buffer.
-        if hasattr(state, 'traces'):
-            _generations, chains_3d = state.traces()
-        else:
-            _draw_counts, chains_3d, _logp_3d = state.chains()
-        if chains_3d.shape[1] < 2:
-            return None, _SINGLE_CHAIN_STATUS
-        # Transpose to arviz convention: (n_chains, n_draws, n_params)
-        return np.moveaxis(chains_3d, 0, 1), None
-    except Exception:
-        return None, _FLATTENED_DRAWS_STATUS
+        return int(text)
+    except ValueError:
+        return text
 
 
 class Analysis(QObject):
@@ -130,9 +95,17 @@ class Analysis(QObject):
     checkpointRequested = Signal(str)
     # Posterior predictive curves for the charts, as numpy arrays: (q, median, lower, upper) and
     # (z, median, lower, upper). PyBackend connects them to Plotting1d.
-    posteriorPredictiveReady = Signal(object, object, object, object)
-    posteriorPredictiveSldReady = Signal(object, object, object, object)
-    posteriorPredictiveCleared = Signal()
+    #: (reflectivity bands, profile bands, credible level), see `Plotting1d.set_posterior_bands`.
+    posteriorBandsReady = Signal(object, object, float)
+    posteriorBandsCleared = Signal()
+    #: The posterior in use changed without a run: another view of the chain, or another level.
+    posteriorRefreshed = Signal()
+    #: Another view of the chain was refused, with the reason.
+    posteriorViewRejected = Signal(str)
+    bayesianExtendBlockerChanged = Signal()
+    bayesianChainsNoteChanged = Signal()
+    #: A sampling run ended. Unlike a fit it leaves the project as it was.
+    samplingEnded = Signal()
 
     externalMinimizerChanged = Signal()
     # Tolerance, budget, objective or a method option edited by the user; all
@@ -152,7 +125,9 @@ class Analysis(QObject):
         self._calculators_logic = CalculatorsLogic(project_lib)
         self._experiments_logic = ExperimentLogic(project_lib)
         self._minimizers_logic = MinimizersLogic(project_lib)
-        self._bayesian_logic = BayesianLogic()
+        self._bayesian_logic = BayesianLogic(project_lib)
+        self._extend_blocker = self._find_extend_blocker()
+        self._sampling_fitter = None  # of the running fresh run, until it has a result
         self._cached_enabled_parameters = None
         self._cached_table_rows = None
         # Thread management for background fitting
@@ -164,6 +139,10 @@ class Analysis(QObject):
         self.fittingChanged.connect(self.fitProgressChanged)
         # A minimizer switch changes the inequality-constraint notices.
         self.minimizerChanged.connect(self.inequalityContextChanged)
+        for signal in (self.fittingChanged, self.parametersChanged, self.experimentsChanged, self.calculatorChanged):
+            signal.connect(self._update_extend_blocker)
+        for signal in (self.minimizerChanged, self.parametersChanged, self.experimentsChanged):
+            signal.connect(self.bayesianChainsNoteChanged)
         # The selected experiments, shared with Plotting1d.
         self._selection = selection if selection is not None else ExperimentSelection()
         # Every experiment by default: all the data on the charts
@@ -319,8 +298,8 @@ class Analysis(QObject):
     def bayesianSamples(self) -> int:
         return self._bayesian_logic.samples
 
-    def _set_bayesian_attr(self, attr: str, value) -> None:
-        """Assign a Bayesian hyper-parameter, tolerating invalid input.
+    def _set_bayesian_attr(self, attr: str, value) -> bool:
+        """Assign a Bayesian setting, tolerating invalid input; whether it changed.
 
         The ``Bayesian`` setters raise ``ValueError`` on invalid values. Letting
         that propagate out of a Qt slot prints a stderr traceback and leaves the
@@ -328,11 +307,16 @@ class Analysis(QObject):
         ``minimizerChanged`` so QML re-reads the property and the input reverts
         to the last valid value.
         """
+        before = getattr(self._bayesian_logic, attr)
         try:
             setattr(self._bayesian_logic, attr, value)
         except ValueError as exc:
             logger.warning('Rejected invalid Bayesian %s value %r: %s', attr, value, exc)
         self.minimizerChanged.emit()
+        changed = getattr(self._bayesian_logic, attr) != before
+        if changed:
+            self.externalFitSettingsChanged.emit()
+        return changed
 
     @Slot(int)
     def setBayesianSamples(self, value: int) -> None:
@@ -374,9 +358,72 @@ class Analysis(QObject):
     def bayesianInitializerOptions(self) -> list:
         return list(VALID_INITIALIZERS)
 
+    # 'QVariant': None (a new seed for every run) must reach QML as undefined.
+    @Property('QVariant', notify=minimizerChanged)
+    def bayesianSeed(self) -> int | None:
+        return self._bayesian_logic.seed
+
+    @Slot(str)
+    def setBayesianSeed(self, text: str) -> None:
+        """Set the seed from the field's text; empty: a new seed for every run."""
+        text = text.strip()
+        self._set_bayesian_attr('seed', _parsed_int(text) if text else None)
+
+    @Property(str, notify=bayesianChainsNoteChanged)
+    def bayesianChainsNote(self) -> str:
+        """What Population and Samples amount to for the experiments included in the fit."""
+        n_parameters = len(self._project_lib.fit_parameters())
+        if not n_parameters:
+            return 'No free parameters'
+        n_chains = self._bayesian_logic.population * n_parameters
+        if n_chains < MIN_CHAINS:
+            return f'{n_chains} chains: DREAM needs at least {MIN_CHAINS}'
+        return f'{n_chains} chains, {math.ceil(self._bayesian_logic.samples / n_chains)} generations each'
+
+    @Property(float, notify=minimizerChanged)
+    def bayesianCredibleLevel(self) -> float:
+        """The credible level in percent, as shown (0.57 * 100 is 56.99999999999999)."""
+        return round(100 * self._bayesian_logic.credible_level, 6)
+
+    @Slot(float)
+    def setBayesianCredibleLevel(self, percent: float) -> None:
+        """Change the width of every interval and band; the model is not evaluated again."""
+        if self._fitting_logic.running:
+            return
+        if self._set_bayesian_attr('credible_level', percent / 100) and self._bayesian_logic.has_result:
+            self._refresh_posterior(evaluate=False)
+
     @Property(bool, notify=fittingChanged)
     def bayesianResultAvailable(self) -> bool:
         return self._bayesian_logic.has_result
+
+    @Property(bool, notify=fittingChanged)
+    def bayesianLastRunStopped(self) -> bool:
+        """Whether the draws shown end with an extension the user stopped."""
+        return self._bayesian_logic.last_stopped
+
+    @Property(str, notify=bayesianExtendBlockerChanged)
+    def bayesianExtendBlocker(self) -> str:
+        """Why the chain can be neither continued nor viewed differently; '' when it can."""
+        return self._extend_blocker
+
+    @Property('QVariantList', constant=True)
+    def bayesianOutlierTests(self) -> list:
+        return list(OUTLIER_TESTS)
+
+    @Property('QVariantMap', notify=fittingChanged)
+    def bayesianPosteriorView(self) -> dict:
+        """Which of the stored draws are in use; {} without a run."""
+        run = self._project_lib.last_sample
+        if run is None:
+            return {}
+        return {
+            'discard': run.discard,
+            'discardIsAutomatic': run.discard_is_automatic,
+            'thin': run.view_thin,
+            'outliers': run.outliers,
+            'storedGenerations': run.stored_generations,
+        }
 
     # 'QVariant', not 'QVariantMap': None must reach QML as undefined.
     @Property('QVariant', notify=fittingChanged)
@@ -386,7 +433,7 @@ class Analysis(QObject):
             return None
         return {
             'paramNames': self._bayesian_display_name_list(),
-            'nDraws': int(p['draws'].shape[0]),
+            'nDraws': len(p.draws),
         }
 
     @Property('QVariantList', notify=fittingChanged)
@@ -396,9 +443,10 @@ class Analysis(QObject):
 
         p = self._bayesian_logic.posterior
         display_names = self._bayesian_display_name_list()
+        tail = (1 - self._bayesian_logic.credible_level) / 2
         out = []
         for k, name in enumerate(display_names):
-            col = p['draws'][:, k]
+            col = p.draws[:, k]
             counts, edges = np.histogram(col, bins=40, density=True)
             centers = 0.5 * (edges[:-1] + edges[1:])
             out.append(
@@ -406,8 +454,8 @@ class Analysis(QObject):
                     name=name,
                     mean=float(col.mean()),
                     std=float(col.std()),
-                    ci_low=float(np.quantile(col, 0.025)),
-                    ci_high=float(np.quantile(col, 0.975)),
+                    ci_low=float(np.quantile(col, tail)),
+                    ci_high=float(np.quantile(col, 1 - tail)),
                     binCenters=centers.tolist(),
                     counts=counts.tolist(),
                 )
@@ -441,7 +489,7 @@ class Analysis(QObject):
             return []
         mapping = self._bayesian_display_names()
         result: list[str] = []
-        for name in posterior['param_names']:
+        for name in posterior.param_names:
             result.append(mapping.get(name) or name)
         return result
 
@@ -462,9 +510,11 @@ class Analysis(QObject):
 
     @Property('QVariantMap', notify=fittingChanged)
     def bayesianDiagnostics(self) -> dict:
-        """Return convergence diagnostics dict."""
-        if self._bayesian_logic.has_result and not self._bayesian_logic.diagnostics:
-            self._compute_diagnostics()
+        """The run and its convergence, from the library's record of it; {} without one.
+
+        ``run`` (settings, seed, counts), ``extensions`` and ``messages`` (lines of text),
+        ``parameters`` (the statistics and status of each) and ``thresholds``.
+        """
         return self._bayesian_logic.diagnostics
 
     @Property('QVariantList', notify=fittingChanged)
@@ -489,16 +539,14 @@ class Analysis(QObject):
         posterior = self._bayesian_logic.posterior
         if posterior is None:
             return
-        draws = np.asarray(posterior['draws'])
-        if draws.ndim == 3:
-            draws = draws.reshape(-1, draws.shape[-1])
+        draws = posterior.draws
         x = draws[:, paramX]
         y = draws[:, paramY]
         display_names = self._bayesian_display_name_list()
         H, xedges, yedges = np.histogram2d(x, y, bins=50, density=True)
         self._bayesian_logic.heatmap_data = {
-            'xLabel': display_names[paramX] if paramX < len(display_names) else posterior['param_names'][paramX],
-            'yLabel': display_names[paramY] if paramY < len(display_names) else posterior['param_names'][paramY],
+            'xLabel': display_names[paramX] if paramX < len(display_names) else posterior.param_names[paramX],
+            'yLabel': display_names[paramY] if paramY < len(display_names) else posterior.param_names[paramY],
             'xCenters': (0.5 * (xedges[:-1] + xedges[1:])).tolist(),
             'yCenters': (0.5 * (yedges[:-1] + yedges[1:])).tolist(),
             'zValues': H.T.tolist(),
@@ -543,8 +591,6 @@ class Analysis(QObject):
         self._fitting_logic.reset_stop_flag()
         self._fitting_logic.prepare_for_threaded_fit()
         self.fittingChanged.emit()
-
-        # TODO: Thread-safety: prevent model/parameter edits during fitting or snapshot state before starting the worker.
 
         # Prepare the run over all experiments, from a snapshot of the fit settings
         prepared = self._fitting_logic.prepare_threaded_fit(self._minimizers_logic)
@@ -666,7 +712,10 @@ class Analysis(QObject):
         self._fitter_thread = None
         self.fittingChanged.emit()
         self._clearCacheAndEmitParametersChanged()
-        self.externalFittingChanged.emit()
+        if self._fitting_logic.is_sampling:
+            self.samplingEnded.emit()
+        else:
+            self.externalFittingChanged.emit()
         if not is_user_cancel:
             self.fitFailed.emit(error_message)
 
@@ -724,7 +773,8 @@ class Analysis(QObject):
         """
         had_result = self._bayesian_logic.has_result
         self._bayesian_logic.clear()
-        self.posteriorPredictiveCleared.emit()
+        self._project_lib.clear_last_sample()
+        self.posteriorBandsCleared.emit()
         if had_result:
             self.fittingChanged.emit()
             self.heatmapChanged.emit()
@@ -754,29 +804,17 @@ class Analysis(QObject):
                 self.fitFailed.emit(self._fitting_logic.fit_error_message)
             return
 
-        logger.info(
-            'Bayesian DREAM: samples=%d burn=%d thin=%d population=%d initializer=%s',
-            self._bayesian_logic.samples,
-            self._bayesian_logic.burn,
-            self._bayesian_logic.thin,
-            self._bayesian_logic.population,
-            self._bayesian_logic.initializer,
-        )
+        self._sampling_fitter = multi_fitter
+        # No settings here: the fitter carries a snapshot of the project's. No DataGroup
+        # either: it samples the experiments it was prepared for.
+        self._start_sampling_worker(multi_fitter, 'mcmc_sample', (), self._constraints_kwargs())
 
+    def _start_sampling_worker(self, fitter, method_name: str, args: tuple, kwargs: dict) -> None:
         self._fitter_thread = FitterWorker(
-            fitter=multi_fitter,  # the high-level reflectometry MultiFitter
-            method_name='mcmc_sample',
-            # No DataGroup: the fitter samples the experiments it was prepared
-            # for, each dataset with its own resolution.
-            args=(),
-            kwargs={
-                'samples': self._bayesian_logic.samples,
-                'burn': self._bayesian_logic.burn,
-                'thin': self._bayesian_logic.thin,
-                'population': self._bayesian_logic.population,
-                'initializer': self._bayesian_logic.initializer,
-                **self._constraints_kwargs(),
-            },
+            fitter=fitter,  # the high-level reflectometry MultiFitter
+            method_name=method_name,
+            args=args,
+            kwargs=kwargs,
             parent=self,
         )
         self._fitter_thread.finished.connect(self._on_sample_finished)
@@ -786,174 +824,211 @@ class Analysis(QObject):
         self._fitter_thread.failed.connect(self._fitter_thread.deleteLater)
         self._fitter_thread.start()
 
+    @Slot(int)
+    def continueSampling(self, additional: int) -> None:
+        """Add `additional` samples to the chain, keeping the results shown until they are there."""
+        if self._fitting_logic.running:
+            return
+        reason = 'Additional samples must be at least 1.' if additional < 1 else self._extend_blocker
+        if reason:
+            self.prefitCheckFailed.emit('Cannot Continue Sampling', reason)
+            return
+        self._fitting_logic.prepare_for_threaded_sample(0)
+        # Before the worker starts: this locks the controls and tells the charts a run is active.
+        self.fittingChanged.emit()
+        self._start_sampling_worker(self._bayesian_logic.fitter, 'mcmc_extend', (additional,), {})
+
+    @Slot(str, int, str)
+    def applyPosteriorView(self, discard: str, thin: int, outliers: str) -> None:
+        """Use other draws of the stored chain; an empty `discard` leaves it to BUMPS."""
+        if self._fitting_logic.running:
+            return
+        if self._extend_blocker:
+            self.posteriorViewRejected.emit(self._extend_blocker)
+            return
+        discard = discard.strip()
+        try:
+            if discard and not discard.isdecimal():
+                raise ValueError(f'The generations to discard must be a whole number, got {discard!r}.')
+            selection = ChainSelection(int(discard) if discard else None, thin, outliers)
+            self._bayesian_logic.fitter.select_posterior(selection)
+        except ValueError as error:
+            self.posteriorViewRejected.emit(str(error))
+            return
+        self._refresh_posterior(evaluate=True)
+
     @Slot(list)
     def _on_sample_finished(self, results: list) -> None:
-        """Handle successful completion of Bayesian sampling."""
+        """Handle the end of a sampling run or of an extension, also one the user stopped."""
         if self._is_stale_worker_signal():
             return
-        # {'draws', 'param_names', 'internal_bumps_object', 'logp'}
-        posterior = results[0] if results else None
-        if not isinstance(posterior, dict) or 'draws' not in posterior:
+        result = results[0] if results else None
+        if not isinstance(result, dict) or 'posterior' not in result:
             # A malformed worker result is a failed run, not a finished one with no posterior.
             logger.error('Bayesian sampling returned no usable posterior: %r', results)
             self._on_fit_failed('Bayesian sampling returned no posterior')
             return
-        self._bayesian_logic.posterior = posterior
+        if self._sampling_fitter is not None:
+            self._bayesian_logic.fitter, self._sampling_fitter = self._sampling_fitter, None
+        self._bayesian_logic.last_stopped = result['stopped']
         self._fitting_logic.on_sample_finished()
         self._fitter_thread = None
-        # Each post-processing step runs on its own, so one failing does not skip the others.
-        for step in (
-            self._compute_and_publish_posterior_predictive,
-            self._compute_diagnostics,
-            self._render_corner_plot,
-            self._render_trace_plot,
-            self._render_distribution_plot,
-        ):
+        self._refresh_posterior(evaluate=True)
+        self.samplingEnded.emit()
+
+    def _find_extend_blocker(self) -> str:
+        fitter = self._bayesian_logic.fitter
+        if fitter is None:
+            return 'No chain to extend.'
+        loaded = [dataset for experiment in ordered_experiments(self._project_lib) for dataset in datasets_of(experiment)]
+        if not all(any(dataset is known for known in loaded) for dataset in fitter.fit_datasets):
+            return 'A sampled experiment was removed.'
+        return fitter.extend_blocker()
+
+    @Slot()
+    def _update_extend_blocker(self) -> None:
+        """Follow an edit of the model: the draws, and the bands made of them, may no longer belong to it."""
+        if self._fitting_logic.running:
+            return  # the worker is writing the parameters this compares
+        blocker = self._find_extend_blocker()
+        if blocker == self._extend_blocker:
+            return
+        self._extend_blocker = blocker
+        self.bayesianExtendBlockerChanged.emit()
+        if self._bayesian_logic.has_result:
+            self._publish_bands()
+
+    def _publish_bands(self) -> None:
+        """Hand the bands to the charts; none while the model is not the one that was sampled."""
+        logic = self._bayesian_logic
+        current = not self._extend_blocker
+        self.posteriorBandsReady.emit(
+            logic.reflectivity if current else [], logic.profiles if current else [], logic.credible_level
+        )
+
+    def report_bands(self) -> dict:
+        """The reflectivity bands for the report, as the library's ``Summary.bands`` takes them."""
+        if self._extend_blocker:
+            return {}
+        bands = {}
+        for experiment, channel, samples in self._bayesian_logic.reflectivity:
+            key = next((key for key, known in self._project_lib.experiments.items() if known is experiment), None)
+            _median, lower, upper = samples.band(self._bayesian_logic.credible_level)
+            bands[(key, channel or None)] = (samples.x, lower, upper)
+        return bands
+
+    def _refresh_posterior(self, evaluate: bool) -> None:
+        """Bring everything shown in line with the draws in use and the credible level.
+
+        :param evaluate: Whether the draws changed, so that the model must be evaluated for the bands.
+        """
+        logic = self._bayesian_logic
+        steps = [self._record_sampling, self._render_corner_plot, self._render_trace_plot, self._render_distribution_plot]
+        if evaluate:
+            # Emptied first: a failure must not leave bands of the previous draws.
+            logic.reflectivity, logic.profiles, logic.missing_bands = [], [], []
+            steps = [self._calculate_reflectivity_bands, self._calculate_profile_bands, *steps]
+        logic.posterior = logic.fitter.select_posterior()
+        # Each step runs on its own, so one failing does not skip the others.
+        for step in steps:
             try:
                 step()
             except Exception:
                 logger.exception('Bayesian post-processing step %s failed', getattr(step, '__name__', step))
+        logic.clear_heatmap()
+        # Before the bands are published: they are held back while there is a blocker.
+        self._extend_blocker = self._find_extend_blocker()
+        self.bayesianExtendBlockerChanged.emit()
+        self._publish_bands()
         self.fittingChanged.emit()
-        self.externalFittingChanged.emit()
-        # The posterior itself is not part of the project file; this keeps whatever the run
-        # left in the project (it saves nothing when the project is unchanged).
-        self.checkpointRequested.emit('after Bayesian sampling')
+        self.heatmapChanged.emit()
+        self.posteriorRefreshed.emit()
 
-    def _compute_and_publish_posterior_predictive(self) -> None:
-        """Compute posterior predictive reflectivity and SLD, publish to plotting."""
-        from easyreflectometry.analysis.bayesian import posterior_predictive_reflectivity
-        from easyreflectometry.analysis.bayesian import posterior_predictive_sld_profile
-
-        posterior = self._bayesian_logic.posterior
-        if posterior is None:
-            logger.warning('_compute_and_publish_posterior_predictive: no posterior available')
-            return
-
-        experiments = ordered_experiments(self._project_lib)
-        if not experiments:
-            logger.warning('_compute_and_publish_posterior_predictive: no experiments available')
-            return
-
-        # Compute posterior predictive reflectivity for all experiments
-        q_all = []
-        median_all = []
-        lo_all = []
-        hi_all = []
-
-        total_q_points = sum(len(np.asarray(experiment.x)) for experiment in experiments)
-        logger.info(
-            '_compute_and_publish_posterior_predictive: draws shape=%s, n_params=%d, '
-            'n_experiments=%d, total_q_points=%d',
-            posterior['draws'].shape,
-            len(posterior['param_names']),
-            len(experiments),
-            total_q_points,
-        )
-
-        try:
-
-            for i, experiment in enumerate(experiments):
-                q_i = np.asarray(experiment.x)
-                model_i = experiment.model
-
-                # Smeared like the sampler smeared this dataset: with its own resolution.
-                median_i, lo_i, hi_i = posterior_predictive_reflectivity(
-                    posterior['draws'],
-                    posterior['param_names'],
-                    model=model_i,
-                    q_values=q_i,
-                    n_samples=200,
-                    resolution_function=getattr(experiment, 'resolution_function', None),
-                )
-                logger.info(
-                    'Posterior predictive for experiment %d: q=%d, median shape=%s',
-                    i, len(q_i), median_i.shape,
-                )
-
-                q_all.append(q_i)
-                median_all.append(median_i)
-                lo_all.append(lo_i)
-                hi_all.append(hi_i)
-
-            q_concat = np.concatenate(q_all)
-            median_concat = np.concatenate(median_all)
-            lo_concat = np.concatenate(lo_all)
-            hi_concat = np.concatenate(hi_all)
-            self.posteriorPredictiveReady.emit(q_concat, median_concat, lo_concat, hi_concat)
-        except Exception:
-            logger.exception('Failed to compute or publish posterior predictive reflectivity')
-            return
-
-        # SLD profile: use the first experiment's model (SLD is shared across experiments)
-        try:
-            z, sld_median, sld_lo, sld_hi = posterior_predictive_sld_profile(
-                posterior['draws'],
-                posterior['param_names'],
-                model=experiments[0].model,
-                n_samples=200,
-            )
-            self.posteriorPredictiveSldReady.emit(z, sld_median, sld_lo, sld_hi)
-        except Exception:
-            logger.exception('Failed to compute or publish posterior predictive SLD profile')
-
-    def _compute_diagnostics(self) -> None:
-        """Compute convergence diagnostics from the posterior and state."""
-        posterior = self._bayesian_logic.posterior
-        if posterior is None:
-            self._bayesian_logic.diagnostics = {}
-            return
-
-        draws = posterior['draws']
-        diagnostics = {
-            'nDraws': int(draws.shape[0]),
-            'nParams': int(draws.shape[1]),
-            'burnIn': self._bayesian_logic.burn,
-            'thin': self._bayesian_logic.thin,
-            'population': self._bayesian_logic.population,
-            'samples': self._bayesian_logic.samples,
+    def _calculate_reflectivity_bands(self) -> None:
+        logic = self._bayesian_logic
+        owners = {
+            id(dataset): experiment
+            for experiment in ordered_experiments(self._project_lib)
+            for dataset in datasets_of(experiment)
         }
+        fitter = logic.fitter
+        for dataset, channel, samples in zip(fitter.fit_datasets, fitter.fit_channels, fitter.predictive_reflectivity()):
+            experiment = owners[id(dataset)]
+            name = '' if channel is None else channel.value
+            if samples is None:
+                logic.missing_bands.append(f'{experiment.name} ({name})' if name else experiment.name)
+            else:
+                logic.reflectivity.append((experiment, name, samples))
 
-        # The sampler result dict exposes the BUMPS MCMCDraw under
-        # 'internal_bumps_object' (easyscience core); fall back to the legacy
-        # 'state' key for robustness against future core renames.
-        state = posterior.get('internal_bumps_object') or posterior.get('state')
-        acceptance_rate = _acceptance_rate(state)
-        if acceptance_rate is not None:
-            diagnostics['acceptanceRate'] = acceptance_rate
+    def _calculate_profile_bands(self) -> None:
+        from easyreflectometry.analysis import predictive_magnetic_sld
+        from easyreflectometry.analysis import predictive_sld
+        from easyreflectometry.analysis import predictive_volume_fraction
 
-        draws_3d, rhat_status = _chain_draws(draws, state)
-        if draws_3d is None:
-            diagnostics['rhatStatus'] = rhat_status
-        else:
-            # The population is a factor per parameter: BUMPS runs population x parameters chains.
-            diagnostics['chains'] = int(draws_3d.shape[0])
-            diagnostics.update(self._rhat_diagnostics(draws_3d, posterior['param_names']))
+        logic = self._bayesian_logic
+        draws, parameters = logic.posterior.draws, logic.fitter.sampled_parameters()
 
-        self._bayesian_logic.diagnostics = diagnostics
+        def sld(model) -> list[tuple]:
+            if model.has_magnetism:
+                try:
+                    return [(kind, '', band) for kind, band in predictive_magnetic_sld(draws, parameters, model).items()]
+                except Exception:
+                    logger.exception('No magnetic SLD band for %s', model.name)
+            return [('sld', '', predictive_sld(draws, parameters, model))]
 
-    def _rhat_diagnostics(self, draws_3d, param_names) -> dict:
-        """``{'rhat': {display name: value}}`` of the finite R-hat values, else ``{'rhatStatus': why not}``.
+        def volume_fraction(model) -> list[tuple]:
+            bands = predictive_volume_fraction(draws, parameters, model)
+            return [('volume_fraction', key, band) for key, band in bands.items()]
 
-        :param draws_3d: arviz layout, (n_chains, n_draws, n_params).
-        """
+        for model in logic.fitter.sampled_models():
+            for what, calculate in (('SLD', sld), ('volume fraction', volume_fraction)):
+                try:
+                    logic.profiles.extend((model, *entry) for entry in calculate(model))
+                except Exception:
+                    logger.exception('No %s band for %s', what, model.name)
+                    logic.missing_bands.append(f'the {what} of {model.name}')
+
+    def _record_sampling(self) -> None:
+        """Record the run on the project, where the report finds it, and read its diagnostics back."""
+        self._bayesian_logic.diagnostics = {}
         try:
-            import arviz as _arviz
-
-            posterior_dict = {name: draws_3d[:, :, i] for i, name in enumerate(param_names)}
-            rhat = _arviz.rhat(_arviz.from_dict({'posterior': posterior_dict}))
-            if rhat is None:
-                return {'rhatStatus': 'Unavailable: arviz.rhat returned None.'}
-            # arviz.rhat returns an xarray Dataset; extract scalar values
-            mapping = self._bayesian_display_names()
-            mapped_rhat = {mapping.get(name, name): float(rhat[name].values) for name in param_names}
-            finite_rhat = {name: value for name, value in mapped_rhat.items() if np.isfinite(value)}
-            if not finite_rhat:
-                return {'rhatStatus': 'Unavailable: all R-hat values are NaN/Inf.'}
-            return {'rhat': finite_rhat}
-        except ImportError:
-            return {'rhatStatus': 'Unavailable: arviz is not installed.'}
-        except Exception as exc:
-            return {'rhatStatus': f'Unavailable: R-hat computation failed ({exc}).'}
+            run = self._project_lib.record_sample(self._bayesian_logic.fitter)
+        except Exception:
+            self._project_lib.clear_last_sample()
+            raise
+        names = self._bayesian_display_names()
+        diagnostics = run.diagnostics
+        self._bayesian_logic.diagnostics = {
+            'run': {
+                'status': run.status,
+                'seed': run.settings['seed'],
+                'samples': run.settings['samples'],
+                'burnIn': run.settings['burn'],
+                'thin': run.thinning,
+                'population': run.settings['population'],
+                'chains': run.n_chains,
+                'droppedChains': run.dropped_chains,
+                'storedGenerations': run.stored_generations,
+                'discarded': f'{run.discard} (auto)' if run.discard_is_automatic else str(run.discard),
+                'nDraws': run.n_draws,
+                'nParams': run.n_parameters,
+                'acceptanceRate': '—' if run.acceptance_rate is None else f'{100 * run.acceptance_rate:.1f}%',
+            },
+            'extensions': [
+                f'{extension["requested"]} samples, {extension["generations"]} generations, seed {extension["seed"]}'
+                + (', stopped' if extension['stopped'] else '')
+                for extension in run.extensions
+            ],
+            'parameters': [
+                {**parameter, 'name': names.get(parameter['name']) or parameter['name']}
+                for parameter in diagnostics['parameters']
+            ],
+            'thresholds': diagnostics['thresholds'],
+            'messages': [
+                *diagnostics['messages'],
+                *(f'No band could be calculated for {name}.' for name in self._bayesian_logic.missing_bands),
+            ],
+        }
 
     def _plot_file_path(self, stem: str, ext: str = 'png'):
         """Return a stable temporary file path for a rendered Bayesian plot."""
@@ -977,11 +1052,7 @@ class Analysis(QObject):
             from easyreflectometry.analysis.bayesian import plot_corner
 
             display_names = self._bayesian_display_name_list()
-            draws = np.asarray(posterior['draws'])
-            if draws.ndim == 3:
-                draws = draws.reshape(-1, draws.shape[-1])
-
-            fig = plot_corner(draws, display_names)
+            fig = plot_corner(posterior.draws, display_names)
             if fig is None:
                 self._bayesian_logic.corner_plot_url = ''
                 logger.info('Plotly unavailable — corner plot not rendered')
@@ -1012,11 +1083,9 @@ class Analysis(QObject):
             from easyreflectometry.analysis.bayesian import plot_distribution
 
             display_names = self._bayesian_display_name_list()
-            draws = np.asarray(posterior['draws'])
-            if draws.ndim == 3:
-                draws = draws.reshape(-1, draws.shape[-1])
-
-            fig = plot_distribution(draws, display_names, return_figure=True)
+            fig = plot_distribution(
+                posterior.draws, display_names, return_figure=True, credible_level=self._bayesian_logic.credible_level
+            )
             if fig is None:
                 self._bayesian_logic.distribution_plot_url = ''
                 logger.info('Plotly unavailable — distribution plot not rendered')
@@ -1045,13 +1114,17 @@ class Analysis(QObject):
             return
         try:
             from easyreflectometry.analysis.bayesian import plot_trace
-            draws = np.asarray(posterior['draws'])
-            if draws.ndim == 2:
-                draws = draws[np.newaxis, ...]  # (1, n_draws, n_params)
 
-            display_names = self._bayesian_display_name_list()
-
-            fig = plot_trace(draws, display_names, return_figure=True)
+            stored = self._bayesian_logic.fitter.stored_chain()
+            fig = plot_trace(
+                stored.chains,
+                self._bayesian_display_name_list(),
+                return_figure=True,
+                generations=stored.generations,
+                kept_from=posterior.generations[0],
+                dropped_chains=posterior.dropped_chains,
+                histogram_draws=posterior.draws,
+            )
             if fig is None or not hasattr(fig, 'to_html'):
                 self._bayesian_logic.trace_plot_url = ''
                 logger.info('Plotly unavailable — trace plot not rendered')
@@ -1083,15 +1156,12 @@ class Analysis(QObject):
             matplotlib.use('Agg')
             import matplotlib.pyplot as plt
 
-            draws = np.asarray(posterior['draws'])
-            if draws.ndim == 3:
-                draws = draws.reshape(-1, draws.shape[-1])
-
+            draws = posterior.draws
             x = draws[:, paramX]
             y = draws[:, paramY]
             display_names = self._bayesian_display_name_list()
-            x_label = display_names[paramX] if paramX < len(display_names) else posterior['param_names'][paramX]
-            y_label = display_names[paramY] if paramY < len(display_names) else posterior['param_names'][paramY]
+            x_label = display_names[paramX] if paramX < len(display_names) else posterior.param_names[paramX]
+            y_label = display_names[paramY] if paramY < len(display_names) else posterior.param_names[paramY]
 
             fig, axis = plt.subplots(figsize=(8, 6))
             heatmap = axis.hist2d(x, y, bins=60, density=True, cmap='viridis')

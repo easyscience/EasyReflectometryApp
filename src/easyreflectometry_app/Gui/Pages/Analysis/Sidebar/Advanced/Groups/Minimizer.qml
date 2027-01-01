@@ -258,11 +258,12 @@ EaElements.GroupBox {
                 topInset: samplesLabel.height
                 topPadding: topInset + padding
                 horizontalAlignment: TextInput.AlignLeft
-                onEditingFinished: Globals.BackendWrapper.bayesianSetSamples(Number(text))
-                text: Globals.BackendWrapper.bayesianSamples
+                onEditingFinished: submitNumber(this, Globals.BackendWrapper.bayesianSetSamples, () => {},
+                                                () => String(Globals.BackendWrapper.bayesianSamples))
+                text: String(Globals.BackendWrapper.bayesianSamples)
                 ToolTip.delay: Globals.Variables.toolTipDelay
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Total number of draws to record, over all chains.")
+                ToolTip.text: qsTr("Draws to run over all chains, before thinning.")
                 EaElements.Label {
                     id: samplesLabel
                     text: qsTr("Samples")
@@ -275,8 +276,9 @@ EaElements.GroupBox {
                 topInset: burninLabel.height
                 topPadding: topInset + padding
                 horizontalAlignment: TextInput.AlignLeft
-                onEditingFinished: Globals.BackendWrapper.bayesianSetBurnIn(Number(text))
-                text: Globals.BackendWrapper.bayesianBurnIn
+                onEditingFinished: submitNumber(this, Globals.BackendWrapper.bayesianSetBurnIn, () => {},
+                                                () => String(Globals.BackendWrapper.bayesianBurnIn))
+                text: String(Globals.BackendWrapper.bayesianBurnIn)
                 ToolTip.delay: Globals.Variables.toolTipDelay
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Generations run and discarded before recording. Each generation evaluates every chain once, so this sets most of the run time.")
@@ -292,8 +294,9 @@ EaElements.GroupBox {
                 topInset: populationLabel.height
                 topPadding: topInset + padding
                 horizontalAlignment: TextInput.AlignLeft
-                onEditingFinished: Globals.BackendWrapper.bayesianSetPopulation(Number(text))
-                text: Globals.BackendWrapper.bayesianPopulation
+                onEditingFinished: submitNumber(this, Globals.BackendWrapper.bayesianSetPopulation, () => {},
+                                                () => String(Globals.BackendWrapper.bayesianPopulation))
+                text: String(Globals.BackendWrapper.bayesianPopulation)
                 ToolTip.delay: Globals.Variables.toolTipDelay
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Chains per fitted parameter: the sampler runs population × parameters chains.")
@@ -309,8 +312,9 @@ EaElements.GroupBox {
                 topInset: thinningLabel.height
                 topPadding: topInset + padding
                 horizontalAlignment: TextInput.AlignLeft
-                onEditingFinished: Globals.BackendWrapper.bayesianSetThinning(Number(text))
-                text: Globals.BackendWrapper.bayesianThinning
+                onEditingFinished: submitNumber(this, Globals.BackendWrapper.bayesianSetThinning, () => {},
+                                                () => String(Globals.BackendWrapper.bayesianThinning))
+                text: String(Globals.BackendWrapper.bayesianThinning)
                 ToolTip.delay: Globals.Variables.toolTipDelay
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Record every n-th generation, to reduce autocorrelation.")
@@ -350,6 +354,43 @@ EaElements.GroupBox {
                     text: qsTr("Initializer")
                     color: EaStyle.Colors.themeForegroundMinor
                 }
+            }
+        }
+
+        EaElements.GroupRow {
+            visible: Globals.BackendWrapper.analysisIsBayesianSelected
+            height: visible ? implicitHeight : 0
+
+            EaElements.TextField {
+                id: seedField
+                width: (EaStyle.Sizes.sideBarContentWidth - EaStyle.Sizes.fontPixelSize) / 5.5
+                topInset: seedLabel.height
+                topPadding: topInset + padding
+                horizontalAlignment: TextInput.AlignLeft
+                placeholderText: qsTr("random")
+                onEditingFinished: {
+                    Globals.BackendWrapper.setBayesianSeed(text)
+                    text = Qt.binding(() => String(Globals.BackendWrapper.bayesianSeed ?? ''))
+                    focus = false
+                }
+                text: String(Globals.BackendWrapper.bayesianSeed ?? '')
+                ToolTip.delay: Globals.Variables.toolTipDelay
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("The same seed gives the same draws when the settings and the starting values are the same. Empty: a new seed for every run; the one used is shown in Diagnostics. Continue always uses a new seed.")
+                EaElements.Label {
+                    id: seedLabel
+                    text: qsTr("Seed")
+                    color: EaStyle.Colors.themeForegroundMinor
+                }
+            }
+
+            Item { width: seedField.width; height: 1 }  // the column of Burn-in steps
+
+            // Under Population
+            EaElements.Label {
+                anchors.top: seedField.top
+                text: Globals.BackendWrapper.bayesianChainsNote
+                color: EaStyle.Colors.themeForegroundMinor
             }
         }
     }

@@ -1,5 +1,28 @@
 # Unreleased
 
+- **Bayesian analysis** (reflectometry-lib#425):
+    - Polarised experiments can be sampled.
+    - Every sampled experiment, and every spin channel, has its own credible
+      band. Before, the bands of several experiments were joined into one line.
+      Each model has its own SLD band, on the `Analysis` page only, with bands
+      on `ρM` and on the volume fractions.
+    - **Diagnostics** lists the effective sample sizes, the Monte Carlo error,
+      the autocorrelation time and a Geweke test beside R̂, with one status per
+      parameter.
+    - A **Seed** makes a run repeatable. The sampling settings are saved with
+      the project.
+    - A finished chain can be continued with more samples. How much of its start
+      is discarded, extra thinning, the outlier test and the credible level can
+      be changed without sampling again.
+    - The trace plot shows every chain. Before, it drew all chains as one.
+    - The report has a Bayesian section, and the bands in its reflectivity
+      figure.
+    - Sampling no longer changes the parameter values, so it no longer marks the
+      project as modified or saves it.
+    - The bands disappear once the model differs from the one that was sampled.
+- While a fit or a sampling run is in progress, the project cannot be reset,
+  opened or created, and the calculation engine, the model of an experiment,
+  **Select All**, **Detach** and the exports on the `Summary` page are locked.
 - The **Data Explorer** on the `Analysis` page starts folded. Click its title
   to unfold it.
 - **Add contrast** ties the new contrast's scale to the reference's by

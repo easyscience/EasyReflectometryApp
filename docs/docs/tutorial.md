@@ -77,7 +77,7 @@ Once you have created a project, the app also saves it automatically if it has u
 changes at any of these moments:
 
 - when you leave a page;
-- after a successful fit, and after a Bayesian sampling run;
+- after a successful fit;
 - just before a fit starts, before the calculation engine is switched, and before the
   sample is replaced by one loaded from an ORSO file.
 

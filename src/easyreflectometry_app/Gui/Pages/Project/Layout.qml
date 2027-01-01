@@ -24,6 +24,9 @@ EaComponents.ContentPage {
     }
 
     sideBar: EaComponents.SideBar {
+        // Opening or creating a project replaces the models a running fit writes to.
+        enabled: !Globals.BackendWrapper.analysisFittingRunning
+
         tabs: [
             // Named for the tutorials: `<page>.<sidebar-tab>Tab`
             EaElements.TabButton { objectName: 'project.basicTab'; text: qsTr('Basic controls') },

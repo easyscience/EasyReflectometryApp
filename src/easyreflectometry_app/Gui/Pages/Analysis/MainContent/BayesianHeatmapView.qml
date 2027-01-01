@@ -19,6 +19,14 @@ Rectangle {
 
     onVisibleChanged: if (visible) updateHeatmap()
 
+    // Other draws are in use: the backend dropped the picture of the previous ones.
+    readonly property string plotUrl: Globals.BackendWrapper.bayesianHeatmapPlotUrl
+    onPlotUrlChanged: {
+        if (plotUrl === '' && visible && Globals.BackendWrapper.bayesianResultAvailable) {
+            Qt.callLater(updateHeatmap)
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: EaStyle.Sizes.fontPixelSize

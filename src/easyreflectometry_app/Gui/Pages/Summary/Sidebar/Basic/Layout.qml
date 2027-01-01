@@ -11,10 +11,11 @@ import Gui.Globals as Globals
 
 
 EaComponents.SideBarColumn {
+    // The exports evaluate the models, whose parameters a running fit is changing.
 
     EaElements.GroupBox {
         objectName: 'summary.export'  // a tutorial target
-        enabled: Globals.BackendWrapper.summaryCreated
+        enabled: Globals.BackendWrapper.summaryCreated && !Globals.BackendWrapper.analysisFittingRunning
         title: qsTr('Export summary')
         icon: 'download'
         collapsed: false
@@ -23,7 +24,7 @@ EaComponents.SideBarColumn {
     }
 
     EaElements.GroupBox {
-        enabled: Globals.BackendWrapper.summaryCreated
+        enabled: Globals.BackendWrapper.summaryCreated && !Globals.BackendWrapper.analysisFittingRunning
         title: qsTr('Export plots')
         icon: 'chart-line'
         collapsed: false
@@ -32,7 +33,7 @@ EaComponents.SideBarColumn {
     }
 
     EaElements.GroupBox {
-        enabled: Globals.BackendWrapper.summaryCreated
+        enabled: Globals.BackendWrapper.summaryCreated && !Globals.BackendWrapper.analysisFittingRunning
         title: qsTr('Export data')
         icon: 'file-alt'
         collapsed: false

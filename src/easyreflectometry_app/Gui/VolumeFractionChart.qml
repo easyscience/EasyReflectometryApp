@@ -10,6 +10,7 @@ import EasyApplication.Gui.Style as EaStyle
 import EasyApplication.Gui.Elements as EaElements
 
 import Gui.Globals as Globals
+import "Logic/PosteriorBand.js" as PosteriorBand
 
 
 // Volume fraction (occupancy) profile of one model: how much of the volume
@@ -43,7 +44,8 @@ Rectangle {
 
     // What the backend gave for the model and window (Plotting1d.volumeFractionProfile).
     property var info: ({components: [], x_range: [0, 1], y_range: [-0.02, 1.05], notice: '', error: '', note: ''})
-    // One {component, line, area} per drawn component.
+    // One {component, line, area, band} per drawn component; `band` (the credible band of a
+    // Bayesian analysis) is null on the Sample page.
     property var traces: []
     property string drawnSignature: ''
     property string drawnWindow: ''
@@ -235,6 +237,13 @@ Rectangle {
     Connections {
         target: Globals.BackendWrapper
         function onSamplePageDataChanged() { Qt.callLater(root.refresh) }
+        function onPosteriorBandsChanged() {
+            if (root.active) {
+                root.refresh()
+            } else {
+                root.dirty = true
+            }
+        }
     }
 
     Connections {
@@ -261,6 +270,10 @@ Rectangle {
             for (let i = 0; i < traces.length; i++) {
                 Globals.BackendWrapper.plottingFillVolumeFractionSeries(traces[i].line, traces[i].area, modelIndex,
                                                                         traces[i].component.key, zWindow[0], zWindow[1])
+                if (traces[i].band) {
+                    PosteriorBand.fill(traces[i].band, null,
+                                       Globals.BackendWrapper.plottingGetPosteriorVolumeFractionBand(modelIndex, traces[i].component.key), 0)
+                }
             }
         }
         // A zoom survives refreshes that keep the ranges (most edits); new ranges refit the axes.
@@ -279,6 +292,9 @@ Rectangle {
         for (let i = 0; i < traces.length; i++) {
             chartView.removeSeries(traces[i].area)
             chartView.removeSeries(traces[i].line)
+            if (traces[i].band) {
+                chartView.removeSeries(traces[i].band)
+            }
         }
         let created = []
         for (let c = 0; c < info.components.length; c++) {
@@ -288,11 +304,14 @@ Rectangle {
             const area = chartView.createSeries(ChartView.SeriesTypeArea, component.label, zAxis, phiAxis)
             area.lowerSeries = Qt.createQmlObject('import QtCharts; LineSeries {}', area)
             area.borderWidth = 0
+            const band = page === 'analysis'
+                       ? PosteriorBand.createArea(chartView, ChartView, component.label + ' band', zAxis, phiAxis, traceColor(component), 0.35)
+                       : null
             const line = chartView.createSeries(ChartView.SeriesTypeLine, component.label, zAxis, phiAxis)
             line.width = 2
             line.style = component.dashed ? Qt.DashLine : Qt.SolidLine
             line.hovered.connect((point, state) => showTooltip(component.label, point, state))
-            created.push({component: component, line: line, area: area})
+            created.push({component: component, line: line, area: area, band: band})
         }
         traces = created
         drawnSignature = signature(info.components)

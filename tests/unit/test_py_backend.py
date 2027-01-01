@@ -115,9 +115,10 @@ class StubAnalysis(QObject):
     experimentsChanged = Signal()
     parametersChanged = Signal()
     inequalityContextChanged = Signal()
-    posteriorPredictiveReady = Signal(object, object, object, object)
-    posteriorPredictiveSldReady = Signal(object, object, object, object)
-    posteriorPredictiveCleared = Signal()
+    posteriorBandsReady = Signal(object, object, float)
+    posteriorBandsCleared = Signal()
+    posteriorRefreshed = Signal()
+    samplingEnded = Signal()
     fitPreviewReady = Signal()
     fittingChanged = Signal()
 
@@ -145,6 +146,9 @@ class StubAnalysis(QObject):
     def reset_selected_experiments(self):
         self.reset_selection_calls += 1
         return False
+
+    def report_bands(self):
+        return {}
 
     def clearBayesianResults(self):
         self.bayesian_clear_calls += 1
@@ -181,6 +185,9 @@ class StubSummary(QObject):
     def refreshPaths(self):
         pass
 
+    def set_bands_provider(self, provider):
+        self.bands_provider = provider
+
 
 class StubStatusLogic:
     def __init__(self):
@@ -211,7 +218,6 @@ class StubPlotting(QObject):
         super().__init__(parent)
         self.selection = selection
         self.posterior = None
-        self.posterior_sld = None
         self.reset_calls = 0
         self.channel_notifications = 0
         self.magnetic_notifications = 0
@@ -249,17 +255,11 @@ class StubPlotting(QObject):
     def reset_data(self):
         self.reset_calls += 1
 
-    def set_posterior_predictive(self, q, median, lower, upper):
-        self.posterior = (q, median, lower, upper)
+    def set_posterior_bands(self, reflectivity, profiles, level):
+        self.posterior = (reflectivity, profiles, level)
 
-    def set_posterior_predictive_sld(self, z, median, lower, upper):
-        self.posterior_sld = (z, median, lower, upper)
-
-    def clear_posterior_predictive(self):
+    def clear_posterior_bands(self):
         self.posterior = None
-
-    def clear_posterior_predictive_sld(self):
-        self.posterior_sld = None
 
     def refreshSamplePage(self):
         self.refresh_calls['sample'] += 1
@@ -354,17 +354,31 @@ def test_analysis_and_plotting_share_one_experiment_selection(monkeypatch, qcore
     assert backend._analysis.selection is backend._plotting_1d.selection
 
 
-def test_posterior_predictive_reaches_plotting_through_signals(monkeypatch, qcore_application):
+def test_posterior_bands_reach_plotting_and_the_report(monkeypatch, qcore_application):
     backend = _make_backend(monkeypatch)
+    summaries = []
+    backend._summary.summaryChanged.connect(lambda: summaries.append(True))
 
-    backend._analysis.posteriorPredictiveReady.emit([1.0], [2.0], [1.5], [2.5])
-    backend._analysis.posteriorPredictiveSldReady.emit([0.0], [1.0], [0.5], [1.5])
-    assert backend._plotting_1d.posterior == ([1.0], [2.0], [1.5], [2.5])
-    assert backend._plotting_1d.posterior_sld == ([0.0], [1.0], [0.5], [1.5])
+    backend._analysis.posteriorBandsReady.emit(['band'], ['profile'], 0.68)
+    assert backend._plotting_1d.posterior == (['band'], ['profile'], 0.68)
+    assert backend._summary.bands_provider == backend._analysis.report_bands
 
-    backend._analysis.posteriorPredictiveCleared.emit()
+    backend._analysis.posteriorRefreshed.emit()
+    assert summaries == [True]
+    backend._analysis.posteriorBandsCleared.emit()
     assert backend._plotting_1d.posterior is None
-    assert backend._plotting_1d.posterior_sld is None
+
+
+def test_the_end_of_a_sampling_run_redraws_without_marking_the_project(monkeypatch, qcore_application):
+    backend = _make_backend(monkeypatch)
+    before = backend._plotting_1d.reset_calls
+    marked = []
+    monkeypatch.setattr(backend._project, 'markDirty', lambda: marked.append(True), raising=False)
+
+    backend._analysis.samplingEnded.emit()
+
+    assert backend._plotting_1d.reset_calls == before + 1
+    assert marked == [] and 'samplingEnded' not in backend_module.DIRTYING_SIGNALS['_analysis']
 
 
 def test_selection_is_pruned_after_model_removal_and_project_changes(monkeypatch, qcore_application):

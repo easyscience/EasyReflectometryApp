@@ -29,6 +29,8 @@ class Summary:
         self._project_lib = project_lib
         # The report lists the app's own version with the library's.
         self._summary = SummaryLib(project_lib, software={'EasyReflectometry app': PYPROJECT['project']['version']})
+        #: Returns the credible bands for the report's reflectivity figure (`Analysis.report_bands`).
+        self.bands_provider = dict
         self._file_name = 'summary'
         self._plot_file_name = 'plots'
         self._data_file_name = 'data'
@@ -75,9 +77,13 @@ class Summary:
         target = Path(folder) if folder else self._project_lib.path
         return export_data(self._project_lib, target, self._data_file_name, fmt)
 
+    def _compile(self, **kwargs) -> str:
+        self._summary.bands = self.bands_provider()
+        return self._summary.compile_html_summary(**kwargs)
+
     @property
     def as_html(self) -> str:
-        return self._inject_models_section(self._summary.compile_html_summary())
+        return self._inject_models_section(self._compile())
 
     def save_as_html(self, file_path: str | None = None) -> None:
         if not self._project_lib.path.exists():
@@ -85,7 +91,7 @@ class Summary:
 
         target_path = Path(file_path) if file_path else self.file_path.with_suffix('.html')
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        html_content = self._inject_models_section(self._summary.compile_html_summary(figures=True))
+        html_content = self._inject_models_section(self._compile(figures=True))
 
         with open(target_path, 'w', encoding='utf-8') as report_file:
             report_file.write(html_content)
@@ -99,7 +105,7 @@ class Summary:
         # Not the library's save_pdf_summary: that renders its own page, without
         # the models table this report adds. Static figures, since the PDF
         # converter cannot run plotly's JavaScript.
-        html = self._inject_models_section(self._summary.compile_html_summary(figures=True, interactive=False))
+        html = self._inject_models_section(self._compile(figures=True, interactive=False))
         _html_to_pdf(html, target_path)
 
     def save_plot(self, file_path: str, width_cm: float, height_cm: float, include_volume_fraction: bool = False) -> None:

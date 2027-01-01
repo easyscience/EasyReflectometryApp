@@ -378,10 +378,6 @@ class Fitting:
         # The unit and budget are known once the run is prepared (prepare_threaded_fit).
         self._start_run('fit', '')
 
-    _POLARIZED_SAMPLE_MESSAGE = (
-        'Bayesian sampling of polarized experiments is not supported yet.'
-    )
-
     _NO_UNCERTAINTIES_SAMPLE_MESSAGE = (
         '{names}: every point has zero uncertainty, so the sampler has no likelihood to work with. '
         'Load the data with an uncertainty column, or set "Zero-variance points" to mighell in '
@@ -395,15 +391,17 @@ class Fitting:
             return []
         names = []
         for experiment in experiments:
-            variances = np.asarray(experiment.ye, dtype=float)
-            if variances.size and np.all(variances <= 0.0):
-                names.append(f"'{experiment.name}'")
+            channels = getattr(experiment, 'available_channels', None)
+            datasets = (
+                {experiment.name: experiment}
+                if channels is None
+                else {f'{experiment.name} ({channel.value})': experiment[channel] for channel in channels}
+            )
+            for name, dataset in datasets.items():
+                variances = np.asarray(dataset.ye, dtype=float)
+                if variances.size and np.all(variances <= 0.0):
+                    names.append(f"'{name}'")
         return names
-
-    def _has_polarized_experiments(self, experiments: Optional[list] = None) -> bool:
-        """Whether any of `experiments` (by default every loaded one) carries per-channel data."""
-        experiments = ordered_experiments(self._project_lib) if experiments is None else experiments
-        return any(getattr(experiment, 'available_channels', None) is not None for experiment in experiments)
 
     def _included_experiments(self) -> list:
         """The experiments whose Fit box is ticked, in order."""
@@ -622,9 +620,6 @@ class Fitting:
                 names = ', '.join(f"'{name}'" for name in unbound)
                 self._fail_before_start(f'{names} cannot be sampled: no model is assigned.')
                 return None
-            if self._has_polarized_experiments(experiments):
-                self._fail_before_start(self._POLARIZED_SAMPLE_MESSAGE)
-                return None
             # The library refuses these too, but names its Python argument; this names the control.
             no_errors = self._experiments_without_uncertainties(experiments)
             if no_errors:
@@ -674,7 +669,14 @@ class Fitting:
         self._fit_error_message = None
         self._result = None
         self._results = []
+        # A stopped extension keeps its draws: it finished, and is not a cancelled run.
+        self.reset_stop_flag()
         self.clear_fit_progress()
+
+    @property
+    def is_sampling(self) -> bool:
+        """Whether the running, or the latest, operation is a sampling run."""
+        return self._run_kind == 'sample'
 
     def on_sample_progress(self, payload: dict) -> None:
         """Update transient state from an in-flight DREAM sampling progress payload."""

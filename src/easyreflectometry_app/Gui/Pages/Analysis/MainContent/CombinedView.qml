@@ -15,6 +15,7 @@ import EasyApplication.Gui.Charts as EaCharts
 import Gui as Gui
 import Gui.Globals as Globals
 import "../../../Logic/MeasuredScatter.js" as MeasuredScatter
+import "../../../Logic/PosteriorBand.js" as PosteriorBand
 import "../../../Logic/ChartHover.js" as ChartHover
 
 
@@ -264,7 +265,7 @@ Rectangle {
                     visible: errorUpperSerie.visible
                 }
 
-                // Posterior predictive overlay (Bayesian)
+                // Credible band of the single experiment (Bayesian); the dynamic series have their own
                 LineSeries {
                     id: ppMedianSerie
                     name: qsTr("Posterior median")
@@ -272,52 +273,54 @@ Rectangle {
                     axisY: analysisChartView.axisY
                     color: "#E67E22"
                     width: 5
-                    visible: Globals.BackendWrapper.bayesianResultAvailable
+                    visible: !analysisChartView.useDynamicSeries
                 }
 
                 AreaSeries {
                     id: ppBandSerie
-                    name: qsTr("95% credible interval")
+                    name: analysisChartView.bandLabel
                     axisX: analysisChartView.currentXAxis()
                     axisY: analysisChartView.axisY
                     color: Qt.rgba(0.902, 0.494, 0.133, 0.25)  // orange with alpha
-                    borderWidth: 0
+                    borderColor: "transparent"  // a width of 0 still draws a one-pixel outline
                     upperSeries: LineSeries {
-                        id: ppUpperSerie
                         axisX: analysisChartView.currentXAxis()
                         axisY: analysisChartView.axisY
-                        visible: Globals.BackendWrapper.bayesianResultAvailable
+                        visible: ppBandSerie.visible
                     }
                     lowerSeries: LineSeries {
-                        id: ppLowerSerie
                         axisX: analysisChartView.currentXAxis()
                         axisY: analysisChartView.axisY
-                        visible: Globals.BackendWrapper.bayesianResultAvailable
+                        visible: ppBandSerie.visible
                     }
-                    visible: Globals.BackendWrapper.bayesianResultAvailable
+                    visible: !analysisChartView.useDynamicSeries
                 }
+
+                readonly property string bandLabel: qsTr("%1% credible interval").arg(Globals.BackendWrapper.bayesianCredibleLevel)
+                // Whether any experiment drawn has a band, for the legend
+                property bool bandDrawn: false
 
                 Connections {
                     target: Globals.BackendWrapper
-                    function onPosteriorPredictiveDataChanged() {
-                        analysisChartView.refreshPosteriorPredictiveOverlay()
+                    function onPosteriorBandsChanged() {
+                        analysisChartView.refreshPosteriorBands()
                     }
                 }
 
-                function refreshPosteriorPredictiveOverlay() {
-                    ppMedianSerie.clear()
-                    ppUpperSerie.clear()
-                    ppLowerSerie.clear()
-                    const q  = Globals.BackendWrapper.posteriorPredictiveQ
-                    const m  = Globals.BackendWrapper.posteriorPredictiveMedian
-                    const lo = Globals.BackendWrapper.posteriorPredictiveLower
-                    const hi = Globals.BackendWrapper.posteriorPredictiveUpper
-                    if (!q || !m || !lo || !hi) return
-                    for (let i = 0; i < q.length; ++i) {
-                        ppMedianSerie.append(q[i], m[i])
-                        ppLowerSerie.append(q[i], lo[i])
-                        ppUpperSerie.append(q[i], hi[i])
+                function refreshPosteriorBands() {
+                    // The series that are not in use are emptied: they would keep an earlier band.
+                    const single = useDynamicSeries ? ({})
+                                 : Globals.BackendWrapper.plottingGetPosteriorBand(Globals.BackendWrapper.analysisExperimentsCurrentIndex, '')
+                    let drawn = PosteriorBand.fill(ppBandSerie, ppMedianSerie, single, 0)
+                    for (let i = 0; i < multiExperimentSeries.length; i++) {
+                        const seriesSet = multiExperimentSeries[i]
+                        const band = Globals.BackendWrapper.plottingGetPosteriorBand(seriesSet.expIndex, seriesSet.channel)
+                        const filled = PosteriorBand.fill(seriesSet.bandSerie, seriesSet.medianSerie, band, seriesSet.offset)
+                        seriesSet.bandSerie.visible = filled
+                        seriesSet.medianSerie.visible = filled
+                        drawn = drawn || filled
                     }
+                    bandDrawn = drawn
                 }
 
                 function updateReferenceLines() {
@@ -353,6 +356,7 @@ Rectangle {
                             createExperimentSeries(expData.index, expData.name, expData.color, expData.channel || "", shown)
                         }
                     }
+                    refreshPosteriorBands()
                 }
 
                 function clearMultiExperimentSeries() {
@@ -371,6 +375,8 @@ Rectangle {
                         if (seriesSet.calculatedSerie) {
                             analysisChartView.removeSeries(seriesSet.calculatedSerie)
                         }
+                        analysisChartView.removeSeries(seriesSet.bandSerie)
+                        analysisChartView.removeSeries(seriesSet.medianSerie)
                     }
                     multiExperimentSeries = []
                 }
@@ -387,6 +393,12 @@ Rectangle {
                                      : ((modelColors && expIndex >= 0 && expIndex < modelColors.length)
                                         ? modelColors[expIndex]
                                         : color)
+
+                    // Behind the data: the band and its median, empty without a Bayesian result
+                    var bandSerie = PosteriorBand.createArea(analysisChartView, ChartView, `${expName} - ${bandLabel}`,
+                                                             xAxis, analysisChartView.axisY, modelColor, 0.25)
+                    var medianSerie = PosteriorBand.createMedian(analysisChartView, ChartView, `${expName} - Posterior median`,
+                                                                 xAxis, analysisChartView.axisY, modelColor)
 
                     // Create measured data series (scatter points)
                     var measuredSerie = MeasuredScatter.create(analysisChartView, ChartView, ScatterSeries,
@@ -412,6 +424,8 @@ Rectangle {
                         errorUpperSerie: errorBounds.upper,
                         errorLowerSerie: errorBounds.lower,
                         calculatedSerie: calculatedSerie,
+                        bandSerie: bandSerie,
+                        medianSerie: medianSerie,
                         expIndex: expIndex,
                         expName: expName,
                         color: color,
@@ -560,6 +574,7 @@ Rectangle {
                     Globals.BackendWrapper.plottingSetQtChartsSerieRef('analysisPage', 'calculatedSerie',
                                                                        useLogQAxis ? logModeSeries.calculatedSerie : calculated)
                     Globals.BackendWrapper.plottingRefreshAnalysis()
+                    refreshPosteriorBands()
                 }
 
                 function resetAxes() {
@@ -751,14 +766,14 @@ Rectangle {
                             color: analysisChartView.calcSerie.color
                         }
 
-                        // Bayesian posterior predictive legend
+                        // Bayesian legend; with several experiments each band has its own colour
                         Row {
-                            visible: !analysisChartView.useDynamicSeries && Globals.BackendWrapper.bayesianResultAvailable
+                            visible: analysisChartView.bandDrawn
                             spacing: EaStyle.Sizes.fontPixelSize * 0.3
                             Rectangle {
                                 width: EaStyle.Sizes.fontPixelSize * 1.2
                                 height: 2
-                                color: "#E67E22"
+                                color: analysisChartView.useDynamicSeries ? EaStyle.Colors.themeForegroundMinor : ppMedianSerie.color
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             EaElements.Label {
@@ -767,16 +782,17 @@ Rectangle {
                             }
                         }
                         Row {
-                            visible: !analysisChartView.useDynamicSeries && Globals.BackendWrapper.bayesianResultAvailable
+                            visible: analysisChartView.bandDrawn
                             spacing: EaStyle.Sizes.fontPixelSize * 0.3
                             Rectangle {
                                 width: EaStyle.Sizes.fontPixelSize * 1.2
                                 height: EaStyle.Sizes.fontPixelSize * 0.6
-                                color: Qt.rgba(0.902, 0.494, 0.133, 0.25)
+                                color: analysisChartView.useDynamicSeries ? EaStyle.Colors.themeForegroundMinor : ppMedianSerie.color
+                                opacity: 0.25
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             EaElements.Label {
-                                text: qsTr("95% credible interval")
+                                text: analysisChartView.bandLabel
                                 color: EaStyle.Colors.themeForegroundMinor
                             }
                         }
@@ -876,9 +892,6 @@ Rectangle {
                     
                     // Initialize reference lines
                     updateReferenceLines()
-
-                    // Initialize posterior predictive overlay if results already exist
-                    Qt.callLater(refreshPosteriorPredictiveOverlay)
                 }
 
                 function recreateSeriesForCurrentMode() {

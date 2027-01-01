@@ -378,6 +378,8 @@ class FakeProject:
     _model_index = RealProject._model_index
     set_model_for_experiment = RealProject.set_model_for_experiment
     experiments_for_model = RealProject.experiments_for_model
+    clear_last_sample = RealProject.clear_last_sample
+    last_sample = RealProject.last_sample
     current_experiment_index = RealProject.current_experiment_index
 
     def _settle_unmeasured_resolution(self, dataset, model):
@@ -461,6 +463,7 @@ class FakeProject:
         self.calculator_supports_magnetism = calculator_name == 'refl1d'
         self.minimizer = FakeMinimizerValue(minimizer_name)
         self.fit_settings = FitSettings()
+        self._last_sample = None
         self.load_report = []
         self._fitter = None
         self.fitter = None

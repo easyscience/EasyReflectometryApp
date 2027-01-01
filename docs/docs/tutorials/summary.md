@@ -13,7 +13,8 @@ default settings, as in [simple fitting](./simple_fitting.md):
 
 ## The report
 
-The report has four sections.
+The report has four sections, and a fifth, *Bayesian analysis*, after a
+[sampling run](./bayesian.md).
 
 **Project information** gives the title and description of the project and the number of
 loaded experiments.
@@ -94,8 +95,8 @@ measured and calculated reflectivity:
   `sld_plot.jpg` and `fit_experiment_plot.jpg`, in the project folder, even when the PDF is
   saved somewhere else. The PDF has no **All Samples** table.
 
-The reflectivity figure draws each dataset of the last fit with the curve it was fitted to,
-or every loaded dataset when there has been no fit. A polarised experiment is drawn with one
+The reflectivity figure draws each dataset of the last fit and of the last sampling run with
+its curve, or every loaded dataset when there has been neither. A polarised experiment is drawn with one
 colour per spin channel. With more than one experiment, each is shifted up by a factor of
 10 from the one before, and its legend entry says by how much, e.g. `(×10)`.
 

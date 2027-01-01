@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2026 EasyReflectometry contributors <support@easyreflectometry.org>
 # SPDX-License-Identifier: BSD-3-Clause
-"""Exhaustive tests for Bayesian functionality in the analysis backend layer."""
+"""Bayesian sampling through the analysis backend, on the real library, worker and sampler.
 
+The worker runs in the calling thread, so a test sees the state right after a run.
+"""
+
+import dataclasses
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,1049 +14,481 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from numpy.testing import assert_allclose
-from PySide6.QtCore import QObject
+from easyreflectometry import Minimizers as MinimizerEnum
+from easyreflectometry import Project as RealProject
+from easyreflectometry.analysis import bayesian as lib_bayesian
+from easyreflectometry.contrasts import ReplaceMaterial
+from easyreflectometry.data import DataSet1D
+from easyreflectometry.fitting import MultiFitter
+from easyreflectometry.sample import Material
+from easyscience import global_object
 from PySide6.QtCore import QUrl
-from PySide6.QtCore import Signal
 
 from easyreflectometry_app.Backends.Py import analysis as analysis_module
-from tests.unit.factories import make_project
+from easyreflectometry_app.Backends.Py.plotting_1d import Plotting1d
+from easyreflectometry_app.Backends.Py.workers import FitterWorker
 
-# ---------------------------------------------------------------------------
-# Stub helpers  (reuse + extend the stubs from test_analysis.py)
-# ---------------------------------------------------------------------------
-
-class StubParametersLogic:
-    def __init__(self, _project_lib):
-        self._all_params = []
-
-    def set_group_by(self, _value):
-        return False
-
-    def all_parameters(self):
-        return self._all_params
+Q = np.linspace(0.01, 0.25, 30)
 
 
-class StubCalculatorsLogic:
-    def __init__(self, _project_lib):
-        pass
-
-
-class StubExperimentLogic:
-    def __init__(self, project_lib):
-        self._project_lib = project_lib
-        self._current_index = 0
-
-    def available(self):
-        return ['Exp 1']
-
-    def current_index(self):
-        return self._current_index
-
-
-class StubMinimizersLogic:
-    def __init__(self, _project_lib):
-        self._bayesian = False
-        self.tolerance = None
-        self.max_iterations = None
-
-    def selected_minimizer_enum(self):
-        return None
-
-    def is_bayesian_selected(self):
-        return self._bayesian
-
-    def set_bayesian(self, value):
-        self._bayesian = value
-
-
-class StubFittingLogic:
-    def __init__(self):
-        self.sample_step = 0
-        self.sample_total_steps = 0
-        self.sample_has_update = False
-        self.running = False
-        self.fit_error_message = ''
-        self.fit_cancelled = False
-        self.fit_success = False
-
-    def snapshot_constraints_factory(self):
-        return None
-
-    def prepare_for_threaded_sample(self, burn=0):
-        self.prepared_burn = burn
-
-    def prepare_threaded_sample(self, minimizers_logic):
-        return 'fake-multi-fitter'
-
-    def on_sample_finished(self):
-        pass
-
-    def on_sample_progress(self, payload):
-        self.sample_step = payload.get('iteration', 0)
-        self.sample_total_steps = payload.get('total_steps', 0)
-        self.sample_has_update = True
-
-    def reset_stop_flag(self):
-        pass
-
-    def prepare_for_threaded_fit(self):
-        pass
-
-    def stop_fit(self):
-        self.running = False
-        self.fit_cancelled = True
-
-    def on_fit_failed(self, msg):
-        self.fit_error_message = msg
-
-    def on_fit_cancelled(self, msg, best):
-        self.fit_error_message = msg
-
-
-class StubPlotting:
-    def __init__(self):
-        self.posterior_q = None
-        self.posterior_median = None
-        self.posterior_lo = None
-        self.posterior_hi = None
-        self.sld_z = None
-        self.sld_median = None
-        self.sld_lo = None
-        self.sld_hi = None
-
-    def set_posterior_predictive(self, q, median, lo, hi):
-        self.posterior_q = q
-        self.posterior_median = median
-        self.posterior_lo = lo
-        self.posterior_hi = hi
-
-    def set_posterior_predictive_sld(self, z, median, lo, hi):
-        self.sld_z = z
-        self.sld_median = median
-        self.sld_lo = lo
-        self.sld_hi = hi
-
-    def clear_posterior_predictive(self):
-        self.posterior_q = None
-        self.posterior_median = None
-        self.posterior_lo = None
-        self.posterior_hi = None
-
-    def clear_posterior_predictive_sld(self):
-        self.sld_z = None
-        self.sld_median = None
-        self.sld_lo = None
-        self.sld_hi = None
-
-
-class StubWorker(QObject):
-    finished = Signal(list)
-    failed = Signal(str)
-    progressDetail = Signal(dict)
-    previewRequested = Signal(dict)
-
-    instances = []
-
-    def __init__(self, fitter, method_name, args=(), kwargs=None, parent=None, preview_interval_s=0.0):
-        super().__init__(parent)
-        self.fitter = fitter
-        self.method_name = method_name
-        self.args = args
-        self.kwargs = kwargs or {}
-        self.parent = parent
-        self.stop_calls = 0
-        self.start_calls = 0
-        self.delete_calls = 0
-        self.termination_enabled = None
-        StubWorker.instances.append(self)
-
-    def setTerminationEnabled(self, value):
-        self.termination_enabled = value
-
-    def start(self):
-        self.start_calls += 1
-
-    def stop(self):
-        self.stop_calls += 1
-
-    def deleteLater(self):
-        self.delete_calls += 1
-
-
-# ---------------------------------------------------------------------------
-# Sample posterior data
-# ---------------------------------------------------------------------------
-
-SAMPLE_POSTERIOR_2D = {
-    'draws': np.array([
-        [1.0, 2.0],
-        [1.1, 2.1],
-        [0.9, 1.9],
-        [1.05, 2.05],
-    ]),
-    'param_names': ['thickness', 'roughness'],
-}
-
-SAMPLE_POSTERIOR_3D = {
-    'draws': np.array([
-        [[1.0, 2.0], [1.1, 2.1], [0.95, 1.95], [1.05, 2.05],
-         [1.02, 2.02], [0.98, 1.98], [1.07, 2.07], [0.93, 1.93]],
-        [[0.9, 1.9], [1.0, 2.0], [1.1, 2.1], [0.85, 1.85],
-         [1.05, 2.05], [0.95, 1.95], [1.08, 2.08], [0.92, 1.92]],
-    ]),
-    'param_names': ['thickness', 'roughness'],
-}
-
-
-# ---------------------------------------------------------------------------
-# Fixtures
-# ---------------------------------------------------------------------------
-
-@pytest.fixture
-def analysis(monkeypatch):
-    """Build an Analysis instance with all stubs wired in."""
-    monkeypatch.setattr(analysis_module, 'ParametersLogic', StubParametersLogic)
-    monkeypatch.setattr(analysis_module, 'CalculatorsLogic', StubCalculatorsLogic)
-    monkeypatch.setattr(analysis_module, 'ExperimentLogic', StubExperimentLogic)
-    monkeypatch.setattr(analysis_module, 'MinimizersLogic', StubMinimizersLogic)
-    monkeypatch.setattr(analysis_module, 'FitterWorker', StubWorker)
-    # Replace the fitting logic with our stub
-    monkeypatch.setattr(analysis_module, 'FittingLogic', lambda _project_lib: StubFittingLogic())
-
-    project = make_project()
-    analysis_inst = analysis_module.Analysis(project)
-    analysis_inst._clearCacheAndEmitParametersChanged = MagicMock()
-    # Connected the way PyBackend connects the real Plotting1d.
-    plotting = StubPlotting()
-    analysis_inst.posteriorPredictiveReady.connect(plotting.set_posterior_predictive)
-    analysis_inst.posteriorPredictiveSldReady.connect(plotting.set_posterior_predictive_sld)
-    analysis_inst.posteriorPredictiveCleared.connect(plotting.clear_posterior_predictive)
-    analysis_inst.posteriorPredictiveCleared.connect(plotting.clear_posterior_predictive_sld)
-    analysis_inst.plotting_stub = plotting
-    return analysis_inst
+@pytest.fixture(autouse=True)
+def _clean_registry(monkeypatch):
+    global_object.registry.clear()
+    monkeypatch.setattr(FitterWorker, 'start', FitterWorker.run)
+    yield
+    global_object.registry.clear()
 
 
 @pytest.fixture
-def analysis_with_posterior(analysis):
-    """Analysis with a posterior result set on the Bayesian logic."""
-    analysis._bayesian_logic._posterior = SAMPLE_POSTERIOR_2D
+def project() -> RealProject:
+    """Two contrasts with an experiment each and a third experiment left out of the fit; one thickness is free."""
+    project = RealProject()
+    project.default_model()
+    project.add_contrast(0, 'H2O', [ReplaceMaterial(project._materials[1], Material(sld=-0.56, isld=0, name='H2O'))])
+    for parameter in project.parameters:
+        if parameter.independent:
+            parameter.fixed = True
+    thickness = _thickness(project)
+    thickness.fixed = False
+    thickness.min, thickness.max = 50, 200
+    experiments = {}
+    for key, (name, model) in enumerate((('first', 0), ('second', 1), ('left out', 0))):
+        y = project.model_data_for_model_at_index(model, q_range=Q).y
+        experiments[key] = DataSet1D(
+            name=name, x=Q, y=y, ye=(0.03 * y) ** 2, model=project.models[model], auto_background=False
+        )
+    experiments[2].include_in_fit = False
+    project.experiments = experiments
+    project.q_min, project.q_max = 0.0, 0.2
+    project.minimizer = MinimizerEnum.Bumps_simplex
+    project.fit_settings.mode = 'sample'
+    project.fit_settings.sampling = dataclasses.replace(project.fit_settings.sampling, samples=600, burn=10, seed=1)
+    return project
+
+
+def _thickness(project):
+    return project.models[0].sample[1].layers[0].thickness
+
+
+@pytest.fixture
+def analysis(project, tmp_path, monkeypatch, qcore_application):
+    analysis = analysis_module.Analysis(project)
+    monkeypatch.setattr(analysis, '_plot_file_path', lambda stem, ext='png': tmp_path / f'{stem}.{ext}')
+    analysis.plotting = Plotting1d(project_lib=project, parent=None)
+    # Connected as PyBackend connects them.
+    analysis.posteriorBandsReady.connect(analysis.plotting.set_posterior_bands)
+    analysis.posteriorBandsCleared.connect(analysis.plotting.clear_posterior_bands)
     return analysis
 
 
-# ===================================================================
-# Bayesian property wiring
-# ===================================================================
-
-class TestBayesianSelection:
-    def test_is_bayesian_selected_false_by_default(self, analysis):
-        assert analysis.isBayesianSelected is False
-
-    def test_is_bayesian_selected_true(self, analysis):
-        analysis._minimizers_logic.set_bayesian(True)
-        assert analysis.isBayesianSelected is True
-
-    def test_is_bayesian_reflects_minimizer_change(self, analysis):
-        analysis._minimizers_logic.set_bayesian(True)
-        assert analysis.isBayesianSelected is True
-        analysis._minimizers_logic.set_bayesian(False)
-        assert analysis.isBayesianSelected is False
-
-
-class TestBayesianHyperParameterProperties:
-    """Property wiring for samples, burn, population, thin."""
-
-    def test_bayesian_samples_default(self, analysis):
-        assert analysis.bayesianSamples == 10000
-
-    def test_bayesian_samples_setter_updates_logic(self, analysis):
-        analysis.setBayesianSamples(5000)
-        assert analysis._bayesian_logic.samples == 5000
-
-    def test_bayesian_burn_default(self, analysis):
-        assert analysis.bayesianBurnIn == 2000
-
-    def test_bayesian_burn_setter_updates_logic(self, analysis):
-        analysis.setBayesianBurnIn(1000)
-        assert analysis._bayesian_logic.burn == 1000
-
-    def test_bayesian_population_default(self, analysis):
-        assert analysis.bayesianPopulation == 10
-
-    def test_bayesian_population_setter_updates_logic(self, analysis):
-        analysis.setBayesianPopulation(5)
-        assert analysis._bayesian_logic.population == 5
-
-    def test_bayesian_thinning_default(self, analysis):
-        assert analysis.bayesianThinning == 1
-
-    def test_bayesian_thinning_setter_updates_logic(self, analysis):
-        analysis.setBayesianThinning(3)
-        assert analysis._bayesian_logic.thin == 3
-
-
-class TestBayesianHyperParameterSignals:
-    """Setter slots emit minimizerChanged."""
-
-    def test_set_bayesian_samples_emits(self, analysis):
-        emissions = []
-        analysis.minimizerChanged.connect(lambda: emissions.append('minimizerChanged'))
-        analysis.setBayesianSamples(5000)
-        assert 'minimizerChanged' in emissions
-
-    def test_set_bayesian_burn_emits(self, analysis):
-        emissions = []
-        analysis.minimizerChanged.connect(lambda: emissions.append('minimizerChanged'))
-        analysis.setBayesianBurnIn(1000)
-        assert 'minimizerChanged' in emissions
-
-    def test_set_bayesian_population_emits(self, analysis):
-        emissions = []
-        analysis.minimizerChanged.connect(lambda: emissions.append('minimizerChanged'))
-        analysis.setBayesianPopulation(5)
-        assert 'minimizerChanged' in emissions
-
-    def test_set_bayesian_thinning_emits(self, analysis):
-        emissions = []
-        analysis.minimizerChanged.connect(lambda: emissions.append('minimizerChanged'))
-        analysis.setBayesianThinning(3)
-        assert 'minimizerChanged' in emissions
-
-
-# ===================================================================
-# Bayesian result availability and posterior
-# ===================================================================
-
-class TestBayesianResultAvailable:
-    def test_no_result_by_default(self, analysis):
-        assert analysis.bayesianResultAvailable is False
-
-    def test_result_available_after_posterior(self, analysis_with_posterior):
-        assert analysis_with_posterior.bayesianResultAvailable is True
-
-    def test_result_becomes_unavailable_after_clear(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.clear()
-        assert analysis_with_posterior.bayesianResultAvailable is False
-
-
-class TestBayesianPosterior:
-    def test_none_by_default(self, analysis):
-        assert analysis.bayesianPosterior is None
-
-    def test_returns_formatted_dict(self, analysis_with_posterior):
-        result = analysis_with_posterior.bayesianPosterior
-        assert result is not None
-        assert 'paramNames' in result
-        assert 'nDraws' in result
-        assert result['nDraws'] == 4
-
-    def test_none_after_clear(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.clear()
-        assert analysis_with_posterior.bayesianPosterior is None
-
-
-# ===================================================================
-# Display name mapping
-# ===================================================================
-
-class TestBayesianDisplayNames:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis._bayesian_display_name_list() == []
-
-    def test_empty_when_no_parameters(self, analysis_with_posterior):
-        names = analysis_with_posterior._bayesian_display_name_list()
-        # No parameter mapping → returns original param_names
-        assert names == ['thickness', 'roughness']
-
-    def test_maps_through_parameters_logic(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': 'Thickness'},
-            {'unique_name': 'roughness', 'name': 'Roughness'},
-        ]
-        names = analysis_with_posterior._bayesian_display_name_list()
-        assert names == ['Thickness', 'Roughness']
-
-    def test_fallback_to_unique_name_when_display_missing(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': ''},
-            {'unique_name': 'roughness'},
-        ]
-        names = analysis_with_posterior._bayesian_display_name_list()
-        assert names == ['thickness', 'roughness']
-
-    def test_builds_mapping_dict(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': 'Thickness'},
-            {'unique_name': 'roughness', 'name': 'Roughness'},
-        ]
-        mapping = analysis_with_posterior._bayesian_display_names()
-        assert mapping == {'thickness': 'Thickness', 'roughness': 'Roughness'}
-
-    def test_mapping_handles_exception_gracefully(self, analysis_with_posterior):
-        def broken_all_params():
-            raise RuntimeError('boom')
-
-        analysis_with_posterior._parameters_logic.all_parameters = broken_all_params
-        # Should not raise
-        mapping = analysis_with_posterior._bayesian_display_names()
-        assert mapping == {}
-
-
-# ===================================================================
-# Marginal distributions
-# ===================================================================
-
-class TestBayesianMarginals:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianMarginals == []
-
-    def test_returns_one_entry_per_param(self, analysis_with_posterior):
-        marginals = analysis_with_posterior.bayesianMarginals
-        assert len(marginals) == 2
-
-    def test_marginal_keys(self, analysis_with_posterior):
-        marginals = analysis_with_posterior.bayesianMarginals
-        for m in marginals:
-            assert 'name' in m
-            assert 'mean' in m
-            assert 'std' in m
-            assert 'ci_low' in m
-            assert 'ci_high' in m
-            assert 'binCenters' in m
-            assert 'counts' in m
-
-    def test_marginal_stats_approximate(self, analysis_with_posterior):
-        marginals = analysis_with_posterior.bayesianMarginals
-        # thickness ~ 1.0 ± small, roughness ~ 2.0 ± small
-        assert abs(marginals[0]['mean'] - 1.0) < 0.1
-        assert abs(marginals[1]['mean'] - 2.0) < 0.1
-
-    def test_marginal_names_fallback(self, analysis_with_posterior):
-        marginals = analysis_with_posterior.bayesianMarginals
-        assert marginals[0]['name'] == 'thickness'
-        assert marginals[1]['name'] == 'roughness'
-
-    def test_marginal_names_use_display_names(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': 'Thickness'},
-            {'unique_name': 'roughness', 'name': 'Roughness'},
-        ]
-        marginals = analysis_with_posterior.bayesianMarginals
-        assert marginals[0]['name'] == 'Thickness'
-        assert marginals[1]['name'] == 'Roughness'
-
-    def test_marginal_bin_arrays_have_correct_length(self, analysis_with_posterior):
-        marginals = analysis_with_posterior.bayesianMarginals
-        for m in marginals:
-            assert isinstance(m['binCenters'], list)
-            assert isinstance(m['counts'], list)
-            assert len(m['binCenters']) == len(m['counts']) == 40  # bins=40
-
-
-# ===================================================================
-# Corner plot URL
-# ===================================================================
-
-class TestBayesianCornerPlotUrl:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianCornerPlotUrl == ''
-
-    def test_reading_never_renders(self, analysis_with_posterior):
-        with patch.object(analysis_with_posterior, '_render_corner_plot') as mock:
-            assert analysis_with_posterior.bayesianCornerPlotUrl == ''
-            mock.assert_not_called()
-
-    def test_returns_cached_url(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.corner_plot_url = 'file:///cached.png'
-        url = analysis_with_posterior.bayesianCornerPlotUrl
-        assert url == 'file:///cached.png'
-
-
-# ===================================================================
-# Trace plot URL
-# ===================================================================
-
-class TestBayesianTracePlotUrl:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianTracePlotUrl == ''
-
-    def test_reading_never_renders(self, analysis_with_posterior):
-        with patch.object(analysis_with_posterior, '_render_trace_plot') as mock:
-            assert analysis_with_posterior.bayesianTracePlotUrl == ''
-            mock.assert_not_called()
-
-    def test_returns_cached_url(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.trace_plot_url = 'file:///cached_trace.png'
-        url = analysis_with_posterior.bayesianTracePlotUrl
-        assert url == 'file:///cached_trace.png'
-
-
-# ===================================================================
-# Distribution plot URL
-# ===================================================================
-
-class TestBayesianDistributionPlotUrl:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianDistributionPlotUrl == ''
-
-    def test_reading_never_renders(self, analysis_with_posterior):
-        with patch.object(analysis_with_posterior, '_render_distribution_plot') as mock:
-            assert analysis_with_posterior.bayesianDistributionPlotUrl == ''
-            mock.assert_not_called()
-
-    def test_returns_cached_url(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.distribution_plot_url = 'file:///cached_dist.html'
-        url = analysis_with_posterior.bayesianDistributionPlotUrl
-        assert url == 'file:///cached_dist.html'
-
-
-class TestRenderDistributionPlot:
-    def test_sets_empty_url_when_no_posterior(self, analysis):
-        analysis._render_distribution_plot()
-        assert analysis._bayesian_logic.distribution_plot_url == ''
-
-    def test_handles_import_error_gracefully(self, analysis_with_posterior, caplog):
-        """Distribution plot rendering catches ImportError when plotly is missing."""
-        caplog.set_level(logging.INFO)
-        import builtins
-        original_import = builtins.__import__
-
-        def mock_import(name, *args, **kwargs):
-            if name == 'easyreflectometry.analysis.bayesian':
-                raise ImportError('No module named plotly')
-            return original_import(name, *args, **kwargs)
-
-        with patch.object(builtins, '__import__', mock_import):
-            analysis_with_posterior._render_distribution_plot()
-
-        assert analysis_with_posterior._bayesian_logic.distribution_plot_url == ''
-        assert 'not installed' in caplog.text
-
-
-# ===================================================================
-# Heatmap
-# ===================================================================
-
-class TestBayesianHeatmap:
-    def test_data_none_when_no_posterior(self, analysis):
-        assert analysis.bayesianHeatmapData is None
-
-    def test_plot_url_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianHeatmapPlotUrl == ''
-
-    def test_compute_populates_data(self, analysis_with_posterior):
-        with patch.object(analysis_with_posterior, '_render_heatmap_plot') as mock_render:
-            emissions = []
-            analysis_with_posterior.heatmapChanged.connect(lambda: emissions.append('emitted'))
-            analysis_with_posterior.computeBayesianHeatmap(0, 1)
-
-        assert analysis_with_posterior.bayesianHeatmapData is not None
-        data = analysis_with_posterior.bayesianHeatmapData
-        assert 'xLabel' in data
-        assert 'yLabel' in data
-        assert 'xCenters' in data
-        assert 'yCenters' in data
-        assert 'zValues' in data
-        mock_render.assert_called_once_with(0, 1)
-        assert 'emitted' in emissions
-
-    def test_compute_does_nothing_without_posterior(self, analysis):
-        emissions = []
-        analysis.heatmapChanged.connect(lambda: emissions.append('emitted'))
-        analysis.computeBayesianHeatmap(0, 1)
-        assert analysis.bayesianHeatmapData is None
-        assert emissions == []
-
-    def test_compute_with_3d_draws(self, analysis):
-        analysis._bayesian_logic._posterior = SAMPLE_POSTERIOR_3D
-        with patch.object(analysis, '_render_heatmap_plot'):
-            analysis.computeBayesianHeatmap(0, 1)
-        data = analysis.bayesianHeatmapData
-        assert data is not None
-        assert data['xLabel'] == 'thickness'
-        assert data['yLabel'] == 'roughness'
-
-    def test_param_names_for_display(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': 'Thickness'},
-            {'unique_name': 'roughness', 'name': 'Roughness'},
-        ]
-        with patch.object(analysis_with_posterior, '_render_heatmap_plot'):
-            analysis_with_posterior.computeBayesianHeatmap(0, 1)
-        data = analysis_with_posterior.bayesianHeatmapData
-        assert data['xLabel'] == 'Thickness'
-        assert data['yLabel'] == 'Roughness'
-
-
-# ===================================================================
-# Plot file paths
-# ===================================================================
-
-class TestPlotFilePath:
-    def test_returns_path_in_tempdir(self, analysis):
-        path = analysis._plot_file_path('corner')
-        assert isinstance(path, Path)
-        assert 'EasyReflectometryApp' in str(path)
-        assert 'bayesian' in str(path)
-        assert path.name == 'corner.png'
-
-    def test_html_ext(self, analysis):
-        path = analysis._plot_file_path('corner', 'html')
-        assert path.name == 'corner.html'
-
-    def test_url_from_stem(self, analysis):
-        url = analysis._plot_file_url('corner')
-        assert url.startswith('file:///')
-        assert 'corner.png' in url
-
-    def test_different_stems(self, analysis):
-        assert analysis._plot_file_path('trace').name == 'trace.png'
-        assert analysis._plot_file_path('heatmap_0_1').name == 'heatmap_0_1.png'
-
-
-# ===================================================================
-# Render methods (basic smoke tests — MPL rendering is tested separately)
-# ===================================================================
-
-class TestRenderCornerPlot:
-    def test_sets_empty_url_when_no_posterior(self, analysis):
-        analysis._render_corner_plot()
-        assert analysis._bayesian_logic.corner_plot_url == ''
-
-    def test_handles_import_error_gracefully(self, analysis_with_posterior, caplog):
-        """Corner plot rendering catches ImportError when plotly is missing."""
-        caplog.set_level(logging.INFO)
-        import builtins
-        original_import = builtins.__import__
-
-        def mock_import(name, *args, **kwargs):
-            if name == 'easyreflectometry.analysis.bayesian':
-                raise ImportError('No module named plotly')
-            return original_import(name, *args, **kwargs)
-
-        with patch.object(builtins, '__import__', mock_import):
-            analysis_with_posterior._render_corner_plot()
-
-        assert analysis_with_posterior._bayesian_logic.corner_plot_url == ''
-        assert 'not installed' in caplog.text
-
-
-class TestRenderTracePlot:
-    def test_sets_empty_url_when_no_posterior(self, analysis):
-        analysis._render_trace_plot()
-        assert analysis._bayesian_logic.trace_plot_url == ''
-
-    def test_handles_import_error_gracefully(self, analysis_with_posterior, caplog):
-        """Trace plot rendering catches ImportError when plotly is missing."""
-        caplog.set_level(logging.INFO)
-        import builtins
-        original_import = builtins.__import__
-
-        def mock_import(name, *args, **kwargs):
-            if name == 'easyreflectometry.analysis.bayesian':
-                raise ImportError('No module named plotly')
-            return original_import(name, *args, **kwargs)
-
-        with patch.object(builtins, '__import__', mock_import):
-            analysis_with_posterior._render_trace_plot()
-
-        assert analysis_with_posterior._bayesian_logic.trace_plot_url == ''
-        assert 'not installed' in caplog.text
-
-
-class TestRenderHeatmapPlot:
-    def test_sets_empty_url_when_no_posterior(self, analysis):
-        analysis._render_heatmap_plot(0, 1)
-        assert analysis._bayesian_logic.heatmap_plot_url == ''
-
-    def test_renders_with_posterior(self, analysis_with_posterior):
-        with patch('matplotlib.pyplot') as mock_plt:
-            mock_fig = MagicMock()
-            mock_plt.subplots.return_value = (mock_fig, MagicMock())
-            analysis_with_posterior._render_heatmap_plot(0, 1)
-            assert mock_plt.subplots.called
-
-
-# ===================================================================
-# Diagnostics
-# ===================================================================
-
-class TestBayesianDiagnostics:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianDiagnostics == {}
-
-    def test_computes_lazily(self, analysis_with_posterior):
-        with patch.object(analysis_with_posterior, '_compute_diagnostics') as mock:
-            analysis_with_posterior.bayesianDiagnostics
-            mock.assert_called_once()
-
-    def test_returns_cached(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.diagnostics = {'already': 'computed'}
-        with patch.object(analysis_with_posterior, '_compute_diagnostics') as mock:
-            result = analysis_with_posterior.bayesianDiagnostics
-            assert result == {'already': 'computed'}
-            mock.assert_not_called()
-
-    def test_basic_diagnostics_shape(self, analysis_with_posterior):
-        analysis_with_posterior._compute_diagnostics()
-        diag = analysis_with_posterior._bayesian_logic.diagnostics
-        assert 'nDraws' in diag
-        assert 'nParams' in diag
-        assert 'burnIn' in diag
-        assert 'thin' in diag
-        assert 'population' in diag
-        assert 'samples' in diag
-        assert diag['nDraws'] == 4
-        assert diag['nParams'] == 2
-
-    def test_acceptance_rate_from_state(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic._posterior = {
-            'draws': SAMPLE_POSTERIOR_2D['draws'],
-            'param_names': ['thickness', 'roughness'],
-            'internal_bumps_object': SimpleNamespace(acceptance_rate=0.35),
+@pytest.fixture
+def sampled(analysis):
+    analysis.fittingStartStop()
+    assert analysis.bayesianResultAvailable, analysis.fitErrorMessage
+    return analysis
+
+
+def _spy(signal) -> list:
+    received = []
+    signal.connect(lambda *args: received.append(args))
+    return received
+
+
+def _stop_after(monkeypatch, n_reports):
+    """The user cancels once the worker has reported ``n_reports`` generations."""
+    original = FitterWorker._progress_callback
+    seen = []
+
+    def report(self, payload):
+        seen.append(payload)
+        if len(seen) == n_reports:
+            self.stop()
+            self.parent()._fitting_logic.stop_fit()
+        original(self, payload)
+
+    monkeypatch.setattr(FitterWorker, '_progress_callback', report)
+
+
+# ----- settings -----
+
+
+@pytest.mark.parametrize(
+    'setter, getter, value, bad',
+    [
+        ('setBayesianSamples', 'bayesianSamples', 500, 0),
+        ('setBayesianBurnIn', 'bayesianBurnIn', 0, -1),
+        ('setBayesianPopulation', 'bayesianPopulation', 7, 0),
+        ('setBayesianThinning', 'bayesianThinning', 3, 0),
+        ('setBayesianInitializer', 'bayesianInitializer', 'lhs', 'best'),
+        ('setBayesianCredibleLevel', 'bayesianCredibleLevel', 57.0, 150.0),
+    ],
+)
+def test_a_setting_marks_the_project_modified_unless_refused(analysis, setter, getter, value, bad):
+    reread, saved = _spy(analysis.minimizerChanged), _spy(analysis.externalFitSettingsChanged)
+    getattr(analysis, setter)(value)
+    assert getattr(analysis, getter) == value
+    assert len(reread) == len(saved) == 1
+    getattr(analysis, setter)(bad)
+    assert getattr(analysis, getter) == value
+    assert len(reread) == 2 and len(saved) == 1  # the field is read again, the project is unchanged
+
+
+def test_seed_property_and_run(analysis):
+    for text, seed in (('12', 12), ('abc', 12), ('-3', 12), (' ', None), ('0', 0)):
+        analysis.setBayesianSeed(text)
+        assert analysis.bayesianSeed == seed
+
+    analysis.fittingStartStop()
+    assert analysis.bayesianDiagnostics['run']['seed'] == 0
+    analysis.setBayesianSeed('')
+    analysis.fittingStartStop()
+    first = analysis.bayesianDiagnostics['run']['seed']
+    analysis.fittingStartStop()
+    assert isinstance(first, int) and analysis.bayesianDiagnostics['run']['seed'] != first
+    assert analysis.bayesianSeed is None
+
+
+def test_chains_note(analysis, project):
+    changes = _spy(analysis.bayesianChainsNoteChanged)
+    assert analysis.bayesianChainsNote == '10 chains, 60 generations each'
+    analysis.setBayesianPopulation(6)
+    assert analysis.bayesianChainsNote == '6 chains: DREAM needs at least 7'
+    assert changes
+    _thickness(project).fixed = True
+    assert analysis.bayesianChainsNote == 'No free parameters'
+    changes.clear()
+    analysis.parametersChanged.emit()
+    analysis.experimentsChanged.emit()
+    assert len(changes) == 2
+
+
+# ----- a run -----
+
+
+def test_nothing_is_there_before_a_run(analysis):
+    assert analysis.bayesianPosterior is None
+    assert analysis.bayesianMarginals == analysis.bayesianParamNames == []
+    assert analysis.bayesianDiagnostics == analysis.bayesianPosteriorView == {}
+    assert analysis.bayesianCornerPlotUrl == analysis.bayesianTracePlotUrl == analysis.bayesianDistributionPlotUrl == ''
+    assert analysis.bayesianExtendBlocker == 'No chain to extend.'
+    analysis.computeBayesianHeatmap(0, 0)
+    assert analysis.bayesianHeatmapData is None and analysis.bayesianHeatmapPlotUrl == ''
+
+
+def test_a_run_fills_every_view_and_leaves_the_project_as_it_was(analysis, project):
+    before = _thickness(project).value
+    dirty, ended = _spy(analysis.externalFittingChanged), _spy(analysis.samplingEnded)
+    saves = _spy(analysis.checkpointRequested)
+
+    analysis.fittingStartStop()
+
+    assert _thickness(project).value == before
+    assert dirty == [] and len(ended) == 1
+    assert saves == [('before a fit',)]
+    assert not analysis.fittingRunning and analysis.showFitResultsDialog
+    assert analysis.bayesianPosterior['nDraws'] == project.last_sample.n_draws
+    assert analysis.bayesianPosterior['paramNames'] == analysis.bayesianParamNames != project.last_sample.parameters
+    for url in (analysis.bayesianCornerPlotUrl, analysis.bayesianTracePlotUrl, analysis.bayesianDistributionPlotUrl):
+        assert Path(QUrl(url).path().lstrip('/')).name.endswith('.html')
+    assert analysis.bayesianExtendBlocker == ''
+    (marginal,) = analysis.bayesianMarginals
+    assert marginal['ci_low'] < before < marginal['ci_high']
+    assert len(marginal['binCenters']) == len(marginal['counts']) == 40
+
+    analysis.computeBayesianHeatmap(0, 0)
+    assert len(analysis.bayesianHeatmapData['xCenters']) == 50
+    assert analysis.bayesianHeatmapPlotUrl.startswith('file:')
+
+
+def test_the_worker_gets_its_settings_from_the_fitter(analysis):
+    with patch.object(MultiFitter, 'mcmc_sample', side_effect=RuntimeError('stop here')) as run:
+        analysis.fittingStartStop()
+    assert set(run.call_args.kwargs) == {'progress_callback', 'abort_test'}
+    assert analysis.fitErrorMessage == 'stop here'
+    assert not analysis.bayesianResultAvailable
+
+
+def test_diagnostics_map(sampled, project):
+    diagnostics = sampled.bayesianDiagnostics
+    run = project.last_sample
+    assert diagnostics['run']['nDraws'] == run.n_draws
+    assert diagnostics['run']['chains'] == 10
+    assert diagnostics['run']['status'] == 'completed'
+    assert diagnostics['run']['discarded'] == f'{run.discard} (auto)'
+    assert diagnostics['extensions'] == []
+    (parameter,) = diagnostics['parameters']
+    assert parameter['name'] == sampled.bayesianParamNames[0]
+    assert parameter['status'] == run.diagnostics['parameters'][0]['status']
+    assert diagnostics['thresholds']['rhat_fail'] == 1.1
+    assert diagnostics['messages'] == run.diagnostics['messages']
+
+
+def test_bands_per_experiment(analysis, monkeypatch):
+    original = MultiFitter._bind
+
+    def bind(item, resolution_function=None):
+        if item.label == 'second' and analysis.plotting.broken:
+            return lambda x: 1 / 0
+        return original(item, resolution_function)
+
+    monkeypatch.setattr(MultiFitter, '_bind', staticmethod(bind))
+    analysis.plotting.broken = False
+    analysis.fittingStartStop()
+    bands = [analysis.plotting.getPosteriorBand(index, '') for index in range(3)]
+    assert bands[2] == analysis.plotting.getPosteriorBand(9, '') == analysis.plotting.getPosteriorBand(-1, '') == {}
+    for index, band in enumerate(bands[:2]):
+        points = analysis.plotting.getAnalysisDataPoints(index, '')
+        assert band['x'] == [point['x'] for point in points]  # the same q range
+        calculated = np.array([point['calculated'] for point in points])
+        assert np.all(np.array(band['lower']) <= calculated + 1e-6)
+        assert np.all(calculated <= np.array(band['upper']) + 1e-6)
+    assert bands[0]['median'] != bands[1]['median']
+
+    changed = _spy(analysis.plotting.posteriorBandsChanged)
+    analysis.plotting.togglePlotRQ4()
+    assert changed
+    np.testing.assert_allclose(
+        analysis.plotting.getPosteriorBand(0, '')['median'],
+        np.array(bands[0]['median']) + 4 * np.log10(bands[0]['x']),
+    )
+
+    # One curve that fails does not take the other band with it, nor leaves its own old one.
+    analysis.plotting.broken = True
+    analysis.applyPosteriorView('5', 1, 'iqr')
+    assert analysis.plotting.getPosteriorBand(0, '') and analysis.plotting.getPosteriorBand(1, '') == {}
+    assert 'No band could be calculated for second.' in analysis.bayesianDiagnostics['messages']
+
+
+def test_bands_are_held_back_while_the_model_differs(sampled, project):
+    assert set(sampled.report_bands()) == {(0, None), (1, None)}
+    changed = _spy(sampled.bayesianExtendBlockerChanged)
+    scale = project.models[0].scale
+    scale.value = 0.9
+    sampled.parametersChanged.emit()
+    assert sampled.bayesianExtendBlocker.startswith(scale.display_name)
+    assert len(changed) == 1
+    assert sampled.plotting.getPosteriorBand(0, '') == sampled.plotting.getPosteriorProfileBand(0, 'sld') == {}
+    assert sampled.report_bands() == {}
+
+    scale.value = 1.0
+    sampled.parametersChanged.emit()
+    assert sampled.bayesianExtendBlocker == ''
+    assert sampled.plotting.getPosteriorBand(0, '')
+
+
+def test_profile_bands(sampled, monkeypatch):
+    plotting = sampled.plotting
+    for model in (0, 1):
+        band = plotting.getPosteriorProfileBand(model, 'sld')
+        assert len(band['x']) == len(band['lower']) == 500
+        assert np.max(np.subtract(band['upper'], band['lower'])) > 0
+    assert plotting.getPosteriorProfileBand(0, 'rho_m') == plotting.getPosteriorProfileBand(-1, 'sld') == {}
+    components = plotting.volumeFractionProfile('analysis', 0, float('nan'), float('nan'))['components']
+    assert components
+    for component in components:
+        assert plotting.getPosteriorVolumeFractionBand(0, component['key'])['x']
+    assert plotting.getPosteriorVolumeFractionBand(-1, components[0]['key']) == {}
+
+    broken = MagicMock(side_effect=ValueError('no profile'))
+    monkeypatch.setattr('easyreflectometry.analysis.predictive_volume_fraction', broken)
+    sampled.applyPosteriorView('', 1, 'none')
+    assert plotting.getPosteriorProfileBand(0, 'sld')
+    assert plotting.getPosteriorVolumeFractionBand(0, components[0]['key']) == {}
+
+
+# ----- other draws of the chain -----
+
+
+def test_apply_posterior_view(sampled, project):
+    stored = project.last_sample.stored_generations
+    sampled.computeBayesianHeatmap(0, 0)
+    refreshed, shown = _spy(sampled.posteriorRefreshed), _spy(sampled.fittingChanged)
+    rejected = _spy(sampled.posteriorViewRejected)
+    old_band = sampled.plotting.getPosteriorBand(0, '')
+
+    with patch.object(FitterWorker, 'start', side_effect=AssertionError('a worker was started')):
+        sampled.applyPosteriorView('20', 2, 'none')
+        n_draws = 10 * -(-(stored - 20) // 2)
+        assert sampled.bayesianPosterior['nDraws'] == sampled.bayesianDiagnostics['run']['nDraws'] == n_draws
+        assert sampled.bayesianPosteriorView == {
+            'discard': 20, 'discardIsAutomatic': False, 'thin': 2, 'outliers': 'none', 'storedGenerations': stored,
         }
-        analysis_with_posterior._compute_diagnostics()
-        assert analysis_with_posterior._bayesian_logic.diagnostics.get('acceptanceRate') == 0.35
-
-    def test_acceptance_rate_from_legacy_state_key(self, analysis_with_posterior):
-        # Legacy 'state' key is still honoured as a fallback.
-        analysis_with_posterior._bayesian_logic._posterior = {
-            'draws': SAMPLE_POSTERIOR_2D['draws'],
-            'param_names': ['thickness', 'roughness'],
-            'state': SimpleNamespace(acceptance_rate=0.35),
-        }
-        analysis_with_posterior._compute_diagnostics()
-        assert analysis_with_posterior._bayesian_logic.diagnostics.get('acceptanceRate') == 0.35
-
-    def test_acceptance_rate_handles_missing_state(self, analysis_with_posterior):
-        # Default SAMPLE_POSTERIOR_2D has no 'state' key
-        analysis_with_posterior._compute_diagnostics()
-        assert 'acceptanceRate' not in analysis_with_posterior._bayesian_logic.diagnostics
-
-    def test_rhat_status_with_2d_draws(self, analysis_with_posterior):
-        analysis_with_posterior._compute_diagnostics()
-        assert analysis_with_posterior._bayesian_logic.diagnostics.get('rhatStatus', '').startswith(
-            'Unavailable: the sampler returned flattened draws'
-        )
-
-    def test_rhat_attempted_with_3d_draws(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic._posterior = SAMPLE_POSTERIOR_3D
-        analysis_with_posterior._compute_diagnostics()
-        diag = analysis_with_posterior._bayesian_logic.diagnostics
-        # 3D draws with >=2 chains trigger the arviz path
-        # If arviz is installed and R-hat succeeds → 'rhat' key present
-        # If arviz is installed but R-hat fails → 'rhatStatus' with fallback message
-        # If arviz is not installed → 'rhatStatus' with arviz message
-        assert 'rhat' in diag or 'rhatStatus' in diag
-
-    def test_chain_count_is_reported_apart_from_the_population_factor(self, analysis_with_posterior):
-        # BUMPS runs population x parameters chains: the view shows both numbers.
-        chains_3d = np.zeros((4, 6, 2))  # (n_generations, n_chains, n_params)
-        chains_3d[:, :, 0] = np.arange(6)
-        chains_3d[:, :, 1] = np.arange(4)[:, None]
-        posterior = dict(SAMPLE_POSTERIOR_2D)
-        posterior['internal_bumps_object'] = SimpleNamespace(chains=lambda: (None, chains_3d, None))
-        analysis_with_posterior._bayesian_logic._posterior = posterior
-        analysis_with_posterior._bayesian_logic.population = 3
-        analysis_with_posterior._compute_diagnostics()
-        diag = analysis_with_posterior._bayesian_logic.diagnostics
-        assert diag['population'] == 3
-        assert diag['chains'] == 6
-
-    def test_clear_posterior_resets_diagnostics(self, analysis_with_posterior):
-        analysis_with_posterior._compute_diagnostics()
-        assert analysis_with_posterior._bayesian_logic.diagnostics != {}
-        analysis_with_posterior._bayesian_logic.clear()
-        assert analysis_with_posterior._bayesian_logic.diagnostics == {}
-
-    def test_rhat_from_state_chains_3d(self, analysis_with_posterior):
-        """When draws are 2D but state.chains() returns 3D, R-hat should be computed."""
-        chains_3d = np.array([
-            [[1.0, 2.0], [1.1, 2.1], [0.9, 1.9], [1.05, 2.05]],
-            [[0.9, 1.9], [1.0, 2.0], [1.1, 2.1], [0.95, 1.95]],
-        ])  # (n_generations=4, n_chains=2, n_params=2)
-        mock_state = SimpleNamespace()
-        mock_state.chains = lambda: (None, chains_3d, None)
-        # Use 2D posterior but attach a state with .chains()
-        posterior_2d_with_state = dict(SAMPLE_POSTERIOR_2D)
-        posterior_2d_with_state['internal_bumps_object'] = mock_state
-        analysis_with_posterior._bayesian_logic._posterior = posterior_2d_with_state
-        analysis_with_posterior._compute_diagnostics()
-        diag = analysis_with_posterior._bayesian_logic.diagnostics
-        # Should attempt R-hat; either succeed (if arviz installed) or report arviz missing
-        if 'rhat' in diag:
-            assert isinstance(diag['rhat'], dict)
-            assert len(diag['rhat']) > 0
-        else:
-            assert 'rhatStatus' in diag
-
-    def test_rhat_chains_are_the_trimmed_draws_of_a_real_bumps_state(self):
-        """R-hat uses the draws the plots use: the kept portion, outlier chains dropped."""
-        from bumps.dream.state import MCMCDraw
-
-        from easyreflectometry_app.Backends.Py.analysis import _chain_draws
-
-        rng = np.random.default_rng(0)
-        n_generations, n_chains, n_params = 40, 4, 2
-        state = MCMCDraw(Ngen=n_generations, Nthin=n_generations, Nupdate=1, Nvar=n_params, Npop=n_chains, Ncr=1, thinning=1)
-        state.labels = ['a', 'b']
-        for generation in range(n_generations):
-            points = rng.normal(size=(n_chains, n_params)) + (5.0 if generation < 20 else 0.0)  # burn-in
-            points[3] += 50.0  # an outlier chain
-            state._generation(n_chains, points, -np.sum(points**2, axis=1), np.ones(n_chains))
-        # What BUMPS' trim and outlier test leave: the second half, chains 0-2.
-        state.portion = 0.5
-        state._good_chains = np.array([0, 1, 2])
-
-        draws_3d, status = _chain_draws(state.draw().points, state)
-
-        assert status is None
-        assert draws_3d.shape == (3, 20, 2)  # arviz layout: chains, draws, parameters
-        assert_allclose(np.sort(draws_3d.reshape(-1, 2), axis=0), np.sort(state.draw().points, axis=0))
-
-    def test_rhat_state_chains_single_chain(self, analysis_with_posterior):
-        """Single chain from state.chains() should report 'increase Population'."""
-        chains_3d = np.array([
-            [[1.0, 2.0]],
-            [[1.1, 2.1]],
-            [[0.9, 1.9]],
-            [[1.05, 2.05]],
-        ])  # (n_generations=4, n_chains=1, n_params=2)
-        mock_state = SimpleNamespace()
-        mock_state.chains = lambda: (None, chains_3d, None)
-        posterior_2d_with_state = dict(SAMPLE_POSTERIOR_2D)
-        posterior_2d_with_state['internal_bumps_object'] = mock_state
-        analysis_with_posterior._bayesian_logic._posterior = posterior_2d_with_state
-        analysis_with_posterior._compute_diagnostics()
-        diag = analysis_with_posterior._bayesian_logic.diagnostics
-        assert 'increase Population' in diag.get('rhatStatus', '')
-
-
-# ===================================================================
-# Posterior predictive
-# ===================================================================
-
-class TestPosteriorPredictive:
-    def test_runs_with_no_plotting_connected(self, analysis_with_posterior):
-        analysis_with_posterior.posteriorPredictiveReady.disconnect()
-        analysis_with_posterior.posteriorPredictiveSldReady.disconnect()
-        # Should not raise
-        analysis_with_posterior._compute_and_publish_posterior_predictive()
-
-    def test_noop_when_no_experiments(self, analysis_with_posterior, monkeypatch):
-        monkeypatch.setattr(analysis_module, 'ordered_experiments', lambda project_lib: [])
-        # Should not raise
-        analysis_with_posterior._compute_and_publish_posterior_predictive()
-
-    def test_noop_when_posterior_cleared(self, analysis_with_posterior):
-        analysis_with_posterior._bayesian_logic.clear()
-        analysis_with_posterior._compute_and_publish_posterior_predictive()
-        assert analysis_with_posterior.plotting_stub.posterior_q is None
-
-
-# ===================================================================
-# Bayesian state clearing
-# ===================================================================
-
-class TestBayesianStateClearing:
-    def _set_full_result(self, analysis):
-        analysis._bayesian_logic._posterior = dict(SAMPLE_POSTERIOR_2D)
-        analysis._bayesian_logic.corner_plot_url = 'file:///corner.html'
-        analysis._bayesian_logic.diagnostics = {'nDraws': 4}
-        analysis.plotting_stub.set_posterior_predictive([1.0], [2.0], [1.5], [2.5])
-        analysis.plotting_stub.set_posterior_predictive_sld([0.0], [1.0], [0.5], [1.5])
-
-    def test_clear_bayesian_results_discards_posterior_and_overlays(self, analysis):
-        self._set_full_result(analysis)
-        emissions = {'fitting': 0, 'heatmap': 0}
-        analysis.fittingChanged.connect(lambda: emissions.__setitem__('fitting', emissions['fitting'] + 1))
-        analysis.heatmapChanged.connect(lambda: emissions.__setitem__('heatmap', emissions['heatmap'] + 1))
-
-        analysis.clearBayesianResults()
-
-        assert analysis._bayesian_logic.has_result is False
-        assert analysis._bayesian_logic.corner_plot_url == ''
-        assert analysis._bayesian_logic.diagnostics == {}
-        assert analysis.plotting_stub.posterior_q is None
-        assert analysis.plotting_stub.sld_z is None
-        assert emissions['fitting'] >= 1
-        assert emissions['heatmap'] >= 1
-
-    def test_clear_without_result_does_not_emit(self, analysis):
-        emissions = []
-        analysis.fittingChanged.connect(lambda: emissions.append('fitting'))
-
-        analysis.clearBayesianResults()
-
-        assert emissions == []
-
-    def test_classical_fit_start_clears_previous_posterior(self, analysis):
-        self._set_full_result(analysis)
-        # Classical path: give the stub what _start_threaded_fit needs and make
-        # preparation fail so no worker is actually started.
-        analysis._fitting_logic.prepare_threaded_fit = lambda ml: None
-
-        analysis._start_threaded_fit()
-
-        assert analysis._bayesian_logic.has_result is False
-        assert analysis.plotting_stub.posterior_q is None
-
-    def test_sampling_start_clears_previous_posterior(self, analysis):
-        StubWorker.instances = []
-        self._set_full_result(analysis)
-        analysis._minimizers_logic.set_bayesian(True)
-
-        analysis._start_threaded_fit()
-
-        # The old posterior must be gone even though the new run has not
-        # finished (a failed run must not resurrect stale results).
-        assert analysis._bayesian_logic.has_result is False
-        assert analysis._bayesian_logic.corner_plot_url == ''
-        assert analysis.plotting_stub.posterior_q is None
-
-
-# ===================================================================
-# Bayesian sampling dispatch
-# ===================================================================
-
-class TestStartThreadedSample:
-    def test_dispatches_when_bayesian_selected(self, analysis, monkeypatch):
-        StubWorker.instances = []
-        analysis._minimizers_logic.set_bayesian(True)
-
-        analysis._start_threaded_fit()
-
-        worker = StubWorker.instances[-1]
-        assert worker.method_name == 'mcmc_sample'
-        assert worker.start_calls == 1
-
-    def test_worker_kwargs_contain_hyper_params(self, analysis):
-        StubWorker.instances = []
-        analysis._minimizers_logic.set_bayesian(True)
-        analysis._bayesian_logic.samples = 5000
-        analysis._bayesian_logic.burn = 1000
-        analysis._bayesian_logic.thin = 2
-        analysis._bayesian_logic.population = 5
-
-        analysis._start_threaded_fit()
-
-        worker = StubWorker.instances[-1]
-        assert worker.kwargs['samples'] == 5000
-        assert worker.kwargs['burn'] == 1000
-        assert worker.kwargs['thin'] == 2
-        assert worker.kwargs['population'] == 5
-        # The burn-in phase of the progress uses the burn the worker was given
-        assert analysis._fitting_logic.prepared_burn == 1000
-
-    def test_worker_has_progress_and_delete_connections(self, analysis):
-        StubWorker.instances = []
-        analysis._minimizers_logic.set_bayesian(True)
-
-        analysis._start_threaded_fit()
-
-        worker = StubWorker.instances[-1]
-        # Verify signal connections exist (they are connected before start)
-        assert worker.start_calls == 1
-
-    def test_emits_fit_failed_on_preparation_error(self, analysis):
-        analysis._fitting_logic.prepare_threaded_sample = lambda ml: None
-        analysis._fitting_logic.fit_error_message = 'No experiments to sample'
-        received = []
-        analysis.fitFailed.connect(received.append)
-
-        analysis._minimizers_logic.set_bayesian(True)
-        analysis._start_threaded_fit()
-
-        assert len(received) >= 1
-
-
-class TestOnSampleFinished:
-    def test_stores_posterior(self, analysis):
-        results = [SAMPLE_POSTERIOR_2D]
-        analysis._on_sample_finished(results)
-        assert analysis._bayesian_logic.posterior is SAMPLE_POSTERIOR_2D
-
-    def test_clears_fitter_thread(self, analysis):
-        analysis._fitter_thread = 'some-worker'
-        analysis._on_sample_finished([SAMPLE_POSTERIOR_2D])
-        assert analysis._fitter_thread is None
-
-    def test_calls_posterior_predictive_and_diagnostics(self, analysis):
-        with patch.object(analysis, '_compute_and_publish_posterior_predictive') as mock_pp:
-            with patch.object(analysis, '_compute_diagnostics') as mock_diag:
-                with patch.object(analysis, '_render_corner_plot') as mock_corner:
-                    with patch.object(analysis, '_render_trace_plot') as mock_trace, patch.object(
-                        analysis, '_render_distribution_plot'
-                    ) as mock_distribution:
-                        analysis._on_sample_finished([SAMPLE_POSTERIOR_2D])
-                        mock_pp.assert_called_once()
-                        mock_diag.assert_called_once()
-                        mock_corner.assert_called_once()
-                        mock_trace.assert_called_once()
-                        mock_distribution.assert_called_once()
-
-    def test_emits_fitting_signals(self, analysis):
-        emissions = {'fitting': 0, 'external': 0}
-        analysis.fittingChanged.connect(lambda: emissions.__setitem__('fitting', emissions['fitting'] + 1))
-        analysis.externalFittingChanged.connect(lambda: emissions.__setitem__('external', emissions['external'] + 1))
-
-        analysis._on_sample_finished([SAMPLE_POSTERIOR_2D])
-
-        assert emissions['fitting'] >= 1
-        assert emissions['external'] >= 1
-
-    @pytest.mark.parametrize('results', [[], [None], [{'param_names': ['thickness']}]])
-    def test_malformed_result_is_reported_as_failure(self, analysis, results):
-        analysis._fitter_thread = 'some-worker'
-        received = []
-        analysis.fitFailed.connect(received.append)
-
-        analysis._on_sample_finished(results)
-
-        assert received == ['Bayesian sampling returned no posterior']
-        assert analysis._fitting_logic.fit_error_message == 'Bayesian sampling returned no posterior'
-        assert analysis._bayesian_logic.posterior is None
-        assert analysis._fitter_thread is None
-
-    def test_failing_step_does_not_skip_the_others(self, analysis):
-        with patch.object(analysis, '_compute_and_publish_posterior_predictive', side_effect=RuntimeError('boom')):
-            with patch.object(analysis, '_compute_diagnostics') as mock_diag:
-                with patch.object(analysis, '_render_corner_plot') as mock_corner:
-                    with patch.object(analysis, '_render_trace_plot') as mock_trace, patch.object(
-                        analysis, '_render_distribution_plot'
-                    ) as mock_distribution:
-                        analysis._on_sample_finished([SAMPLE_POSTERIOR_2D])
-                        mock_diag.assert_called_once()
-                        mock_corner.assert_called_once()
-                        mock_trace.assert_called_once()
-                        mock_distribution.assert_called_once()
-        assert analysis._bayesian_logic.posterior is SAMPLE_POSTERIOR_2D
-
-
-# ===================================================================
-# Bayesian param names
-# ===================================================================
-
-class TestBayesianParamNames:
-    def test_empty_when_no_posterior(self, analysis):
-        assert analysis.bayesianParamNames == []
-
-    def test_returns_list_of_names(self, analysis_with_posterior):
-        names = analysis_with_posterior.bayesianParamNames
-        assert names == ['thickness', 'roughness']
-
-    def test_uses_display_names(self, analysis_with_posterior):
-        analysis_with_posterior._parameters_logic._all_params = [
-            {'unique_name': 'thickness', 'name': 'Thickness'},
-            {'unique_name': 'roughness', 'name': 'Roughness'},
-        ]
-        names = analysis_with_posterior.bayesianParamNames
-        assert names == ['Thickness', 'Roughness']
-
-
-# ===================================================================
-# Save Bayesian plot
-# ===================================================================
+        assert sampled.plotting.getPosteriorBand(0, '') != old_band
+        assert len(refreshed) == len(shown) == 1
+        assert sampled.bayesianHeatmapData is None and sampled.bayesianHeatmapPlotUrl == ''
+
+        for arguments, message in (
+            ((str(stored), 1, 'iqr'), f'0 to {stored - 1}'),
+            (('ten', 1, 'iqr'), 'whole number'),
+            (('', 0, 'iqr'), 'thinning'),
+        ):
+            sampled.applyPosteriorView(*arguments)
+            assert message in rejected[-1][0]
+        assert len(refreshed) == 1 and sampled.bayesianPosterior['nDraws'] == n_draws
+
+        sampled._fitting_logic._running = True
+        sampled.applyPosteriorView('', 1, 'iqr')
+        sampled._fitting_logic._running = False
+        assert len(refreshed) == 1 and len(rejected) == 3
+
+        project.models[0].scale.value = 0.9
+        sampled.parametersChanged.emit()
+        sampled.applyPosteriorView('', 1, 'iqr')
+        assert rejected[-1][0] == sampled.bayesianExtendBlocker != ''
+        assert len(refreshed) == 1
+
+
+def test_credible_level_does_not_evaluate(sampled, project):
+    band = sampled.plotting.getPosteriorBand(0, '')
+    (marginal,) = sampled.bayesianMarginals
+    with patch.object(lib_bayesian, 'predictive_curves', side_effect=AssertionError('evaluated')):
+        with patch('easyreflectometry.fitting.predictive_curves', side_effect=AssertionError('evaluated')):
+            sampled.setBayesianCredibleLevel(50)
+    narrow = sampled.plotting.getPosteriorBand(0, '')
+    assert narrow['median'] == band['median']
+    assert np.all(np.array(narrow['upper']) <= band['upper']) and narrow['upper'] != band['upper']
+    assert sampled.bayesianMarginals[0]['ci_low'] > marginal['ci_low']
+    assert project.last_sample.credible_level == 0.5
+    assert '50% credible interval' in Path(QUrl(sampled.bayesianDistributionPlotUrl).toLocalFile()).read_text('utf-8')
+
+    refreshed = _spy(sampled.posteriorRefreshed)
+    sampled.setBayesianCredibleLevel(150)
+    assert sampled.bayesianCredibleLevel == 50 and refreshed == []
+
+
+# ----- continuing -----
+
+
+def test_continue_sampling_and_its_blocker(sampled, project):
+    refused, dirty, started = _spy(sampled.prefitCheckFailed), _spy(sampled.externalFittingChanged), []
+    before = project.last_sample.stored_generations
+    sampled.fittingChanged.connect(lambda: started.append(sampled.fittingRunning))
+
+    sampled.continueSampling(100)
+
+    assert started[0] is True  # the controls are locked before the worker writes the model
+    assert project.last_sample.stored_generations == before + 10
+    assert sampled.bayesianDiagnostics['extensions'][0].startswith('100 samples, 10 generations, seed ')
+    assert dirty == refused == []
+
+    sampled.continueSampling(0)
+    assert 'at least 1' in refused[-1][1]
+    sampled._fitting_logic._running = True
+    sampled.continueSampling(100)
+    sampled._fitting_logic._running = False
+    assert len(refused) == 1
+    _thickness(project).fixed = True
+    sampled.parametersChanged.emit()
+    sampled.continueSampling(100)
+    assert refused[-1][1] == 'The free parameters changed since the chain was sampled.'
+    _thickness(project).fixed = False
+    sampled.parametersChanged.emit()
+    assert sampled.bayesianExtendBlocker == ''
+
+    project.remove_experiment(1)
+    sampled.experimentsChanged.emit()
+    sampled.continueSampling(100)
+    assert refused[-1][1] == 'A sampled experiment was removed.'
+    assert project.last_sample.stored_generations == before + 10
+
+
+def test_a_cancelled_continue_keeps_its_draws(sampled, project, monkeypatch):
+    before = project.last_sample.stored_generations
+    _stop_after(monkeypatch, 5)
+    sampled.continueSampling(1000)
+    assert project.last_sample.stored_generations == before + 5
+    assert sampled.bayesianDiagnostics['run']['status'] == 'cancelled'
+    assert sampled.bayesianDiagnostics['extensions'][0].endswith(', stopped')
+    assert sampled.bayesianLastRunStopped is True
+    assert sampled.fitCancelled is False and sampled.fitErrorMessage == '' and sampled.showFitResultsDialog
+    sampled.applyPosteriorView('0', 1, 'none')
+    assert sampled.bayesianPosterior['nDraws'] == 10 * (before + 5)
+
+
+def test_a_cancelled_run_leaves_nothing(sampled, project, monkeypatch):
+    before = _thickness(project).value
+    _stop_after(monkeypatch, 5)
+    ended = _spy(sampled.samplingEnded)
+    sampled.fittingStartStop()
+    assert not sampled.bayesianResultAvailable and project.last_sample is None
+    assert sampled.plotting.getPosteriorBand(0, '') == {}
+    assert sampled.fitErrorMessage == 'Sampling cancelled by user'
+    assert _thickness(project).value == before
+    assert len(ended) == 1
+
+
+def test_a_failed_extension_keeps_the_posterior(sampled, project):
+    record = project.last_sample
+    failed = _spy(sampled.fitFailed)
+    with patch.object(MultiFitter, 'mcmc_extend', side_effect=RuntimeError('no luck')):
+        sampled.continueSampling(100)
+    assert failed == [('no luck',)] and sampled.fitErrorMessage == 'no luck'
+    assert sampled.bayesianResultAvailable and project.last_sample is record
+    assert sampled.plotting.getPosteriorBand(0, '')
+
+
+# ----- what discards a result, and failures on the way -----
+
+
+def test_clearing_and_a_classical_fit_discard_the_result(sampled, project):
+    shown = _spy(sampled.fittingChanged)
+    project.fit_settings.mode = 'minimize'
+    with patch.object(sampled._fitting_logic, 'prepare_threaded_fit', return_value=None):
+        sampled.fittingStartStop()
+    assert not sampled.bayesianResultAvailable and project.last_sample is None
+    assert sampled.plotting.getPosteriorBand(0, '') == {} and sampled.bayesianDiagnostics == {}
+    assert sampled.bayesianExtendBlocker == 'No chain to extend.'
+    assert shown
+    shown.clear()
+    sampled.clearBayesianResults()
+    assert shown == []
+
+
+@pytest.mark.parametrize('results', [[], [None], [{'param_names': ['a']}]])
+def test_malformed_result_is_reported_as_failure(analysis, results):
+    failed = _spy(analysis.fitFailed)
+    analysis._on_sample_finished(results)
+    assert failed == [('Bayesian sampling returned no posterior',)]
+    assert analysis.bayesianResultAvailable is False
+
+
+def test_failing_steps_do_not_skip_the_others(analysis, project, caplog):
+    with (
+        caplog.at_level(logging.ERROR),
+        patch('easyreflectometry.analysis.bayesian.plot_corner', side_effect=RuntimeError('no plot')),
+        patch.object(project, 'record_sample', side_effect=RuntimeError('no record')),
+    ):
+        analysis.fittingStartStop()
+    assert analysis.bayesianCornerPlotUrl == '' and analysis.bayesianDiagnostics == {}
+    assert analysis.bayesianTracePlotUrl and analysis.plotting.getPosteriorBand(0, '')
+    assert '_record_sampling failed' in caplog.text
+
+
+def test_only_the_progress_is_announced_while_sampling(analysis):
+    fitting, progress = _spy(analysis.fittingChanged), _spy(analysis.fitProgressChanged)
+    analysis._on_fit_progress({'sampling': True, 'iteration': 42, 'total_steps': 1000})
+    assert analysis._fitting_logic.sample_step == 42 and analysis._fitting_logic.sample_total_steps == 1000
+    assert fitting == [] and len(progress) == 1
+
+
+def test_display_names_fall_back_to_the_unique_name(analysis):
+    analysis._bayesian_logic.posterior = SimpleNamespace(param_names=['known', 'blank', 'unknown'])
+    parameters = [{'unique_name': 'known', 'name': 'Thickness'}, {'unique_name': 'blank', 'name': ''}]
+    with patch.object(analysis._parameters_logic, 'all_parameters', return_value=parameters):
+        assert analysis.bayesianParamNames == ['Thickness', 'blank', 'unknown']
+    with patch.object(analysis._parameters_logic, 'all_parameters', side_effect=RuntimeError):
+        assert analysis.bayesianParamNames == ['known', 'blank', 'unknown']
+
+
+# ----- plot files -----
+
+
+def test_plot_files_go_to_the_temporary_folder(project, qcore_application):
+    analysis = analysis_module.Analysis(project)
+    path = analysis._plot_file_path('corner', 'html')
+    assert path.name == 'corner.html' and path.parent.parts[-2:] == ('EasyReflectometryApp', 'bayesian')
+    assert analysis._plot_file_url('heatmap_0_1').startswith('file:///')
+
 
 class TestSaveBayesianPlot:
     @pytest.fixture
@@ -1103,22 +539,3 @@ class TestSaveBayesianPlot:
         suggested = analysis.bayesianPlotSuggestedFileUrl('')
 
         assert Path(QUrl(suggested).toLocalFile()) == Path.home() / 'bayesian_plot.png'
-
-
-# ===================================================================
-# Sampling progress forwarding
-# ===================================================================
-
-class TestSamplingProgress:
-    def test_on_fit_progress_dispatches_to_sample(self, analysis):
-        payload = {'sampling': True, 'iteration': 42, 'total_steps': 1000}
-        analysis._on_fit_progress(payload)
-        assert analysis._fitting_logic.sample_step == 42
-        assert analysis._fitting_logic.sample_total_steps == 1000
-
-    def test_only_fit_progress_changed_emitted_on_progress(self, analysis):
-        emissions = []
-        analysis.fittingChanged.connect(lambda: emissions.append('fitting'))
-        analysis.fitProgressChanged.connect(lambda: emissions.append('progress'))
-        analysis._on_fit_progress({'sampling': True, 'iteration': 1, 'total_steps': 100})
-        assert emissions == ['progress']

@@ -12,6 +12,8 @@ EaComponents.TableViewComboBox {
     // The experiment's row in the experiment tables
     required property int row
 
+    enabled: !Globals.BackendWrapper.analysisFittingRunning
+
     horizontalAlignment: Text.AlignLeft
     // Model names are plain text, and Text does not elide rich text (EasyApp's
     // default): a long name would run over the drop-down arrow. Plain, it is

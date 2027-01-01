@@ -108,6 +108,7 @@ Item {
             Gui.SldChart {
                 id: sldChart
                 objectName: 'analysis.sldChart'
+                showPosteriorBand: true
                 // The models of the experiments selected in the Data Explorer
                 shownModels: {
                     const selected = Globals.BackendWrapper.analysisSelectedExperimentIndices

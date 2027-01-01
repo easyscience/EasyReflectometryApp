@@ -466,54 +466,20 @@ def _make_analysis_bayesian(monkeypatch):
     return analysis
 
 
-def test_start_threaded_sample_forwards_bayesian_kwargs(monkeypatch, qcore_application):
-    """_start_threaded_sample passes samples, burn, thin, population, initializer to worker."""
+def test_start_threaded_sample_leaves_the_settings_to_the_fitter(monkeypatch, qcore_application):
+    """The fitter carries a snapshot of the project's settings, so the worker is given none."""
     StubWorker.instances = []
     analysis = _make_analysis_bayesian(monkeypatch)
-    analysis._fitting_logic.prepare_threaded_sample = MagicMock(
-        return_value='multi-fitter'
-    )
-    # Set non-default Bayesian hyper-params
-    analysis._bayesian_logic.samples = 5000
-    analysis._bayesian_logic.burn = 1000
-    analysis._bayesian_logic.thin = 5
-    analysis._bayesian_logic.population = 8
-    analysis._bayesian_logic.initializer = 'lhs'
+    analysis._fitting_logic.prepare_threaded_sample = MagicMock(return_value='multi-fitter')
 
     analysis._start_threaded_sample()
 
     worker = StubWorker.instances[-1]
     assert worker.method_name == 'mcmc_sample'
     assert worker.args == ()  # no DataGroup: the fitter samples its own experiments
-    assert worker.kwargs == {
-        'samples': 5000,
-        'burn': 1000,
-        'thin': 5,
-        'population': 8,
-        'initializer': 'lhs',
-    }
+    assert worker.kwargs == {}
     assert worker.start_calls == 1
     assert analysis.fittingRunning is True
-
-
-def test_start_threaded_sample_uses_defaults_when_not_set(monkeypatch, qcore_application):
-    """_start_threaded_sample uses Bayesian DEFAULTS when no custom values are set."""
-    StubWorker.instances = []
-    analysis = _make_analysis_bayesian(monkeypatch)
-    analysis._fitting_logic.prepare_threaded_sample = MagicMock(
-        return_value='multi-fitter'
-    )
-
-    analysis._start_threaded_sample()
-
-    worker = StubWorker.instances[-1]
-    assert worker.kwargs == {
-        'samples': 10000,
-        'burn': 2000,
-        'thin': 1,
-        'population': 10,
-        'initializer': 'eps',
-    }
 
 
 def test_start_threaded_sample_propagates_sampling_progress(monkeypatch, qcore_application):
@@ -554,11 +520,7 @@ def test_fitting_start_stop_dispatches_to_sample_when_bayesian(monkeypatch, qcor
 
     worker = StubWorker.instances[-1]
     assert worker.method_name == 'mcmc_sample'
-    assert 'samples' in worker.kwargs
-    assert 'burn' in worker.kwargs
-    assert 'thin' in worker.kwargs
-    assert 'population' in worker.kwargs
-    assert 'initializer' in worker.kwargs
+    assert worker.start_calls == 1
 
 
 def test_start_threaded_sample_error_emits_fit_failed(monkeypatch, qcore_application):

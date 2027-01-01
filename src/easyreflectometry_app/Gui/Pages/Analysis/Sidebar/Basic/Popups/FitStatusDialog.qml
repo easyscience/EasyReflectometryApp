@@ -20,7 +20,11 @@ EaElements.Dialog {
     // A cancelled run is not a failure: it says so, and its message is not shown as an error.
     readonly property bool cancelled: !Globals.BackendWrapper.analysisFitSuccess && Globals.BackendWrapper.analysisFitCancelled
 
-    title: Globals.BackendWrapper.bayesianResultAvailable
+    // A sampling that failed can leave the draws of an earlier one: it is the failure that is shown.
+    readonly property bool showsPosterior: Globals.BackendWrapper.bayesianResultAvailable
+                                           && Globals.BackendWrapper.analysisFitErrorMessage === ""
+
+    title: showsPosterior
            ? qsTr("Bayesian Sampling Results")
            : (Globals.BackendWrapper.analysisFitSuccess ? qsTr("Refinement Results")
                                                         : (cancelled ? qsTr("Cancelled") : qsTr("Refinement Failed")))
@@ -46,12 +50,14 @@ EaElements.Dialog {
 
         // Bayesian-specific content
         EaElements.Label {
-            visible: Globals.BackendWrapper.bayesianResultAvailable
-            text: "Bayesian MCMC sampling completed successfully."
+            visible: dialog.showsPosterior
+            text: Globals.BackendWrapper.bayesianLastRunStopped
+                  ? "Sampling was stopped. The draws so far were kept."
+                  : "Bayesian MCMC sampling completed successfully."
         }
 
         EaElements.Label {
-            visible: Globals.BackendWrapper.bayesianResultAvailable
+            visible: dialog.showsPosterior
                            && Globals.BackendWrapper.bayesianPosterior !== null
             text: {
                 if (!Globals.BackendWrapper.bayesianPosterior) return ''
@@ -142,7 +148,7 @@ EaElements.Dialog {
         }
 
         EaElements.Label {
-            visible: !Globals.BackendWrapper.bayesianResultAvailable && !Globals.BackendWrapper.analysisFitSuccess && Globals.BackendWrapper.analysisFitErrorMessage !== ""
+            visible: !Globals.BackendWrapper.analysisFitSuccess && Globals.BackendWrapper.analysisFitErrorMessage !== ""
             text: (dialog.cancelled ? "" : "Error: ") + Globals.BackendWrapper.analysisFitErrorMessage
             wrapMode: Text.WordWrap
             width: Math.min(implicitWidth, EaStyle.Sizes.sideBarContentWidth * 1.5)

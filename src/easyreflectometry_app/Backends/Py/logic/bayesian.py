@@ -1,114 +1,75 @@
-"""State container for Bayesian DREAM hyper-parameters and posterior results."""
+"""Bayesian (DREAM) settings of the project, and the state of the latest sampling run."""
 
-VALID_INITIALIZERS = ('eps', 'cov', 'lhs', 'random')
+import dataclasses
+
+from easyreflectometry import Project as ProjectLib
+from easyreflectometry.fit_settings import INITIALIZERS as VALID_INITIALIZERS
+from easyreflectometry.fit_settings import check_credible_level
+
+__all__ = ['VALID_INITIALIZERS', 'Bayesian']
+
+
+def _sampling_setting(name: str) -> property:
+    """A setting kept in the project's fit settings; an invalid value raises ValueError and changes nothing."""
+
+    def get(self):
+        return getattr(self._project_lib.fit_settings.sampling, name)
+
+    def set_(self, value) -> None:
+        settings = dataclasses.replace(self._project_lib.fit_settings.sampling, **{name: value})
+        settings.validate()
+        self._project_lib.fit_settings.sampling = settings
+
+    return property(get, set_)
 
 
 class Bayesian:
-    """Holds DREAM hyper-parameters and the last posterior result.
+    """The sampling settings, which live on the project, and the last posterior result.
 
-    This is purely a state container — execution is delegated to the worker.
+    This holds state only: the worker executes the sampling.
     """
 
-    DEFAULTS = dict(samples=10000, burn=2000, population=10, thin=1, initializer='eps')
+    samples = _sampling_setting('samples')
+    burn = _sampling_setting('burn')
+    population = _sampling_setting('population')
+    thin = _sampling_setting('thin')
+    initializer = _sampling_setting('initializer')
+    seed = _sampling_setting('seed')
 
-    def __init__(self):
-        self._samples: int = self.DEFAULTS['samples']
-        self._burn: int = self.DEFAULTS['burn']
-        self._population: int = self.DEFAULTS['population']
-        self._thin: int = self.DEFAULTS['thin']
-        self._initializer: str = self.DEFAULTS['initializer']
-        self._posterior: dict | None = None
-        # Phase 2 — cached rendered assets and diagnostics
-        self.corner_plot_url: str = ''
-        self.distribution_plot_url: str = ''
-        self.trace_plot_url: str = ''
-        self.heatmap_plot_url: str = ''
-        self.heatmap_data: dict | None = None
-        self.diagnostics: dict = {}
-
-    # ------------------------------------------------------------------
-    # Hyper-parameters
-    # ------------------------------------------------------------------
+    def __init__(self, project_lib: ProjectLib):
+        self._project_lib = project_lib
+        self.clear()
 
     @property
-    def samples(self) -> int:
-        return self._samples
+    def credible_level(self) -> float:
+        return self._project_lib.fit_settings.credible_level
 
-    @samples.setter
-    def samples(self, value: int) -> None:
-        if value > 0:
-            self._samples = value
-        else:
-            raise ValueError('samples must be a positive integer')
-
-    @property
-    def burn(self) -> int:
-        return self._burn
-
-    @burn.setter
-    def burn(self, value: int) -> None:
-        if value >= 0:
-            self._burn = value
-        else:
-            raise ValueError('burn must be a non-negative integer')
-
-    @property
-    def population(self) -> int:
-        return self._population
-
-    @population.setter
-    def population(self, value: int) -> None:
-        if value > 0:
-            self._population = value
-        else:
-            raise ValueError('population must be a positive integer')
-
-    @property
-    def thin(self) -> int:
-        return self._thin
-
-    @thin.setter
-    def thin(self, value: int) -> None:
-        if value > 0:
-            self._thin = value
-        else:
-            raise ValueError('thin must be a positive integer')
-
-    @property
-    def initializer(self) -> str:
-        return self._initializer
-
-    @initializer.setter
-    def initializer(self, value: str) -> None:
-        if value in VALID_INITIALIZERS:
-            self._initializer = value
-        else:
-            raise ValueError(
-                f'Unknown initializer {value!r}. Valid options: {VALID_INITIALIZERS}'
-            )
-
-    # ------------------------------------------------------------------
-    # Posterior result
-    # ------------------------------------------------------------------
-
-    @property
-    def posterior(self) -> dict | None:
-        return self._posterior
-
-    @posterior.setter
-    def posterior(self, value: dict | None) -> None:
-        self._posterior = value
+    @credible_level.setter
+    def credible_level(self, value: float) -> None:
+        self._project_lib.fit_settings.credible_level = check_credible_level(value)
 
     @property
     def has_result(self) -> bool:
-        return self._posterior is not None
+        return self.posterior is not None
 
     def clear(self) -> None:
-        """Clear the stored posterior result and all rendered / computed assets."""
-        self._posterior = None
+        """Discard the latest run and everything computed from it."""
+        #: The library fitter that holds the chain, and the draws in use (a ``PosteriorResults``).
+        self.fitter = None
+        self.posterior = None
+        #: ``(experiment, spin channel value or '', PredictiveSamples)`` per sampled dataset.
+        self.reflectivity: list[tuple] = []
+        #: ``(model, 'sld' | 'rho_m' | 'volume_fraction', component key or '', PredictiveSamples)``.
+        self.profiles: list[tuple] = []
+        #: What has no band because it could not be calculated.
+        self.missing_bands: list[str] = []
+        self.last_stopped = False
+        self.diagnostics: dict = {}
         self.corner_plot_url = ''
         self.distribution_plot_url = ''
         self.trace_plot_url = ''
+        self.clear_heatmap()
+
+    def clear_heatmap(self) -> None:
         self.heatmap_plot_url = ''
-        self.heatmap_data = None
-        self.diagnostics = {}
+        self.heatmap_data: dict | None = None

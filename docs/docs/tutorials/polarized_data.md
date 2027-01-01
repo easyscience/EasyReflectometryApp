@@ -164,10 +164,11 @@ In the `Summary` report a polarised experiment also has one row per measured spi
 named like `Polarized experiment 0 (pp)`, and the report figures plot each channel in its own
 colour. See [summary](./summary.md).
 
+A polarised experiment can also be sampled; each measured spin channel then has its own
+credible band. See [Bayesian analysis](./bayesian.md).
+
 ## Limitations
 
-- Bayesian sampling does not support polarised experiments yet; see
-  [Bayesian analysis](./bayesian.md).
 - The app loads a polarised experiment only from one file per channel. An ORSO file that
   holds all channels as separate datasets has to be split into one file per channel first.
 

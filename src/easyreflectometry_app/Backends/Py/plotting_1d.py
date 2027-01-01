@@ -26,6 +26,7 @@ from .logic.experiments import Experiments as ExperimentsLogic
 from .logic.experiments import experiment_channel_values
 from .logic.experiments import flatten_polarized
 from .logic.experiments import flattened_channel
+from .logic.experiments import ordered_experiments
 from .logic.volume_fraction import profile_grid
 from .logic.volume_fraction import volume_fraction_series
 from .logic.volume_fraction import z_window
@@ -62,9 +63,8 @@ class Plotting1d(QObject):
     sldAxisReversedChanged = Signal()
     referenceLineVisibilityChanged = Signal()
 
-    # Posterior predictive signal
-    posteriorPredictiveDataChanged = Signal()
-    posteriorPredictiveSldDataChanged = Signal()
+    # The credible bands of a Bayesian analysis changed, or their place on the chart
+    posteriorBandsChanged = Signal()
 
     # Polarized-experiment channel selection.
     # channelSelectionChanged: the visible-channel set changed.
@@ -149,17 +149,10 @@ class Plotting1d(QObject):
         self._volume_fraction_cache: dict = {}
         self._volume_fraction_windows: dict = {}
 
-        # Posterior predictive state
-        self._posterior_q: list = []
-        self._posterior_median: list = []
-        self._posterior_lower: list = []
-        self._posterior_upper: list = []
-
-        # Posterior predictive SLD state
-        self._posterior_sld_z: list = []
-        self._posterior_sld_median: list = []
-        self._posterior_sld_lower: list = []
-        self._posterior_sld_upper: list = []
+        # Bayesian credible bands, see set_posterior_bands
+        self._reflectivity_bands: list[tuple] = []
+        self._profile_bands: list[tuple] = []
+        self._credible_level = 0.95
         self._chartRefs = {
             'QtCharts': {
                 'samplePage': {
@@ -304,9 +297,8 @@ class Plotting1d(QObject):
         self.experimentChartRangesChanged.emit()
         self.analysisChartRangesChanged.emit()
         self.samplePageDataChanged.emit()
-        # Notify QML to re-read posterior predictive properties
-        # so transforms are re-applied with the new plot mode.
-        self.posteriorPredictiveDataChanged.emit()
+        # The bands are transformed when they are read, so they must be read again.
+        self.posteriorBandsChanged.emit()
 
     @Property(str, notify=plotModeChanged)
     def yMainAxisTitle(self) -> str:
@@ -2115,107 +2107,62 @@ class Plotting1d(QObject):
         console.debug(IO.formatMsg('sub', 'Calculated curve', f'{nr_points} points', 'on analysis page', 'replaced'))
 
     # ------------------------------------------------------------------
-    # Posterior predictive (Bayesian)
+    # Credible bands (Bayesian)
     # ------------------------------------------------------------------
 
-    @Property('QVariantList', notify=posteriorPredictiveDataChanged)
-    def posteriorPredictiveQ(self) -> list:
-        return self._posterior_q
+    def set_posterior_bands(self, reflectivity: list, profiles: list, level: float) -> None:
+        """Keep the curves behind the credible bands; the bands are cut from them when read.
 
-    @Property('QVariantList', notify=posteriorPredictiveDataChanged)
-    def posteriorPredictiveMedian(self) -> list:
-        return self._transform_posterior_series(
-            self._posterior_q, self._posterior_median)
-
-    @Property('QVariantList', notify=posteriorPredictiveDataChanged)
-    def posteriorPredictiveLower(self) -> list:
-        return self._transform_posterior_series(
-            self._posterior_q, self._posterior_lower)
-
-    @Property('QVariantList', notify=posteriorPredictiveDataChanged)
-    def posteriorPredictiveUpper(self) -> list:
-        return self._transform_posterior_series(
-            self._posterior_q, self._posterior_upper)
-
-    def _transform_posterior_series(self, q_list: list, y_list: list) -> list:
-        """Place a posterior predictive series on the chart's y axis.
-
-        Transforms are applied at read time so that toggling plot mode
-        (RQ4, log/linear) is reflected without re-publishing the data.
+        :param reflectivity: ``(experiment, spin channel or '', PredictiveSamples)`` per dataset.
+        :param profiles: ``(model, 'sld' | 'rho_m' | 'volume_fraction', component key or '',
+            PredictiveSamples)`` per profile.
+        :param level: Probability inside the bands.
         """
-        if not y_list:
-            return []
-        return np.asarray(self._to_chart_y(q_list, y_list), dtype=float).tolist()
+        self._reflectivity_bands = reflectivity
+        self._profile_bands = profiles
+        self._credible_level = level
+        self.posteriorBandsChanged.emit()
 
-    def set_posterior_predictive(self, q, median, lower, upper) -> None:
-        """Publish posterior predictive reflectivity curves to QML.
+    def clear_posterior_bands(self) -> None:
+        self.set_posterior_bands([], [], self._credible_level)
 
-        Applies the same chart-space transforms (R(q)×q⁴, log10 or linear) used by
-        the existing analysis series, so the posterior overlay stays in sync
-        with plot-mode toggles.
-        """
-        q = np.asarray(q, dtype=float)
-        median = np.asarray(median, dtype=float)
-        lower = np.asarray(lower, dtype=float)
-        upper = np.asarray(upper, dtype=float)
+    @Slot(int, str, result='QVariantMap')
+    def getPosteriorBand(self, experiment_index: int, channel: str = '') -> dict:
+        """``{x, median, lower, upper}`` on the chart's y axis for the points of `getAnalysisDataPoints`; {} without a band."""
+        experiments = ordered_experiments(self._project_lib)
+        if not 0 <= experiment_index < len(experiments):
+            return {}
+        experiment = experiments[experiment_index]
+        if not channel:
+            shown = flattened_channel(experiment, self._visible_channels)
+            channel = '' if shown is None else shown.value
+        for known, known_channel, samples in self._reflectivity_bands:
+            if known is experiment and known_channel == channel:
+                shown = (samples.x >= self._project_lib.q_min) & (samples.x <= self._project_lib.q_max)
+                q = samples.x[shown]
+                median, lower, upper = (
+                    np.asarray(self._to_chart_y(q, values[shown]), dtype=float).tolist()
+                    for values in samples.band(self._credible_level)
+                )
+                return {'x': q.tolist(), 'median': median, 'lower': lower, 'upper': upper}
+        return {}
 
-        # Store linear data — transforms applied at read time in property getters
-        # so that toggling RQ4 mode is reflected without re-publishing.
-        self._posterior_q = q.tolist()
-        self._posterior_median = median.tolist()
-        self._posterior_lower = lower.tolist()
-        self._posterior_upper = upper.tolist()
-        self.posteriorPredictiveDataChanged.emit()
+    @Slot(int, str, result='QVariantMap')
+    def getPosteriorProfileBand(self, model_index: int, kind: str) -> dict:
+        """``{x, median, lower, upper}`` of a model's ``'sld'`` or ``'rho_m'`` profile; {} without a band."""
+        return self._profile_band(model_index, kind, '')
 
-    def clear_posterior_predictive(self) -> None:
-        """Clear the posterior predictive reflectivity data."""
-        self._posterior_q = []
-        self._posterior_median = []
-        self._posterior_lower = []
-        self._posterior_upper = []
-        self.posteriorPredictiveDataChanged.emit()
+    @Slot(int, str, result='QVariantMap')
+    def getPosteriorVolumeFractionBand(self, model_index: int, key: str) -> dict:
+        """``{x, median, lower, upper}`` of one component's volume fraction; {} without a band."""
+        return self._profile_band(model_index, 'volume_fraction', key)
 
-    # ------------------------------------------------------------------
-    # Posterior predictive SLD profile (Phase 2)
-    # ------------------------------------------------------------------
-
-    @Property('QVariantList', notify=posteriorPredictiveSldDataChanged)
-    def posteriorPredictiveSldZ(self) -> list:
-        return self._posterior_sld_z
-
-    @Property('QVariantList', notify=posteriorPredictiveSldDataChanged)
-    def posteriorPredictiveSldMedian(self) -> list:
-        return self._posterior_sld_median
-
-    @Property('QVariantList', notify=posteriorPredictiveSldDataChanged)
-    def posteriorPredictiveSldLower(self) -> list:
-        return self._posterior_sld_lower
-
-    @Property('QVariantList', notify=posteriorPredictiveSldDataChanged)
-    def posteriorPredictiveSldUpper(self) -> list:
-        return self._posterior_sld_upper
-
-    def set_posterior_predictive_sld(self, z, median, lower, upper) -> None:
-        """Publish posterior predictive SLD profile curves to QML.
-
-        Unlike reflectivity, SLD data is published without any chart-space
-        transform, matching the existing SLD chart series convention.
-        """
-        z = np.asarray(z, dtype=float)
-        median = np.asarray(median, dtype=float)
-        lower = np.asarray(lower, dtype=float)
-        upper = np.asarray(upper, dtype=float)
-
-        self._posterior_sld_z = z.tolist()
-        self._posterior_sld_median = median.tolist()
-        self._posterior_sld_lower = lower.tolist()
-        self._posterior_sld_upper = upper.tolist()
-        self.posteriorPredictiveSldDataChanged.emit()
-
-    def clear_posterior_predictive_sld(self) -> None:
-        """Clear the posterior predictive SLD data."""
-        self._posterior_sld_z = []
-        self._posterior_sld_median = []
-        self._posterior_sld_lower = []
-        self._posterior_sld_upper = []
-        self.posteriorPredictiveSldDataChanged.emit()
+    def _profile_band(self, model_index: int, kind: str, key: str) -> dict:
+        models = self._project_lib.models
+        if not 0 <= model_index < len(models):
+            return {}
+        for model, known_kind, known_key, samples in self._profile_bands:
+            if model is models[model_index] and (known_kind, known_key) == (kind, key):
+                median, lower, upper = (values.tolist() for values in samples.band(self._credible_level))
+                return {'x': samples.x.tolist(), 'median': median, 'lower': lower, 'upper': upper}
+        return {}
