@@ -48,14 +48,14 @@ Each generation evaluates the model once per chain. A run therefore costs about
 *population × sampled parameters*.
 
 The example samples 8 parameters. With the default settings (10000 samples, 2000 burn-in
-steps, population 10) that is 80 chains and about 170000 evaluations: around an hour on a
+steps, population 10) that is 80 chains and about 170000 evaluations: around 20 minutes on a
 laptop. For this tutorial, set
 
-- **Samples** 20000,
+- **Samples** 60000,
 - **Burn-in steps** 500,
 - **Population** 5.
 
-That is 40 chains and about 40000 evaluations, which took 20 minutes on a laptop. Fewer
+That is 40 chains and about 80000 evaluations, which took 8 minutes on a laptop. Fewer
 chains with a longer burn-in converge better for the same cost than the reverse.
 
 ## 3. Run the sampler {#run-the-sampler}
@@ -125,7 +125,7 @@ run has finished, and has five views:
 ![Marginal posterior distributions](./_images/anal_bayesian_posterior.png)
 
 In this run the film comes out 258.9 Å thick (95 % credible interval 258.4–259.3 Å) with
-an SLD of 2.42 (2.39–2.44) and a roughness of 8.4 Å (7.7–9.0 Å).
+an SLD of 2.42 (2.39–2.44) and a roughness of 8.4 Å (7.7–9.1 Å).
 
 The corner plot has one panel per pair of parameters; scroll to see them all. A round cloud,
 like those of the scale, background and oxide thickness at its top left, means the two
@@ -150,14 +150,15 @@ The **Diagnostics** view helps you judge whether the run can be trusted.
 chains, what was discarded, the retained draws and the acceptance rate. Remarks on the run
 are listed below them, for example that the chain is too short to judge.
 
-**Convergence** has one row per parameter:
+**Convergence** has one row per parameter. If its last column, **Status**, is cut off, make the
+window wider:
 
 | Column | Meaning |
 |---|---|
 | **R̂** | Compares the spread within each chain to the spread between chains. Values close to 1 mean the chains agree on the same distribution. |
-| **ESS bulk**, **ESS tail** | Effective sample size: how many independent draws the correlated chains are worth, for the median and for the limits of the interval. |
+| **ESS bulk (est.)**, **ESS tail (est.)** | Effective sample size: how many independent draws the correlated chains are worth, for the median and for the limits of the interval. |
 | **MCSE** | How far the mean may be off because the number of draws is finite. |
-| **τ** | Autocorrelation time: about how many generations lie between two independent draws. |
+| **τ (generations)** | Autocorrelation time: about how many generations lie between two independent draws. |
 | **Geweke z** | Difference between the start and the end of the chains, in standard errors. A large value means the chains were still drifting. |
 | **Status** | Whether these numbers are good enough, by the limits below. |
 
@@ -170,10 +171,14 @@ are listed below them, for example that the chain is too short to judge.
 
 ![Diagnostics of the run](./_images/anal_bayesian_diagnostics.png)
 
-If a parameter is not `ok`, continue the chain (see below), or sample again with more
-burn-in steps. For this example, shorter runs give much the same medians and intervals (5000
-samples and 200 burn-in steps are already enough), but only the diagnostics can tell you
-whether the same is true for your data.
+In this run every parameter is `warn`: both ESS are well above 400, but R̂ is about 1.02,
+just over the limit for `ok`. That is good enough for the values quoted above. To get closer
+to `ok`, [continue the chain](#continue-the-chain).
+
+If a parameter is `fail`, continue the chain too, or sample again with more samples. Do not
+go by the medians and intervals alone: with 5000 samples and 200 burn-in steps this example
+gives nearly the same ones, but every parameter is `fail`, so nothing in that run tells you
+that they are right.
 
 ### Use other draws {#use-other-draws}
 
@@ -181,8 +186,8 @@ The sampler leaves out the start of the chains by itself, and chains that got st
 **Posterior view** you can choose differently, without sampling again:
 
 - **Discard first stored generations**: how much of the start to leave out. Empty leaves it
-  to the sampler, which always leaves out the burn-in. This counts stored generations, not the generation numbers of the trace
-  plot, which include the burn-in and the thinning.
+  to the sampler, which always leaves out the burn-in. This counts stored generations, not
+  the generation numbers of the trace plot, which include the burn-in and the thinning.
 - **Extra thinning**: keep every n-th of the remaining generations.
 - **Outlier test**: how stuck chains are recognised; `none` keeps every chain.
 
