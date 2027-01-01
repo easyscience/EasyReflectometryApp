@@ -181,7 +181,7 @@ The sampler leaves out the start of the chains by itself, and chains that got st
 **Posterior view** you can choose differently, without sampling again:
 
 - **Discard first stored generations**: how much of the start to leave out. Empty leaves it
-  to the sampler. This counts stored generations, not the generation numbers of the trace
+  to the sampler, which always leaves out the burn-in. This counts stored generations, not the generation numbers of the trace
   plot, which include the burn-in and the thinning.
 - **Extra thinning**: keep every n-th of the remaining generations.
 - **Outlier test**: how stuck chains are recognised; `none` keeps every chain.
@@ -204,9 +204,9 @@ overlays, the posterior tab and the results dialog) when:
 - a classical fit is started,
 - a new sampling run is started.
 
-The draws belong to the model that was sampled. When you change it (a layer, a constraint, a
-parameter that was not sampled, the limits or the **Fit** box of a parameter, or the
-calculation engine), the bands disappear from the charts and the report, and **Apply** and
+The draws belong to the model and data that were sampled. When you change them (a layer, a constraint, a
+parameter that was not sampled, the limits or the **Fit** box of a parameter, the
+resolution, or the calculation engine), the bands disappear from the charts and the report, and **Apply** and
 **Continue** are disabled with the reason shown. Undo the change to get them back, or sample
 again. A new value for a sampled parameter does not matter.
 
